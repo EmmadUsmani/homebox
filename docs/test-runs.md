@@ -158,3 +158,4 @@ built-in gateway because Lima answers it locally.
 | 2026-11-28T11:48:59.977Z | f34e97bc6255 | no | Mac14,10 | 27.2.1 | batch | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/1 | 1273.6s | fresh |
 | 2026-11-28T21:08:25.663Z | 36f1ab0943c8 | yes | Mac14,10 | 27.2.1 | change | default | gui, services, doctor | PASS | 13/0/0 | 229.5s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-11-28T21:13:29.242Z | 73e1218bebe3 | no | Mac14,10 | 27.2.1 | change | default | gui, services, doctor | PASS | 13/0/0 | 229.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-11-28T21:28:04.861Z | 9dd0ec7ce7f0 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 12.9s | — |

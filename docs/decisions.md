@@ -461,3 +461,15 @@ manager. Disabling the job leaves account-wide lingering available to other
 services. On macOS the owner installs a reviewed LaunchDaemon with sudo,
 or selects a user LaunchAgent for the graphical-login fallback. Both keep
 the boot job's tool path explicit.
+
+## macOS base images and Windows guests
+
+**Approve macOS base images in principle and hold them for Xcode**
+(owner, 2026-11-28). The owner approved the pre-first-boot checkpoint
+approach. They asked to wait until a spike shows how Xcode and the iOS
+Simulator runtime can be part of the image, so the `docs/plan.md`
+exception isn't applied yet.
+
+**Start a Windows guest spike on the Ubuntu host** (owner, 2026-11-28).
+It uses QEMU/KVM with homebox's Linux confinement and gateway, and never
+WSL2. Windows hosts stay a separate, later phase.
