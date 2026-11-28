@@ -493,3 +493,15 @@ subscription sign-in. The [phase 3 credential proxy](plan.md#phases) carries a
 subscription login only after a test shows the client still bills the
 subscription through it. Otherwise that client keeps its subscription login
 inside each VM, as [agent logins](agent-logins.md) describes.
+
+## GitHub credential proxy policy
+
+The owner approved the lead's proposals on 2026-11-28. A separately confined
+Git object verifier checks incoming commit ancestry before the proxy forwards
+a push. GitHub compare alone cannot see commits first introduced by that push.
+
+The proxy enforces policy on direct requests. Workflow file additions and
+modifications, workflow dispatch and reruns, and repository dispatch are
+blocked by default. Each VM can opt in to those operations. Existing GitHub
+automation runs with its own permissions outside the proxy. See the
+[credential proxy design](credential-proxy.md).

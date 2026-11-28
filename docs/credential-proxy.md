@@ -75,7 +75,7 @@ that were validated.
   expected-old-value check.
 - **REST.** Enumerate method and path pairs. Allow reviewed read endpoints
   and operations for repo creation, issue and PR work, comments, releases
-  and workflow runs. Check write fields that can change repo or ref behavior.
+  and permitted workflow runs. Check write fields that can change repo or ref behavior.
   Deny repo and branch deletion, forced ref updates, and mutations to
   rulesets, branch protection, collaborators, deploy keys, hooks, secrets and
   repository protection settings. Treat credential minting and revocation as
@@ -100,16 +100,24 @@ incoming [receive-pack packfile](https://git-scm.com/docs/gitprotocol-pack).
 A compare-only check must refuse such a push. Allowing a missing comparison
 would fail open on an unproved update.
 
-The recommended design uses the compare API when both commits are available
-upstream. For a new tip, a bounded Git object verifier reconstructs the
-incoming commit graph, verifies object IDs and delta bases, and proves ancestry
-against the supplied old ID before forwarding. Evaluate implementing this in
-a separate confined process with no credential or egress access, using a
-reviewed Git object implementation. Confirm the architecture and dependency
-before wiring credentials into the gateway. A compare-only implementation
-has smaller parsing scope and would leave ordinary pushes unavailable.
-Git's `--force` flag is a client option. The observable policy is refusal
-of non-fast-forward updates.
+The owner approved a separately confined verifier on 2026-11-28, following
+the lead's proposal. Use Git plumbing on a per-repository bare cache populated
+through the proxy's confined egress. Quarantine incoming objects, use
+`git index-pack --fix-thin --strict`, and prove each existing branch update
+with `git merge-base --is-ancestor`. Use Seatbelt on macOS and Landlock and
+seccomp on Linux. The verifier has no network or credentials and writes only
+to its cache and quarantine. Bound the pack size, object count, memory and
+runtime. Fail closed on an error or limit. Reject a push containing any ref
+deletion before verification. Forward the original request only after every
+update passes. Git's `--force` flag is client-side. The policy refuses
+non-fast-forward updates.
+
+By default, the verifier also refuses pushes that add or modify files under
+`.github/workflows/`. Compare against the old tip for an existing branch
+and against the merge base with the default branch for a new branch. Refuse
+workflow dispatch, rerun and repository dispatch API calls by default.
+A per-VM `--allow-workflows` option permits these operations. Actions can run
+with repository secrets and permissions outside the proxy.
 
 ## Threat model
 
@@ -122,11 +130,9 @@ and can use independent credentials that the guest already holds.
 A permitted operation can have downstream effects. A pushed workflow or a
 workflow dispatch may execute with repository secrets or an identity that can
 modify other repositories. PR merges can also run workflows or trigger
-GitHub's automatic head-branch deletion. Enforcing the owner's restrictions
-on indirect effects requires GitHub-side controls on eligible repositories,
-workflows and identities. Decide whether the proxy contract covers direct
-requests only before enabling workflow dispatch or other writes that can run
-privileged automation.
+GitHub's automatic head-branch deletion. The proxy enforces its policy on direct requests. Existing GitHub automation
+remains outside its control, including on VMs with the default workflow
+restrictions.
 
 A compromise of the opt-in gateway can expose the credential it holds. The
 Lima hostagent, the SSH relay's guest-facing side and other VMs receive no
