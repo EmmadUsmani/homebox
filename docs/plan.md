@@ -181,6 +181,21 @@ guest/
   packages) instead of the full scripts. The scripts stay the only definition of
   what's in a VM; the base image is a cache of their output, refreshed with
   `box image rebuild`, and rebuilt automatically when the profile changes.
+- **macOS base images.** Capture the installer disk and the VZ hardware
+  model and auxiliary storage before first boot. Clone the disk and
+  auxiliary storage per VM, generate a fresh VZ machine identifier, and let
+  the guest create its account, password and SSH host keys on first boot.
+  Box pins the new SSH keys. An optional local iOS development layer comes
+  from a versioned, Apple-signed Xcode archive cached on the host. The owner
+  acquires the archive and the build receives only the signed payload. Box
+  attaches Xcode as read-only virtual media and runs first-launch setup
+  inside the VM. Box sends a locally cached, matching Simulator runtime
+  over pinned SSH for registration on the guest disk. If the runtime is
+  absent from the cache, the guest can download it from Apple while signed
+  out. The OS checkpoint and Xcode layer contain no accounts, passwords,
+  SSH host keys or tokens.
+  VMs retain the same confinement, egress rules and no-host-directory-mount
+  configuration as installer-provisioned guests.
 - VM images stay out of git and GitHub Releases. Each image we build has a
   committed, repeatable build script and README under [`images/`](../images/).
 - A VM made from an image gets a fresh machine ID, hostname and SSH host keys on

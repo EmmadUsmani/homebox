@@ -47,6 +47,12 @@ An installer checkpoint taken before first boot is a separate candidate.
 It needs its own Mac boot artifacts and a verified publication path.
 See the [checkpoint experiment](spikes/macos-guests.md#base-images).
 
+**Build macOS bases from pre-first-boot checkpoints** (owner, 2026-11-28).
+Capture the installer state so each clone creates its own account, password
+and SSH host keys. Keep the optional signed Xcode payload on separate read-only
+media and register a matching Simulator runtime inside the guest while signed
+out. See the [approved design](plan.md#images).
+
 ### Linux host confinement
 
 **Use unprivileged launch-time confinement** (implementation agent,
