@@ -473,3 +473,13 @@ exception isn't applied yet.
 **Start a Windows guest spike on the Ubuntu host** (owner, 2026-11-28).
 It uses QEMU/KVM with homebox's Linux confinement and gateway, and never
 WSL2. Windows hosts stay a separate, later phase.
+
+## Agent billing
+
+**Claude Code and Codex use subscription logins only, never API keys**
+(owner, 2026-11-28). Claude Code uses the Pro/Max subscription, through a
+browser login or a `claude setup-token` token. Codex uses the ChatGPT
+subscription sign-in. The [phase 3 credential proxy](plan.md#phases) carries a
+subscription login only after a test shows the client still bills the
+subscription through it. Otherwise that client keeps its subscription login
+inside each VM, as [agent logins](agent-logins.md) describes.

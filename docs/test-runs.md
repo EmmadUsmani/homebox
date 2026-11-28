@@ -200,3 +200,4 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-28T22:02:24.555Z | 92158ef0ef61 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 11.8s | — |
 | 2026-11-28T22:00:28.759Z | b371e2fac4f1 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | doctor, desktop | PASS | 17/0/0 | 364.8s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
 | 2026-11-28T22:05:47.547Z | 5fbe55a1fe94 | no | Mac14,10 | 27.2.1 | change | default | doctor, desktop | PASS | 14/0/0 | 219.4s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-11-28T22:08:45.583Z | 9c1d23604d34 | yes | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 12.4s | — |
