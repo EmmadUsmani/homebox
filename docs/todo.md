@@ -7,7 +7,7 @@ Changes to the [approved design](plan.md) require the owner's approval.
 - **Autostart reboot tests.** The owner deferred the manual, before-login checks on [Ubuntu](host-setup-linux.md#start-vms-at-host-boot) and [Mac](host-setup-macos.md#start-vms-at-host-boot).
 - **Ubuntu GPU passthrough.** Try the iGPU display route or single-GPU passthrough, where the host stops its display and unbinds the GPU while the VM runs.
   [Inject `-device vfio-pci` through `homebox-qemu`](spikes/gpu-passthrough.md#lima-launch-path) since Lima has no VFIO setting. Try virtio-gpu Venus/virgl for graphics only (no CUDA). Incus is the fallback.
-- **Windows guest spike.** With the owner's go-ahead, try QEMU/KVM, OVMF and swtpm on the [Ubuntu host](host-setup-linux.md#install-host-prerequisites). Apple's Virtualization framework can't run Windows guests.
+- **Windows guests on Ubuntu.** Review the [spike's confinement findings](spikes/windows-guests.md) and design a scoped OVMF variable-store and TPM transport before trying Windows Setup, gateway canaries, and pinned SSH.
 - **macOS base images.** Wait for the owner's exception to the [approved design](plan.md#images), then verify the [clone identity reset](spikes/macos-guests.md#base-images).
 - **Newer macOS guest.** Verify macOS 26 or 27 with a matching Xcode. The [current profile](spikes/macos-guests.md#from-the-spike-to-the-confined-profile) pins 15.6.1 because the host's Xcode 16.2 supported macOS 15.x.
 - **Xcode from inside the guest.** Install from a cached `.xip` and run `xcodebuild -downloadPlatform iOS` in the guest to replace the [host copy step](spikes/macos-guests.md#ios-simulator).
