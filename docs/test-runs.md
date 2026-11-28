@@ -46,6 +46,15 @@ measurement includes the SSH check. Leaving the tab and reconnecting reopened
 the Xfce session. The laptop CLI requires host-local VM state, so the
 `box desktop` browser and browser reload paths were unverified in this run.
 
+## Homebox inside Homebox on Ubuntu
+
+On 2026-11-28, the [box-in-box spike](spikes/box-in-box.md) ran at
+`a431b53` on x86-64 Ubuntu. The outer VM built Homebox and passed
+`go test ./...` in 5.71 s. The inner VM used nested KVM, accepted SSH
+15.74 s after the start of fresh provisioning, and compiled and ran a
+C program. Inner doctor reported 90 passes, two ICMP failures caused
+by overlapping IPv4 addresses, and two skips.
+
 ## Runner history
 
 | UTC time | Commit | Dirty | Host model | OS | Tier | Scope | Areas | Result | Pass/Fail/Skip | Duration | VM source |
@@ -187,3 +196,5 @@ the Xfce session. The laptop CLI requires host-local VM state, so the
 | 2026-11-28T21:37:51.195Z | 36ebc1c068d0 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.1s | — |
 | 2026-11-28T21:39:27.645Z | 36ebc1c068d0 | yes | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 8.1s | — |
 | 2026-11-28T21:54:48.940Z | d64285e967c1 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.0s | — |
+| 2026-11-28T21:52:40.159Z | f525683e0c77 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | PASS | 6/0/0 | 9.1s | — |
+| 2026-11-28T22:02:24.555Z | 92158ef0ef61 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 11.8s | — |
