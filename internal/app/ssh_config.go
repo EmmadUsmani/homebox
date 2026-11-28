@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"slices"
 
 	"github.com/EmmadUsmani/homebox/internal/sshx"
@@ -47,7 +48,9 @@ func (s *Service) SSHConfig(ctx context.Context, options SSHConfigOptions) (stri
 		if len(box.SSHHostKeys) == 0 {
 			return "", fmt.Errorf("box %q has no pinned SSH host keys; run box start %s", box.Name, box.Name)
 		}
-		entries = append(entries, configEntry(box, host))
+		entry := configEntry(box, host)
+		entry.IPv4Only = runtime.GOOS == "linux" // The Linux SSH relay listens on IPv4.
+		entries = append(entries, entry)
 	}
 	if options.Installer {
 		return sshx.RenderInstaller(entries)

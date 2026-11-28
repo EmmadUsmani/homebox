@@ -34,7 +34,7 @@ func filesTestPool(t *testing.T, serve func(ssh.Channel)) *Pool {
 	}
 	t.Cleanup(func() { _ = listener.Close() })
 	pool := newPool(func(ctx context.Context, _ VMRef) (*ssh.Client, error) {
-		return dialSSH(ctx, listener.Addr().String(), clientConfig)
+		return dialSSH(ctx, listener.Addr().String(), clientConfig, false)
 	})
 	t.Cleanup(pool.Close)
 	go func() {

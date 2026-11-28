@@ -2,6 +2,7 @@ package app
 
 import (
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -36,6 +37,15 @@ func TestSSHPinsLifecycle(t *testing.T) {
 		t.Fatalf("unexpected generated SSH files: %q, %q", config, read(pinsPath))
 	}
 	service.LocalHostName = nil
+	for _, installer := range []bool{false, true} {
+		export, err := service.SSHConfig(ctx, SSHConfigOptions{Host: "vm-host.example", Installer: installer})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := strings.Contains(export, "  AddressFamily inet\n"), runtime.GOOS == "linux"; got != want {
+			t.Errorf("installer=%t: AddressFamily inet present = %t, want %t", installer, got, want)
+		}
+	}
 	if pins, err := service.SSHConfig(ctx, SSHConfigOptions{KnownHosts: true}); err != nil || pins != expectedPins {
 		t.Fatalf("exported pins = %q, %v", pins, err)
 	}

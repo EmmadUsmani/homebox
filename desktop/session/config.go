@@ -45,6 +45,7 @@ func DefaultRemoteFiles(home string) RemoteFiles {
 
 type remoteHost struct {
 	host, port, user, pin string
+	ipv4Only              bool
 }
 
 var word = regexp.MustCompile(`^[a-zA-Z0-9_:.%-]+$`)
@@ -109,6 +110,11 @@ func parseRemoteConfig(data []byte, files RemoteFiles) (map[string]remoteHost, e
 		switch key {
 		case "HostName":
 			host.host = value
+		case "AddressFamily":
+			if value != "inet" {
+				return nil, invalid
+			}
+			host.ipv4Only = true
 		case "Port":
 			port, err := strconv.ParseUint(value, 10, 16)
 			if err != nil || port == 0 {
@@ -319,7 +325,7 @@ func NewPool(local *app.Service, files RemoteFiles) *Pool {
 			}
 			config.User = endpoint.User
 			config.Auth = []ssh.AuthMethod{ssh.PublicKeys(key)}
-			return dialSSH(ctx, net.JoinHostPort(endpoint.Host, strconv.Itoa(endpoint.Port)), config)
+			return dialSSH(ctx, net.JoinHostPort(endpoint.Host, strconv.Itoa(endpoint.Port)), config, false)
 		case "remote":
 			return dialRemote(ctx, files, ref.Alias)
 		default:
@@ -353,5 +359,5 @@ func dialRemote(ctx context.Context, files RemoteFiles, alias string) (*ssh.Clie
 	socket := agentSocket(ctx, os.Getenv, launchdSocket)
 	closeAuth := configureRemoteAuth(ctx, files.Home, socket, config)
 	defer closeAuth()
-	return dialSSH(ctx, net.JoinHostPort(host.host, host.port), config)
+	return dialSSH(ctx, net.JoinHostPort(host.host, host.port), config, host.ipv4Only)
 }

@@ -35,15 +35,15 @@ func keyForTest(t *testing.T) (ssh.Signer, ed25519.PrivateKey) {
 func TestRemoteConfig(t *testing.T) {
 	files := DefaultRemoteFiles(t.TempDir())
 	source, err := sshx.RenderConfig([]sshx.ConfigEntry{
-		{Name: "main", Host: "mini.local", Port: 2271, User: "guest"},
+		{Name: "main", Host: "mini.local", Port: 2271, User: "guest", IPv4Only: true},
 		{Name: "other", Host: "2001:db8::2", Port: 65535, User: "guest"},
 	}, "~/.ssh/homebox_known_hosts")
 	if err != nil {
 		t.Fatal(err)
 	}
 	hosts, err := parseRemoteConfig([]byte("# generated\n"+source), files)
-	if err != nil || hosts["main"] != (remoteHost{"mini.local", "2271", "guest", "homebox-main"}) ||
-		hosts["other"].host != "2001:db8::2" {
+	if err != nil || hosts["main"] != (remoteHost{"mini.local", "2271", "guest", "homebox-main", true}) ||
+		hosts["other"].host != "2001:db8::2" || hosts["other"].ipv4Only {
 		t.Fatalf("parse = %#v, %v", hosts, err)
 	}
 	for name, input := range map[string]string{
@@ -54,6 +54,7 @@ func TestRemoteConfig(t *testing.T) {
 		"multiple":        strings.Replace(source, "Host main", "Host main alternate", 1),
 		"other file":      strings.Replace(source, "~/.ssh/homebox_known_hosts", "/tmp/keys", 1),
 		"foreign pin":     strings.Replace(source, "homebox-main", "homebox-other", 1),
+		"invalid family":  strings.Replace(source, "AddressFamily inet", "AddressFamily inet6", 1),
 		"invalid port":    strings.Replace(source, "2271", "65536", 1),
 		"forwarding":      strings.Replace(source, "ForwardAgent no", "ForwardAgent yes", 1),
 		"duplicate alias": source + "\n" + source,
@@ -210,7 +211,7 @@ func TestRemoteAuthFallsBackAfterAgentKeyRejected(t *testing.T) {
 	clientConfig := &ssh.ClientConfig{User: "test", HostKeyCallback: ssh.FixedHostKey(host.PublicKey())}
 	closeAuth := configureRemoteAuth(ctx, home, socket, clientConfig)
 	defer closeAuth()
-	client, err := dialSSH(ctx, server.Addr().String(), clientConfig)
+	client, err := dialSSH(ctx, server.Addr().String(), clientConfig, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +239,7 @@ func TestRemoteAuthFallsBackAfterAgentKeyRejected(t *testing.T) {
 	encryptedConfig := &ssh.ClientConfig{User: "test", HostKeyCallback: ssh.FixedHostKey(host.PublicKey())}
 	closeEncryptedAuth := configureRemoteAuth(ctx, home, socket, encryptedConfig)
 	defer closeEncryptedAuth()
-	rejected, err := dialSSH(ctx, server.Addr().String(), encryptedConfig)
+	rejected, err := dialSSH(ctx, server.Addr().String(), encryptedConfig, false)
 	if !errors.Is(err, errEncryptedIdentity) {
 		if rejected != nil {
 			_ = rejected.Close()

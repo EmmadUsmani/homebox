@@ -145,12 +145,15 @@ func resolveSSHAddresses(ctx context.Context, host string) ([]net.IPAddr, error)
 	return addresses, nil
 }
 
-func dialTCP(ctx context.Context, address string, resolve func(context.Context, string) ([]net.IPAddr, error)) (net.Conn, error) {
+func dialTCP(ctx context.Context, address string, ipv4Only bool, resolve func(context.Context, string) ([]net.IPAddr, error)) (net.Conn, error) {
+	dialer := &net.Dialer{}
+	if ipv4Only {
+		return dialer.DialContext(ctx, "tcp4", address)
+	}
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
 		return nil, err
 	}
-	dialer := &net.Dialer{}
 	if _, err := netip.ParseAddr(host); err == nil {
 		return dialer.DialContext(ctx, "tcp", address)
 	}
@@ -176,8 +179,8 @@ func dialTCP(ctx context.Context, address string, resolve func(context.Context, 
 	return nil, fmt.Errorf("connect to %s: %w", address, errors.Join(failures...))
 }
 
-func dialSSH(ctx context.Context, address string, config *ssh.ClientConfig) (*ssh.Client, error) {
-	conn, err := dialTCP(ctx, address, resolveSSHAddresses)
+func dialSSH(ctx context.Context, address string, config *ssh.ClientConfig, ipv4Only bool) (*ssh.Client, error) {
+	conn, err := dialTCP(ctx, address, ipv4Only, resolveSSHAddresses)
 	if err != nil {
 		return nil, err
 	}

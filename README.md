@@ -95,8 +95,11 @@ Restart an already running VM so it picks up those settings. Run
 ./box ssh-config --installer > homebox-ssh.sh
 ```
 
-Use `--host ADDR` if the default hostname is unreachable from the laptop. Transfer `homebox-ssh.sh` to the laptop over a
-trusted channel such as AirDrop or USB, then run:
+On Ubuntu, pass the host's LAN name or IPv4 address with `--host ADDR`.
+Linux exports use `AddressFamily inet` because the published SSH relay
+listens on IPv4. If the laptop cannot resolve the LAN name to IPv4, export
+again with the host's LAN IPv4 address. Transfer `homebox-ssh.sh` to the
+laptop over a trusted channel such as AirDrop or USB, then run:
 
 ```sh
 sh homebox-ssh.sh

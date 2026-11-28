@@ -89,7 +89,7 @@ func TestTerminalLifecycle(t *testing.T) {
 				}
 			}
 		}()
-		return dialSSH(ctx, listener.Addr().String(), clientConfig)
+		return dialSSH(ctx, listener.Addr().String(), clientConfig, false)
 	})
 	term := NewTerminal(pool)
 	defer term.ServiceShutdown()
@@ -179,7 +179,7 @@ func TestDialTCPTriesNextResolvedAddress(t *testing.T) {
 	port := listener.Addr().(*net.TCPAddr).Port
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
-	conn, err := dialTCP(ctx, fmt.Sprintf("fixture.local:%d", port), func(_ context.Context, host string) ([]net.IPAddr, error) {
+	conn, err := dialTCP(ctx, fmt.Sprintf("fixture.local:%d", port), false, func(_ context.Context, host string) ([]net.IPAddr, error) {
 		if host != "fixture.local" {
 			t.Errorf("resolved host = %q", host)
 		}
