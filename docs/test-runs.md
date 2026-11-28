@@ -187,3 +187,4 @@ the Xfce session. The laptop CLI requires host-local VM state, so the
 | 2026-11-28T21:37:51.195Z | 36ebc1c068d0 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.1s | — |
 | 2026-11-28T21:39:27.645Z | 36ebc1c068d0 | yes | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 8.1s | — |
 | 2026-11-28T22:00:28.759Z | b371e2fac4f1 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | doctor, desktop | PASS | 17/0/0 | 364.8s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
+| 2026-11-28T22:05:47.547Z | 5fbe55a1fe94 | no | Mac14,10 | 27.2.1 | change | default | doctor, desktop | PASS | 14/0/0 | 219.4s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
