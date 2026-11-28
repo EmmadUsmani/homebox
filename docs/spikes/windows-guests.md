@@ -87,3 +87,16 @@ and HTTPS through the gateway, denial against live host and LAN canaries
 and private ranges, egress loss when the gateway exits, and SSH refusal
 after a host-key mismatch. Retain only the public ISO if it is useful for
 retries.
+
+Add the remote desktop in the same work (owner, 2026-11-28). Run a VNC
+server inside the guest as a Windows service, such as UltraVNC or
+TightVNC, so it shows the login screen and UAC prompts. Bind it to the
+guest's loopback only, create its password on the VM's first boot and
+keep it out of saved images, and block its port on the guest's NICs with
+Windows Firewall as well. Reach it over the VM's pinned SSH and show it in
+box's noVNC viewer, the same path as the
+[macOS guest's Screen Sharing](macos-guests.md#screen-sharing-over-pinned-ssh).
+Nothing new runs on the host. Don't use QEMU's host-side display, which
+would need a connection to the host from the laptop. Record latency,
+resolution, input, reconnect and whether a display driver is needed to
+change the resolution. RDP stays an option if VNC proves too slow.

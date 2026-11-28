@@ -474,6 +474,16 @@ exception isn't applied yet.
 It uses QEMU/KVM with homebox's Linux confinement and gateway, and never
 WSL2. Windows hosts stay a separate, later phase.
 
+**Windows guests include a remote desktop now** (owner, 2026-11-28). The
+remote desktop of the full Windows UI is part of the first Windows guest
+work, not a later phase. It uses the same path as the other guests: a VNC
+server in the guest listening only on the guest's loopback, reached over
+the VM's pinned SSH and shown in box's noVNC viewer in the browser and the
+app. It doesn't need to be RDP. QEMU's own display was ruled out because
+it is served from the host, so viewing it from the laptop would need a
+connection to the host, which the plan rules out for other hosts' VMs.
+RDP stays an option if VNC proves too slow.
+
 ## Agent billing
 
 **Claude Code and Codex use subscription logins only, never API keys**

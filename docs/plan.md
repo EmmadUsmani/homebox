@@ -55,7 +55,7 @@ Codex with full permissions, run any server, render and screenshot UI.
 | Desktop + remote desktop | Later |
 | GPU on a Linux host (gaming PC, separate drive, RTX 3080 Ti) | Later, design for it |
 | macOS guests on Apple silicon; Android emulator in Ubuntu with opt-in nested KVM on x86-64 Linux | Built |
-| Windows guests | Later |
+| Windows guests on the Ubuntu host, with a remote desktop of the full Windows UI over the VM's pinned SSH, viewed like the other guests' desktops | Next (owner, 2026-11-28) |
 | No server of my own, no paid service, no WSL2 | Constraint |
 | Nothing served to the public internet; outside access only through Tailscale | Constraint |
 | Build on established open source; borrow ideas from young projects, don't depend on them | Constraint |
@@ -221,7 +221,7 @@ guest/
 | 4 | Linux host (built): Lima with QEMU/KVM on Ubuntu | From the laptop, SSH into an Ubuntu-hosted VM over the LAN. `box doctor` passes |
 | 5 | Linux GPU box: Lima with the 3080 Ti passed through; Incus driver if Lima can't | `nvidia-smi` and a CUDA job in an isolated VM |
 | 6 | Windows host, when Lima's HCS driver is ready | Phase 1's exit criterion on the Windows PC |
-| 7 | Later | Sleep and resume, autostart when the host boots, `box`-only SSH account, more guest profiles, Windows guests |
+| 7 | Later | Sleep and resume, autostart when the host boots, `box`-only SSH account, more guest profiles |
 
 ## Open risks
 
