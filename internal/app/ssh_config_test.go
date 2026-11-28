@@ -2,7 +2,6 @@ package app
 
 import (
 	"os"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -42,8 +41,8 @@ func TestSSHPinsLifecycle(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, want := strings.Contains(export, "  AddressFamily inet\n"), runtime.GOOS == "linux"; got != want {
-			t.Errorf("installer=%t: AddressFamily inet present = %t, want %t", installer, got, want)
+		if !strings.Contains(export, "  AddressFamily inet\n") {
+			t.Errorf("installer=%t: export lacks AddressFamily inet", installer)
 		}
 	}
 	if pins, err := service.SSHConfig(ctx, SSHConfigOptions{KnownHosts: true}); err != nil || pins != expectedPins {
