@@ -207,8 +207,10 @@ compares latency, bandwidth and guest CPU. [Security](../SECURITY.md#remote-desk
 describes the listener, SSH, browser and clipboard controls.
 
 `box desktop NAME --install` adds the layer to an existing Ubuntu box.
-`box desktop NAME` starts the guest session over pinned SSH and opens the
-browser. `--no-open` prints the one-time URL. Closing the viewer or stopping
+`box desktop NAME` runs on the VM's host. It starts the guest session over
+pinned SSH and opens the browser. `--no-open` prints the one-time URL. For
+an SSH alias on a laptop, use **Desktop → Connect** in Other hosts.
+Closing the viewer or stopping
 the local proxy leaves Xfce running until the guest or desktop service stops.
 Guest startup failures go to the `homebox-desktop@<user>.service` journal.
 
