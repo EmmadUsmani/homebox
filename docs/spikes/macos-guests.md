@@ -177,6 +177,110 @@ artifact or safely reseal a provisioned Mac disk, `box image rebuild
 --profile macos` remains refused. See
 [Lima's Mac platform setup](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/vz/vm_darwin_arm64.go).
 
+### Xcode and iOS Simulator in a base
+
+Apple distributes full Xcode through the Mac App Store and as signed
+`.xip` archives in Developer Downloads. The App Store requires an Apple
+Account to install apps. Developer Downloads works with a free account and
+lets the owner pick the version compatible with the guest. A credential-free
+HEAD request for the Xcode 16.2 archive redirected to Apple's unauthorized
+page. The `xcodes` CLI automates Apple authentication for downloads even when
+it uses a separate catalog to discover versions. No supported anonymous
+source for a fresh copy of full Xcode was verified. An already downloaded
+archive can be reused without signing in again. See
+[Apple's Xcode downloads](https://developer.apple.com/xcode/resources/),
+[App Store sign-in](https://support.apple.com/guide/app-store/sign-in-fir6253293d/mac)
+and [the xcodes download implementation](https://github.com/XcodesOrg/xcodes/blob/main/Sources/XcodesKit/XcodeInstaller.swift).
+
+Cache a versioned, Apple-signed `.xip` under Homebox's local state
+(`~/.homebox` by default), acquired by the owner on the host once per
+version. The image build consumes the archive and verifies the extracted
+bundle. This path can ship a toolchain different from the host's installed
+Xcode. Apple documents `xcodebuild -downloadPlatform iOS` as a separate
+runtime download and supports exporting and importing that runtime image.
+In a signed-out Sequoia 15.6.1 guest, Xcode 16.2's
+`xcodebuild -downloadPlatform iOS` downloaded and registered the 8.1 GiB
+iOS 18.3.1 runtime (22D8075) in 179.5 seconds. The guest started with zero
+registered runtimes, and `simctl runtime list` reported the downloaded
+runtime ready. See [Apple's component installation guide](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components).
+
+A boot-once build has to clean up more than the account's home, login
+keychain, Lima's password file, SSH host keys and Setup Assistant markers.
+It also has to remove the local account record and verifier and account for
+system keychains, logs, caches, deleted blocks and APFS snapshots. The
+[Linux credential scan](../../images/lib/scan-secrets.sh) checks known paths
+and text signatures. A live-file scan alone cannot establish that the
+resulting disk contains no recoverable credentials. Removing the only administrator during
+a normal boot also leaves the risk of services creating new state before
+shutdown. In the boot-once probe, the source account had an APFS crypto-user
+record even though it had never signed in to Apple. Root's Directory Service
+deletion returned `eDSPermissionError` after the account was removed from
+the admin group. The probe stopped before it could pass a credential scan.
+No generalized checkpoint was captured, so clone identity and Simulator
+readiness for that approach remain unverified.
+
+Offline injection into the OS disk from the host was considered
+and rejected because it would involve mounting the guest disk on the host.
+
+For a separate layer, VZ supports read-only disk image attachments. Lima
+2.3.0 attaches its per-instance `iso` file as read-only USB mass storage
+and uses that mechanism for configuration media as well. Stock Lima's
+`additionalDisks` path locks its disk to one instance and attaches it
+writable. A toolchain layer should use the former mechanism with media
+built from trusted inputs and never written by a guest. See
+[Apple's attachment API](https://developer.apple.com/documentation/virtualization/vzdiskimagestoragedeviceattachment/init%28url%3Areadonly%3A%29-9qeco)
+and [Lima's VZ attachment code](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/vz/vm_darwin.go).
+
+The scratch prototype used a host-built APFS disk image holding only the
+existing Xcode 16.2 bundle and signed iOS 18.3.1 runtime image. It cloned an
+installer-patched but never booted Sequoia 15.6.1 disk and its auxiliary
+storage. Each test VM used four vCPUs, 8 GiB RAM and an 80 GiB disk.
+The clone carried Lima's disk-patched marker so normal confined startup
+could skip the installer patch, and Lima assigned it a new machine
+identifier. The guest detected the APFS disk but needed an explicit
+read-only mount from its SSH session. The first clone finished `box new`
+in 23.1 seconds and passed doctor with 60 passes and one skip. Two clones
+using the same pre-first-boot checkpoint and media generated distinct local
+account GUIDs, GUI passwords, directory-service password verifiers,
+hardware UUIDs and all three SSH host keys. The configured login name was
+the same. The comparison printed only whether values differed.
+
+Xcode ran directly from the read-only volume and completed its first-launch
+package setup. CoreSimulator refused to import the runtime directly from
+the removable volume because of macOS Privacy & Security. Both `install`
+and `ditto` also failed to read the runtime file there. Use the read-only
+layer for Xcode and send the cached runtime to the guest over pinned SSH,
+then register it with `simctl runtime add --move` from the guest's own disk.
+The signed-out download works as a fallback when the local cache is empty.
+
+The timed clone took 301 seconds from `box new` to a completed iPhone 16
+Simulator boot. Homebox provisioning took 22.6 seconds. The runtime
+transfer took 95.2 seconds and overlapped Xcode setup. Runtime registration
+took 29.2 seconds and the `simctl bootstatus -b` command took 79.7 seconds.
+The toolchain media and checkpoint were already built. After the boot,
+the read-only Xcode compiled the repository's SwiftUI fixture for the
+iOS Simulator. The setup avoids repeated IPSW installations and runtime
+downloads, while first Simulator use still takes about five minutes on
+this test machine.
+
+#### Proposed addition to the design
+
+> **macOS base images.** Capture the installer disk and the VZ hardware
+> model and auxiliary storage before first boot. Clone the disk and
+> auxiliary storage per VM, generate a fresh VZ machine identifier, and let
+> the guest create its account, password and SSH host keys on first boot.
+> Box pins the new SSH keys. An optional local iOS development layer comes
+> from a versioned, Apple-signed Xcode archive cached on the host. The owner
+> acquires the archive and the build receives only the signed payload. Box
+> attaches Xcode as read-only virtual media and runs first-launch setup
+> inside the VM. Box sends a locally cached, matching Simulator runtime
+> over pinned SSH for registration on the guest disk. If the runtime is
+> absent from the cache, the guest can download it from Apple while signed
+> out. The OS checkpoint and Xcode layer contain no accounts, passwords,
+> SSH host keys or tokens.
+> VMs retain the same confinement, egress rules and no-host-directory-mount
+> configuration as installer-provisioned guests.
+
 ## Screen Sharing over pinned SSH
 
 A fresh macOS 15.6.1 guest with four vCPUs, 8 GiB RAM and a 45 GiB disk
