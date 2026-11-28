@@ -93,9 +93,10 @@ packages listed in [the script](../scripts/setup-ubuntu.sh), including Git,
 GitHub CLI and ShellCheck. It installs the exact Go version in
 [`go.mod`](../go.mod) and verifies the archive's SHA-256. It uses mise for
 Node 24 LTS, Python 3.14 and uv, and rustup for stable Rust and Cargo. It
-installs Docker Engine, Buildx and Compose from Docker's apt repository.
-The script prints package and tool versions and checks the Docker daemon
-with sudo during installation.
+installs Docker Engine, Buildx and Compose from Docker's apt repository,
+adds the desktop verifier dependencies below, and enables systemd user
+lingering for autostart. The script prints package and tool versions and
+checks the Docker daemon with sudo during installation.
 
 Sign out and sign back in to activate the tool paths and membership in
 `kvm` and `docker`. Membership in the `docker` group grants root-equivalent
@@ -143,11 +144,11 @@ If a small `/tmp` causes the free-space check to fail, set `TMPDIR` to a
 short writable path on a filesystem with at least 10 GiB available, then
 rerun the tests.
 
-The full tier exercises the Linux app and its native viewer using
-`xvfb-run` and `dbus-run-session`. Install the verifier dependencies below.
-For the separate Chromium framebuffer and input smoke, install a host Chromium
-or Chrome whose sandbox can start under Ubuntu AppArmor. The runner reports
-when either verification is unavailable.
+The full contributor setup installs Xvfb and D-Bus for the native desktop
+verifier and Google's Chrome Debian package for the browser framebuffer
+and input smoke. The browser smoke prefers `google-chrome` over Ubuntu's
+`chromium-browser` snap launcher and runs with the browser sandbox enabled.
+Set `SMOKE_HOST_CHROMIUM` to use another compatible browser executable.
 
 ### Diagnose slow VM storage
 
@@ -192,12 +193,10 @@ disk option.
 
 The full contributor setup includes the GTK4, WebKitGTK 6.0 and X11
 development libraries used by the Wails v3 desktop module, plus `xdg-open`
-for published server links. To add these
-dependencies to an existing Ubuntu 26.04 setup, run these commands.
+for published server links. Run `./scripts/setup-ubuntu.sh` to install them
+on an existing Ubuntu 26.04 setup, then check their versions.
 
 ```sh
-sudo apt-get update
-sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev xdg-utils
 pkg-config --modversion gtk4 webkitgtk-6.0 x11
 ```
 
@@ -267,8 +266,9 @@ manager's `default.target`. The unit records the selected `HOMEBOX_HOME` and
 the absolute tool directories on your current `PATH`. Re-run `box autostart on`
 if you move the binary or tools. One state directory can own the job at a time.
 
-The user manager requires lingering to start at boot before login. If Box
-cannot enable it through logind, run the `sudo loginctl enable-linger`
+The user manager requires lingering to start at boot before login. Full
+contributor setup enables it for the setup user. On a host-only installation,
+if Box cannot enable it through logind, run the `sudo loginctl enable-linger`
 command it prints and re-run `box autostart on`. The user manager starts before
 its jobs. The unit orders itself after `network-online.target` in that
 manager when a user-level target is available. Ubuntu's system-wide target

@@ -311,8 +311,10 @@ existed. See the [Android smoke area](../smoke/android/README.md).
 
 Linux host support currently targets x86-64 Ubuntu, KVM, and QEMU 10.2
 with Unix SLIRP forwarding. Linux supports saved qcow2 disks and a native
-GTK desktop viewer. Autostart and GPU passthrough are separate work. The gateway's IPv4,
-NAT reflection and existing-flow limits apply here as well.
+GTK desktop viewer. [Autostart](host-setup-linux.md#start-vms-at-host-boot)
+uses the systemd user manager with lingering. GPU passthrough remains a
+[spike](spikes/gpu-passthrough.md). The gateway's IPv4, NAT reflection and
+existing-flow limits apply here as well.
 
 ## Status on the host
 

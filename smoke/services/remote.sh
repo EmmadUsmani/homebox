@@ -5,7 +5,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../lib.sh"
 
 if ! command -v node >/dev/null || ! node -e 'process.exit(typeof WebSocket === "function" ? 0 : 1)'; then
-    skip 'Laptop LAN checks require Node.js 22 or later'
+    if [ "$(uname -s)" = Linux ]; then
+        skip 'Laptop LAN checks require Node.js 22 or later. On Ubuntu, run ./scripts/setup-ubuntu.sh'
+    else
+        skip 'Laptop LAN checks require Node.js 22 or later'
+    fi
     exit 0
 fi
 scratch=$(mktemp -d)

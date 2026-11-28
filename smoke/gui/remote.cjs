@@ -56,7 +56,7 @@ async function run() {
             browser = await chromium.launch({ chromiumSandbox: true, executablePath });
         } catch (error) {
             if (process.platform === "linux" && !executablePath && /No usable sandbox!/.test(error.message)) {
-                console.log("SKIP host browser input and framebuffer checks: bundled Chromium cannot start its sandbox; install host Chromium or set SMOKE_HOST_CHROMIUM");
+                console.log("SKIP host browser input and framebuffer checks: bundled Chromium cannot start its sandbox; run ./scripts/setup-ubuntu.sh or set SMOKE_HOST_CHROMIUM");
                 return;
             }
             throw error;
