@@ -100,3 +100,30 @@ Nothing new runs on the host. Don't use QEMU's host-side display, which
 would need a connection to the host from the laptop. Record latency,
 resolution, input, reconnect and whether a display driver is needed to
 change the resolution. RDP stays an option if VNC proves too slow.
+
+
+## Confined launcher follow-up
+
+A paused Q35/KVM preflight ran with the Windows launcher policy under
+the hostagent's Landlock and seccomp rules. QEMU opened the writable
+Microsoft-keyed OVMF variables and started with the real `swtpm`
+backend through an inherited socketpair. The preflight did not execute
+guest instructions. Regression tests exercised exact-file write access,
+a rejected symlink, the Linux launch policy and the TPM child's state and
+socket restrictions.
+
+Microsoft listed Windows 11 26H2 x64, build `26300.9457`, but its download
+endpoint rejected the scripted link request. A manual download of the
+English (United States), x64 multi-edition ISO from the consumer page can
+be staged at `~/.homebox/iso/Win11_26H2_English_x64.iso`. The official
+Server 2025 evaluation link was scriptable and resolved to build
+`26100.32230`. Neither installer ran in this follow-up.
+
+Stock Lima 2.3.0's Windows answer file bypasses Secure Boot checks, and
+its first-logon script fetches OpenSSH before user provisioning can set
+up the gateway NIC. The next step is an unattended path that configures
+routing before network-dependent provisioning and publishes the guest's
+public SSH host key over a trusted channel before the first connection.
+Server 2025 includes OpenSSH, which avoids that download for the
+evaluation fallback. Windows boot, pinned SSH, gateway and remote desktop
+checks remain open.

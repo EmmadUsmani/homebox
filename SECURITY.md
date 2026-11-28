@@ -119,6 +119,15 @@ macOS guests use a fresh installer because their
   aborts launch. Landlock limits the hostagent’s TCP connects by port.
   Its rules cannot restrict the destination IP or the pathname Unix
   socket destinations used by the hostagent and gateway.
+- **Experimental Windows launcher policy.** The Linux launcher has an
+  opt-in policy for a Windows instance. QEMU gets one additional exact-file
+  write grant for its private UEFI variable store. The `swtpm` child gets
+  its own Landlock policy with write access confined to its state directory
+  and a seccomp filter that denies `connect(2)`. QEMU still denies
+  `connect(2)` and reaches the TPM through a preconnected Unix socketpair.
+  The TPM child receives no gateway descriptor. Windows guest provisioning
+  and end-to-end isolation are tracked in the
+  [spike report](docs/spikes/windows-guests.md).
 - **SSH** publishes through the gateway daemon. The daemon matches the
   Unix SSH peer's kernel pidfd to the QEMU launcher identity and watches
   the process for exit. Lima's own SSH forward stays on IPv4 loopback.

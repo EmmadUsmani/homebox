@@ -29,6 +29,7 @@ type Rules struct {
 	Executable      string
 	executableAlias string
 	DarwinGuest     bool
+	WindowsGuest    bool
 	Daemon          bool
 	GatewaySocket   string
 	HostPIDFile     string
