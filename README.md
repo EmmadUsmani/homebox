@@ -523,6 +523,7 @@ shellcheck --shell=sh guest/*/*.sh
 - [Image build recipes](images/README.md) for building project images locally.
 - [Images, sleep and resume](docs/images-and-sleep.md): how they work underneath, for the builders.
 - [Agent logins](docs/agent-logins.md): signing agents in once per host instead of per VM (design, not built).
+- [Credential proxy design](docs/credential-proxy.md): host-held GitHub credentials and per-VM policy.
 - [Agent factory](factory/README.md): running a bounded Codex build loop inside a guest.
 - [Observability and the desktop app](docs/observability.md): status, live logs and the desktop app.
 - [Desktop and CLI parity](docs/desktop-parity.md).
