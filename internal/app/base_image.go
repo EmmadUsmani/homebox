@@ -77,7 +77,7 @@ func (s *Service) RebuildImage(ctx context.Context, profileName, version string)
 		return err
 	}
 	if profile.OS == vm.DarwinGuest {
-		return errors.New("rebuilding macOS guest base images is unavailable; use box new --profile macos to install a guest")
+		return s.rebuildMacCheckpoint(ctx, options, profile)
 	}
 	if len(profile.ImageUpdate) == 0 {
 		return fmt.Errorf("profile %q does not define base image updates", profile.Name)
@@ -96,8 +96,11 @@ func (s *Service) RebuildImage(ctx context.Context, profileName, version string)
 }
 
 func (s *Service) profileBase(ctx context.Context, options NewOptions, profile guest.Profile, user string) (string, error) {
+	if profile.OS == vm.DarwinGuest {
+		return s.macProfileBase(options, profile)
+	}
 	driver, ok := s.Driver.(baseImageDriver)
-	if !ok || driver.ImageBackend() == "" || profile.OS == vm.DarwinGuest || len(profile.ImageUpdate) == 0 || options.DiskGiB < baseImageDiskGiB {
+	if !ok || driver.ImageBackend() == "" || len(profile.ImageUpdate) == 0 || options.DiskGiB < baseImageDiskGiB {
 		return "", nil
 	}
 	name := "base-" + profile.Name

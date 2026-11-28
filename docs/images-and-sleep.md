@@ -75,8 +75,13 @@ VM disks locally from source.
   its checks. `box new --force-provision` bypasses the cache. The build checks Lima
   and gateway socket lengths before creating a VM.
   Choose a shorter `HOMEBOX_HOME` if the path exceeds the system limit.
-  macOS guests use the installer profile. See the
-  [macOS clone identity requirements](spikes/macos-guests.md#base-images).
+- **macOS installer checkpoint:** on Apple silicon, run
+  `box image rebuild --profile macos` to create `base-macos`. Box validates a
+  disposable clone with normal confinement and doctor before publishing.
+  `box new --profile macos` uses the checkpoint when its profile and
+  bootstrap fingerprint match and the requested disk is at least 40 GiB.
+  An absent or stale checkpoint, a smaller disk or `--force-provision` uses
+  the IPSW installer. See the [build recipe](../images/base-macos/README.md).
 - **Storage:** images contain disk data including logins, tokens, installed
   packages and settings. Save and export print a warning. Removing an image
   leaves its existing VMs and any exported files in place.

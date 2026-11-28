@@ -228,7 +228,7 @@ func TestImageCompatibility(t *testing.T) {
 	}
 }
 
-func TestRebuildImageRefusesMacOSGuest(t *testing.T) {
+func TestRebuildMacOSImageRequiresSupportingDriver(t *testing.T) {
 	service, driver, _, _ := fixture(t)
 	catalog, err := guest.NewCatalog(guestfs.FS)
 	if err != nil {
@@ -237,10 +237,76 @@ func TestRebuildImageRefusesMacOSGuest(t *testing.T) {
 	service.Profiles = catalog
 	service.Driver = baseTestDriver{testDriver: testDriver{driver}}
 	err = service.RebuildImage(t.Context(), "macos", "test")
-	if err == nil || !strings.Contains(err.Error(), "rebuilding macOS guest base images is unavailable") {
+	if err == nil || !strings.Contains(err.Error(), "macOS checkpoints require Lima VZ") {
 		t.Fatalf("expected a macOS guest image refusal, got %v", err)
 	}
 	if len(driver.Specs) != 0 {
 		t.Fatal("rebuild created a macOS guest")
+	}
+}
+
+type macImageTestDriver struct{ imageDriver }
+
+func (macImageTestDriver) ImageBackend() string { return "vz" }
+
+func TestMacCheckpointSelection(t *testing.T) {
+	if runtime.GOOS != "darwin" || runtime.GOARCH != "arm64" {
+		t.Skip("macOS checkpoints require an Apple silicon Mac")
+	}
+	service, driver, _, _ := fixture(t)
+	service.Driver = macImageTestDriver{imageDriver{testDriver{driver}}}
+	catalog, err := guest.NewCatalog(guestfs.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.Profiles = catalog
+	profile, err := catalog.Get("macos")
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, err := service.macCheckpointDigest(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	box := state.Box{Profile: profile.Name, Driver: driver.Name(), CPUs: 2, MemoryGiB: 4, DiskGiB: 40}
+	save := func(fingerprint string) {
+		t.Helper()
+		err := service.Store.SaveMacCheckpoint(t.Context(), box, "base-macos", "test", fingerprint, func(files vm.MacCheckpoint) error {
+			for _, path := range []string{files.Disk, files.HardwareModel, files.AuxiliaryStorage} {
+				if err := os.WriteFile(path, []byte("fixture"), 0600); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(disk int, want string) {
+		t.Helper()
+		got, err := service.macProfileBase(NewOptions{DiskGiB: disk}, profile)
+		if err != nil || got != want {
+			t.Fatalf("base selection = %q, %v; want %q", got, err, want)
+		}
+	}
+	check(50, "")
+	save("stale")
+	check(50, "")
+	save(digest)
+	check(50, "base-macos")
+	check(39, "")
+
+	if err := service.New(t.Context(), NewOptions{Name: "clone", Profile: "macos"}); err != nil {
+		t.Fatal(err)
+	}
+	if spec := driver.Specs["clone"]; spec.MacCheckpoint == nil || spec.ImageDisk != "" {
+		t.Fatalf("clone used the wrong spec: %+v", spec)
+	}
+	if err := service.New(t.Context(), NewOptions{Name: "fresh", Profile: "macos", ForceProvision: true}); err != nil {
+		t.Fatal(err)
+	}
+	if spec := driver.Specs["fresh"]; spec.MacCheckpoint != nil || len(spec.Images) == 0 {
+		t.Fatalf("force provision used the wrong spec: %+v", spec)
 	}
 }

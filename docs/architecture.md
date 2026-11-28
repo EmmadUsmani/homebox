@@ -120,7 +120,7 @@ original if it exists.
   ssh/config           local OpenSSH aliases (opt in via an Include)
   ssh/known_hosts      public host keys indexed by the aliases
   boxes/NAME/...        per-VM runtime files (sandbox profile, gateway socket, daemon PID and log)
-  images/IMAGE/         raw or qcow2 disk and metadata with an optional profile fingerprint
+  images/IMAGE/         raw or qcow2 disk, metadata and macOS checkpoint platform files
   lima/                 LIMA_HOME for the Lima driver, separate from any
                         Lima VMs the user runs themselves
 ```
@@ -271,6 +271,10 @@ the guest shutdown without Lima emitting its final host-agent event.
 The driver checks Lima's instance status while waiting for that event
 and ends the wait when the instance is stopped. Saved disks and the
 Ubuntu-specific desktop and journal features are outside this profile.
+The local [macOS installer checkpoint](images-and-sleep.md#images) stages
+the patched disk, hardware model and auxiliary storage from Lima's offline
+create step. The normal confined boot path validates a disposable clone
+before the image store exchanges its staged and published directories.
 
 ## Networking and isolation (Linux)
 

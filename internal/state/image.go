@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/EmmadUsmani/homebox/internal/diskcopy"
+	"github.com/EmmadUsmani/homebox/internal/vm"
 )
 
 const imageFormat = 1
@@ -40,6 +41,7 @@ type Image struct {
 	BaseUser       string    `json:"base_user,omitempty"`
 	BaseOS         string    `json:"base_os,omitempty"`
 	BoxVersion     string    `json:"box_version"`
+	MacCheckpoint  bool      `json:"mac_checkpoint,omitempty"`
 	Firmware       []byte    `json:"efi_variables,omitempty"`
 	FirmwareSHA256 string    `json:"efi_sha256,omitempty"`
 	SHA256         string    `json:"sha256"`
@@ -57,7 +59,13 @@ func (image Image) validate() error {
 	if len(image.Firmware) > maxFirmwareBytes || image.FirmwareSHA256 != firmwareDigest(image.Firmware) {
 		return fmt.Errorf("invalid image EFI variables or SHA-256 digest")
 	}
+	if image.MacCheckpoint && (image.Backend != "vz" || image.DiskFormat != "raw" ||
+		image.Arch != "arm64" || image.BaseOS != "darwin" || image.BaseDigest == "" ||
+		len(image.Firmware) != 0) {
+		return fmt.Errorf("invalid macOS checkpoint metadata")
+	}
 	switch {
+	case image.MacCheckpoint:
 	case image.Backend == "" && image.DiskFormat == "": // Legacy VZ images.
 	case image.Backend == "vz" && image.DiskFormat == "raw" && len(image.Firmware) > 0:
 	case image.Backend == "qemu" && image.DiskFormat == "qcow2" && len(image.Firmware) == 0:
@@ -162,20 +170,36 @@ func (s *Store) RemoveImage(name string) error {
 
 // SaveImage copies a stopped disk into an unpublished directory before hashing it.
 func (s *Store) SaveImage(ctx context.Context, box Box, name, version, backend string, copyDisk func(string) ([]byte, error)) error {
-	return s.saveImage(ctx, box, name, version, backend, "", copyDisk)
+	return s.saveImage(ctx, box, name, version, backend, "", false, copyDisk)
 }
 
 // SaveBaseImage replaces an older managed base only after staging the new disk.
 func (s *Store) SaveBaseImage(ctx context.Context, box Box, name, version, backend, digest string, copyDisk func(string) ([]byte, error)) error {
-	return s.saveImage(ctx, box, name, version, backend, digest, copyDisk)
+	return s.saveImage(ctx, box, name, version, backend, digest, false, copyDisk)
 }
 
-func (s *Store) saveImage(ctx context.Context, box Box, name, version, backend, digest string, copyDisk func(string) ([]byte, error)) error {
+// CheckpointFiles returns the three installer artifacts associated with a checkpoint disk.
+func CheckpointFiles(disk string) vm.MacCheckpoint {
+	dir := filepath.Dir(disk)
+	return vm.MacCheckpoint{
+		Disk: disk, HardwareModel: filepath.Join(dir, "hardware-model"),
+		AuxiliaryStorage: filepath.Join(dir, "auxiliary-storage"),
+	}
+}
+
+// SaveMacCheckpoint publishes the staged files only after the builder validates a clone.
+func (s *Store) SaveMacCheckpoint(ctx context.Context, box Box, name, version, digest string, build func(vm.MacCheckpoint) error) error {
+	return s.saveImage(ctx, box, name, version, "vz", digest, true, func(disk string) ([]byte, error) {
+		return nil, build(CheckpointFiles(disk))
+	})
+}
+
+func (s *Store) saveImage(ctx context.Context, box Box, name, version, backend, digest string, checkpoint bool, copyDisk func(string) ([]byte, error)) error {
 	image := Image{
 		Format: imageFormat, Name: name, Profile: box.Profile, Driver: box.Driver, Arch: runtime.GOARCH,
 		CPUs: box.CPUs, MemoryGiB: box.MemoryGiB, DiskGiB: box.DiskGiB, CreatedAt: time.Now().UTC(), BoxVersion: version,
 	}
-	image.Backend = backend
+	image.Backend, image.MacCheckpoint = backend, checkpoint
 	switch backend {
 	case "vz":
 		image.DiskFormat = "raw"
@@ -188,7 +212,7 @@ func (s *Store) saveImage(ctx context.Context, box Box, name, version, backend, 
 		image.BaseDigest, image.BaseUser, image.BaseOS = digest, box.User, runtime.GOOS
 		old, _, err := s.LoadImage(name)
 		switch {
-		case err == nil && old.BaseDigest != "" && old.Profile == box.Profile:
+		case err == nil && old.BaseDigest != "" && old.Profile == box.Profile && old.MacCheckpoint == checkpoint:
 			publish, replace = exchangeImageDirs, true
 		case err == nil:
 			return fmt.Errorf("image %q already exists and is not a managed base for %q", name, box.Profile)
@@ -231,6 +255,9 @@ func (s *Store) CopyImage(ctx context.Context, source *Store, name string, onFal
 			image, disk, err = source.LoadImage(name)
 			if err != nil {
 				return err
+			}
+			if image.MacCheckpoint {
+				return fmt.Errorf("macOS checkpoints must be rebuilt in the destination store")
 			}
 			info, err := os.Lstat(disk)
 			if err != nil {
@@ -292,6 +319,9 @@ func (s *Store) ExportImage(ctx context.Context, name, destination string) error
 		if err != nil {
 			return err
 		}
+		if metadata.MacCheckpoint {
+			return fmt.Errorf("macOS checkpoints cannot be exported")
+		}
 		image = metadata
 		disk, err = os.Open(path)
 		return err
@@ -342,6 +372,9 @@ func (s *Store) ImportImage(ctx context.Context, path, name string) (string, err
 	}
 	if err := image.validate(); err != nil {
 		return "", err
+	}
+	if image.MacCheckpoint {
+		return "", fmt.Errorf("macOS checkpoints cannot be imported")
 	}
 	if name != "" {
 		image.Name = name
