@@ -36,6 +36,15 @@ func TestSSHPinsLifecycle(t *testing.T) {
 		t.Fatalf("unexpected generated SSH files: %q, %q", config, read(pinsPath))
 	}
 	service.LocalHostName = nil
+	for _, installer := range []bool{false, true} {
+		export, err := service.SSHConfig(ctx, SSHConfigOptions{Host: "vm-host.example", Installer: installer})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(export, "  AddressFamily inet\n") {
+			t.Errorf("installer=%t: export lacks AddressFamily inet", installer)
+		}
+	}
 	if pins, err := service.SSHConfig(ctx, SSHConfigOptions{KnownHosts: true}); err != nil || pins != expectedPins {
 		t.Fatalf("exported pins = %q, %v", pins, err)
 	}

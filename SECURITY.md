@@ -123,6 +123,9 @@ macOS guests use a fresh installer because their
   Unix SSH peer's kernel pidfd to the QEMU launcher identity and watches
   the process for exit. Lima's own SSH forward stays on IPv4 loopback.
   The LAN switch controls the published SSH port and static TCP forwards.
+  The Linux SSH relay listens on IPv4. Exported SSH aliases select IPv4
+  for both OpenSSH and the desktop app and continue to require pinned host
+  keys.
 - **Doctor** checks the live QEMU command and SSH listener owners, probes
   each confinement policy, and tries the host and router canaries through
   both NICs. The [Linux isolation review](docs/security-review-2026-11-28-linux.md)

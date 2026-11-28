@@ -16,6 +16,7 @@ type ConfigEntry struct {
 	Port         int
 	User         string
 	IdentityFile string
+	IPv4Only     bool
 	HostKeys     []string
 }
 
@@ -39,6 +40,9 @@ func RenderConfig(entries []ConfigEntry, knownHosts string) (string, error) {
 			config.WriteByte('\n')
 		}
 		fmt.Fprintf(&config, "Host %s\n  HostName %s\n  Port %d\n  User %s\n", entry.Name, entry.Host, entry.Port, entry.User)
+		if entry.IPv4Only {
+			config.WriteString("  AddressFamily inet\n")
+		}
 		if entry.IdentityFile != "" {
 			identity, err := configPath(entry.IdentityFile, true)
 			if err != nil {
