@@ -186,3 +186,4 @@ the Xfce session. The laptop CLI requires host-local VM state, so the
 | 2026-11-28T21:30:32.066Z | 6a0de2e8b44d | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 12.9s | — |
 | 2026-11-28T21:37:51.195Z | 36ebc1c068d0 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.1s | — |
 | 2026-11-28T21:39:27.645Z | 36ebc1c068d0 | yes | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 8.1s | — |
+| 2026-11-28T21:54:48.940Z | d64285e967c1 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.0s | — |
