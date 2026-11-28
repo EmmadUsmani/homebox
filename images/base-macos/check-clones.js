@@ -5,12 +5,12 @@ const { randomBytes } = require("node:crypto");
 const box = process.env.BOX || "box";
 const identityFields = ["account GUID", "password digest", "hardware UUID", "RSA host key", "ECDSA host key", "Ed25519 host key"];
 
-function run(args, capture = false) {
-    const result = spawnSync(box, args, { encoding: "utf8", stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit" });
+function run(args, capture = false, captureProgress = false) {
+    const result = spawnSync(box, args, { encoding: "utf8", stdio: capture ? ["ignore", "pipe", captureProgress ? "pipe" : "inherit"] : "inherit" });
     if (result.error || result.status !== 0) {
-        throw new Error(`box ${args[0]} failed`);
+        throw new Error(`box ${args[0]} failed${captureProgress ? ": " + (result.stderr || "").trim() : ""}`);
     }
-    return result.stdout;
+    return captureProgress ? result.stderr : result.stdout;
 }
 
 function cloneIdentity() {
@@ -18,7 +18,7 @@ function cloneIdentity() {
     let attempted = false;
     try {
         attempted = true;
-        const provision = run(["new", name, "--profile", "macos"], true);
+        const provision = run(["new", name, "--profile", "macos"], true, true);
         if (!provision.includes("Using macOS installer checkpoint base-macos")) {
             throw new Error("expected box new to use the installed checkpoint");
         }
@@ -28,7 +28,7 @@ function cloneIdentity() {
             shasum -a 256 "$HOME/password" | awk '{ print $1 }'
             ioreg -rd1 -c IOPlatformExpertDevice | awk -F '"' '/IOPlatformUUID/ { print $4 }'
             for kind in rsa ecdsa ed25519; do
-                ssh-keygen -lf "/etc/ssh/ssh_host_${"$"}{kind}_key.pub" | awk '{ print $2 }'
+                ssh-keygen -lf "/etc/ssh/ssh_host_\${kind}_key.pub" | awk '{ print $2 }'
             done
         `], true);
         const fields = output.trim().split(/\r?\n/);
@@ -38,7 +38,7 @@ function cloneIdentity() {
         return fields;
     } finally {
         if (attempted) {
-            run(["rm", name, "--yes"]);
+            run(["rm", name, "--force"]);
         }
     }
 }
