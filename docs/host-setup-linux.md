@@ -14,9 +14,11 @@ The script calls sudo for system changes and can be rerun.
 ```
 
 This installs CA certificates, curl, QEMU and its disk utilities, OVMF
-firmware, nftables, the OpenSSH client, and Lima 2.3.0. The script checks
-the Lima archive's SHA-256, prints package and tool versions, and adds your
-user to the `kvm` group.
+firmware, nftables, the OpenSSH client, and Lima 2.3.0. It also installs
+`swtpm`, `swtpm-tools`, and `genisoimage` for the experimental
+[Windows guest work](spikes/windows-guests.md). The script checks the Lima
+archive's SHA-256, prints package and tool versions, and adds your user to
+the `kvm` group.
 
 Enable hardware virtualization in firmware, then sign out and sign back in
 to activate group membership. Check the installed binaries and KVM access

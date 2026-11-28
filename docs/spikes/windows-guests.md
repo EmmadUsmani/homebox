@@ -1,0 +1,89 @@
+# Windows guests on Ubuntu
+
+On 2026-11-28, the owner's Ubuntu x86-64 host ran the homebox QEMU wrapper
+with KVM and read-only OVMF firmware in a paused preflight. The current
+wrapper denied the writable UEFI variable store and Lima's TPM socket
+connection. Windows Setup and first boot remain untested.
+
+## Lima and installer media
+
+Lima 2.3.0 ships experimental QEMU templates for Windows 11 and Windows
+Server 2025. Both passed `limactl validate` on this host. They use plain mode
+and generate Joliet unattended setup media. The Windows 11 template enables
+TPM by default and expects a local English (United States) ISO. The Server
+template links to Microsoft's evaluation ISO and defaults to TPM disabled.
+See the [versioned Lima instructions](https://github.com/lima-vm/lima/blob/v2.3.0/website/content/en/docs/usage/guests/windows.md)
+and [Windows 11](https://github.com/lima-vm/lima/blob/v2.3.0/templates/windows-11.yaml)
+and [Server 2025](https://github.com/lima-vm/lima/blob/v2.3.0/templates/windows-2025.yaml)
+templates.
+
+Microsoft's [consumer download page](https://www.microsoft.com/en-us/software-download/windows11)
+listed Windows 11 26H2 x64 multi-edition media during the spike. Lima's
+template was written for 25H2. The fallback source is the
+[Windows Server 2025 Evaluation Center](https://www.microsoft.com/en-us/evalcenter/download-windows-server-2025),
+English (United States), 64-bit ISO. No ISO was downloaded or booted.
+Record the exact ISO filename, build and SHA-256 when the install runs.
+
+## Host checks and preflight
+
+The host had Lima 2.3.0, QEMU 10.2.1, readable and writable access to
+`/dev/kvm`, Landlock ABI 8, Microsoft-keyed OVMF firmware and 345 GiB free
+on the disk at the initial check. `swtpm`, `swtpm-tools` and a Joliet ISO
+generator were absent. On an existing host, install those packages with:
+
+```sh
+sudo apt-get install swtpm swtpm-tools genisoimage
+```
+
+The scratch preflight used 512 MiB and one vCPU. It invoked the current
+`homebox-qemu` wrapper with an inherited socket connected to the confined
+homebox gateway, an SSH-only SLIRP NIC, and a headless Q35 machine with
+KVM required. Each attempt used a fresh gateway process and temporary
+runtime directory. No guest instructions ran.
+
+| Check | Result |
+|---|---|
+| Paused QEMU launch with read-only OVMF code | Stayed up with KVM required and `Seccomp=2` |
+| Add a writable copy of the Microsoft-keyed OVMF variable store | QEMU failed to open the file with `Permission denied` |
+| Add Lima's path-based TPM character device with a local Unix stream listener as a canary | QEMU failed to connect with `Operation not permitted` |
+| Existing confinement, gateway and relay package tests | Passed on the host |
+| Windows boot time, public egress, host/LAN/private-range denial, pinned OpenSSH and dev check | Unmeasured |
+
+The [QEMU Landlock rules](../../internal/confine/landlock_linux.go) give
+write access to the instance disk and selected runtime files. They do
+not permit writes to a separate UEFI variable store. The
+[QEMU seccomp filter](../../internal/confine/seccomp_linux.go) denies
+`connect(2)`, including the pathname socket used by
+[Lima's QEMU TPM backend](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/qemu/qemu.go).
+The TPM canary only exercised the connection step. Lima 2.3.0 also emits
+a single read-only firmware drive, so it needs a Windows firmware path that
+provides the writable variable store. The Server template
+avoids that step by default, but it still needs the Secure Boot firmware
+path and unattended media tooling for this spike.
+
+## Proposed path
+
+Keep the first implementation behind Lima. Review an exact per-instance
+Landlock rule for a precreated OVMF variable store and an inherited, already
+connected TPM transport that preserves QEMU's `connect(2)` denial. Check
+whether QEMU's TPM protocol and Lima's launch path can use that transport
+and confine the TPM service to its own state. Review the broad hostagent
+permissions that could otherwise be required to run ISO assembly and TPM
+helpers. If Lima needs changes, pursue them upstream before proposing
+a separate driver. A departure from the plan's Lima requirement needs the
+owner's approval.
+
+Repeat the install at up to 6 GiB and four vCPUs with an unattended answer
+file and a throwaway local account. Keep unattended media, guest credentials
+and the writable VM state disposable. Use the gateway NIC for the default
+route and DNS. Keep the SSH NIC limited to ingress through the existing
+relay, and check guest routes after each reboot. Set up Windows OpenSSH
+Server and enroll its host key from a trusted provisioning channel before
+connecting with the pinned client configuration.
+
+Record elapsed time from start to pinned SSH and run `git --version` and
+a small PowerShell command over that session. Test successful public DNS
+and HTTPS through the gateway, denial against live host and LAN canaries
+and private ranges, egress loss when the gateway exits, and SSH refusal
+after a host-key mismatch. Retain only the public ISO if it is useful for
+retries.
