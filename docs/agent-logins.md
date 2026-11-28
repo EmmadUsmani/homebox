@@ -20,8 +20,8 @@ credential layout and the shell tests.
   The owner can complete it in the laptop browser. Use the forwarded browser
   callback if device flow is unavailable. Keep the renewable session local to
   the VM. Enterprise Codex access tokens are a separate option for permitted
-  workspace automation. An API key uses usage-based API billing and requires a
-  separate opt-in. [OpenAI authentication](https://learn.chatgpt.com/docs/auth#login-on-headless-devices)
+  workspace automation. API keys are out: the owner uses subscription logins
+  only ([decision](decisions.md#agent-billing)). [OpenAI authentication](https://learn.chatgpt.com/docs/auth#login-on-headless-devices)
 - **GitHub CLI.** Keep explicit per-VM setup as the default. Consider an
   opt-in `GH_TOKEN` sourced from the same type of protected guest file if the
   owner wants shared provisioning. Use a fine-grained PAT restricted to the
