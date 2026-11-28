@@ -1,6 +1,7 @@
 # homebox: design (v7, 2026-11-22)
 
-Status: signed off by the owner on 2026-11-21. Phases 0 and 1 built on 2026-11-22.
+Status: signed off by the owner on 2026-11-21. The Mac and Ubuntu hosts are built.
+Windows waits for Lima's HCS driver.
 v6 (owner, 2026-11-22) adds images, sleep and resume, and macOS guests, after
 comparing [localbox](alternatives.md#localbox); restarting VMs when the host
 boots; and base images, so new VMs start from an image instead of provisioning.
@@ -17,14 +18,15 @@ systemd requirement; the host tooling needs no runtime installed.
 ## Goal
 
 SSH from my laptop into a full Linux VM running on my own machine (a Mac Mini
-first, then my Windows PC), and use it the way I use exe.dev: run Claude Code and
+first, then my Ubuntu box, then my Windows PC when Lima is ready), and use it
+the way I use exe.dev: run Claude Code and
 Codex with full permissions, run any server, render and screenshot UI.
 
 ## Requirements
 
 | Requirement | Priority |
 |---|---|
-| Hosts: macOS (Mac Mini, M1/M2 assumed), then Windows, then Linux (GPU box) | Must, Mac first |
+| Hosts: macOS (Mac Mini, M1/M2 assumed), then Linux (GPU box), then Windows when Lima is ready | Must, Mac first |
 | Full, general-purpose Linux VM: Docker, any language, servers | Must |
 | SSH straight into the VM from another machine on my home network | Must |
 | Use the VM from the host machine itself: ssh, editors' remote-SSH, dev servers in a local browser | Must |
@@ -35,7 +37,7 @@ Codex with full permissions, run any server, render and screenshot UI.
 | VM does not reach my host or other home devices | Must |
 | `box` command for provisioning and shortcuts; SSH for everything inside the VM | Must |
 | VM layer swappable behind `box` (Lima now; maybe Incus on Linux later) | Must (architecture) |
-| Guest distro pluggable; Ubuntu primary; no systemd requirement | Must (architecture); only Ubuntu shipped |
+| Guest distro pluggable; Ubuntu primary; no systemd requirement | Must (architecture) |
 | Host tooling needs no language runtime on the host | Must |
 | HTTP from my laptop to servers in the VM | Nice |
 | See each VM's state, health, resource use, refused connections and live logs, from `box` | Nice, phase 1b |
@@ -45,14 +47,15 @@ Codex with full permissions, run any server, render and screenshot UI.
 | Images: save a VM as an image and start new VMs from it | Nice, phase 2 |
 | Images stay on the host that made them; moving one to another host is a manual copy | Constraint |
 | Base images: `box new` starts from a local image built by the profile's scripts, instead of running them every time | Nice, phase 2 |
-| A prebuilt base image published on GitHub Releases | Later, maybe |
+| VM images stay out of git and GitHub Releases. Each image we build has a committed, repeatable build script | Constraint |
 | Sleep and resume: an idle VM pauses, then resumes with its processes still running | Later |
 | VMs that were running start again, isolated as usual, when the host boots, before anyone logs in | Later |
 | Autostart on hosts with FileVault (disk encryption locked until someone types the password) | Not supported (owner) |
 | Remote access from outside my network via Tailscale (approved) | Later |
 | Desktop + remote desktop | Later |
 | GPU on a Linux host (gaming PC, separate drive, RTX 3080 Ti) | Later, design for it |
-| Android; macOS guests (for iOS and Mac apps); Windows guests | Later, keep possible |
+| macOS guests on Apple silicon; Android emulator in Ubuntu with opt-in nested KVM on x86-64 Linux | Built |
+| Windows guests | Later |
 | No server of my own, no paid service, no WSL2 | Constraint |
 | Nothing served to the public internet; outside access only through Tailscale | Constraint |
 | Build on established open source; borrow ideas from young projects, don't depend on them | Constraint |
@@ -64,7 +67,7 @@ Codex with full permissions, run any server, render and screenshot UI.
 - **GPU: try Lima on Linux first.** Incus becomes a second `box` driver for Linux
   only if Lima can't pass the GPU through.
 - **Strong isolation wins over GPU.** No WSL2 anywhere.
-- **Ubuntu (current LTS) is the primary guest** and the only one we ship at first.
+- **Ubuntu (current LTS) is the default guest.** Apple silicon also runs the macOS profile.
   Other distros, including non-systemd ones like Alpine, must be addable as profiles
   without changing `box`.
 - **Tailscale** is acceptable for remote access.
@@ -84,7 +87,7 @@ Codex with full permissions, run any server, render and screenshot UI.
 - Repo: `homebox` (working name), public, under my GitHub account.
 - **Not decided yet:** the repo's license.
 - **The build started on 2026-11-21** on the owner's word; phases 0 and 1 (the
-  Mac host) are built.
+  Mac host) are built, and the Ubuntu host is built. Windows still waits for Lima.
 
 ## Architecture
 
@@ -139,7 +142,7 @@ and calls `limactl`; nothing else in `box` knows about Lima.
 **Language: Go** (confirmed by the owner). One static binary per OS (macOS, Windows, Linux),
 nothing to install on the host but Lima and `box`. It's what Lima, Tailscale and
 exe.dev's own tooling are written in. OS-specific work calls native tools: `pfctl`
-and `sandbox-exec` on macOS, `nft` on Linux, `netsh`/PowerShell on Windows.
+and `sandbox-exec` on macOS, Landlock and seccomp on Linux, `netsh`/PowerShell on Windows.
 Alternatives considered: Bash (not native on Windows, so a second PowerShell
 copy of everything), Make (a build tool, not a CLI), Node or Python (a runtime
 on every host).
@@ -153,6 +156,7 @@ guest/
   common/        distro-independent tool layer (POSIX sh): mise languages,
                  Claude Code and Codex installers, Playwright browsers
   ubuntu/        image + base packages (apt) + services (systemd)
+  macos/         macOS installer + provisioning (Apple silicon)
   debian/ ...    later, same shape
 ```
 
@@ -162,6 +166,8 @@ guest/
 - Scripts are POSIX `sh` so they also run on Alpine's shell.
 - Ubuntu profile: exeuntu's package list plus Node, Playwright and browsers, Xvfb,
   Docker, Claude Code, Codex, Tailscale (off by default). Optional desktop layer later.
+- On x86-64 Linux hosts, opt in to nested KVM with `box new NAME --nested-virt`
+  to run the Android emulator inside the Ubuntu guest.
 
 ### Images
 
@@ -175,11 +181,8 @@ guest/
   packages) instead of the full scripts. The scripts stay the only definition of
   what's in a VM; the base image is a cache of their output, refreshed with
   `box image rebuild`, and rebuilt automatically when the profile changes.
-- **Later, maybe: a published base image.** CI builds the same base image and
-  publishes it on GitHub Releases, signed, so the first `box new` downloads it
-  instead of provisioning. Open questions before doing this: GitHub's 2 GB file
-  limit, one image per distro and CPU type, and whether Claude Code may be
-  redistributed inside an image.
+- VM images stay out of git and GitHub Releases. Each image we build has a
+  committed, repeatable build script and README under [`images/`](../images/).
 - A VM made from an image gets a fresh machine ID, hostname and SSH host keys on
   first boot, and box pins the new keys, so two VMs from one image never share
   an identity.
@@ -196,7 +199,9 @@ guest/
 - **Egress rules, enforced on the host** (root in the VM can't undo them): the VM
   reaches the public internet, not the host or private address ranges.
   Mac: a Seatbelt profile around Lima's network process (devvm's approach).
-  Linux: nftables. Windows: Windows Firewall (least certain).
+  Linux: Landlock and seccomp confine the host processes, restricted SLIRP
+  carries the SSH forward, and the separate homebox gateway enforces egress.
+  Windows: Windows Firewall (least certain).
 - **Inbound:** each VM's SSH on a host port (22NN) and an HTTP range, published on
   the LAN only where the host opts in. SSH lands in the VM; the host takes no SSH
   logins (except the optional `box`-only account above).
@@ -213,19 +218,21 @@ guest/
 | 1b | Observability and the desktop app: `box status`, `top`, `logs -f`, `--json`; a Wails app with the VM list, terminal, files and a light editor | On the Mini, `box status` and `box logs -f main` show health and live logs; from the MacBook, the app lists the Mini's VMs, marks unreachable ones, opens a terminal into `main` and edits a file there |
 | 2 | Multiple VMs, images and base images, Tailscale, desktop (Xfce, remote display over SSH in the browser and the app; KasmVNC favoured) | Two VMs side by side, the second started from an image of the first; a new VM from the base image skips the full scripts; SSH from off my network; desktop from the laptop |
 | 3 | Credential proxy | Agent tokens unreadable inside the VM |
-| 4 | Windows host, when Lima's HCS driver is ready | Phase 1's exit criterion on the Windows PC |
+| 4 | Linux host (built): Lima with QEMU/KVM on Ubuntu | From the laptop, SSH into an Ubuntu-hosted VM over the LAN. `box doctor` passes |
 | 5 | Linux GPU box: Lima with the 3080 Ti passed through; Incus driver if Lima can't | `nvidia-smi` and a CUDA job in an isolated VM |
-| 6 | Later | Sleep and resume, autostart when the host boots, a published base image, `box`-only SSH account, more guest profiles, Android, macOS guests (iOS and Mac apps), Windows guests |
+| 6 | Windows host, when Lima's HCS driver is ready | Phase 1's exit criterion on the Windows PC |
+| 7 | Later | Sleep and resume, autostart when the host boots, `box`-only SSH account, more guest profiles, Windows guests |
 
 ## Open risks
 
 - **Lima on Windows** is experimental (one VM at a time, static port forwards only);
-  phase 4 waits for it.
+  phase 6 waits for it.
 - **Egress rules on Windows** with the Windows Firewall are unverified.
 - **GPU passthrough with Lima** has no first-class option (extra QEMU arguments or
   a driver plugin, unverified); Incus is the fallback.
 - **Seatbelt on macOS** is deprecated-but-working Apple tech; devvm relies on it too.
-- Nested virtualization needs an M3+ Mac, so Android waits for hardware or the Linux box.
+- The Android emulator runs in Ubuntu on x86-64 Linux hosts with nested KVM.
+  On a Mac host, nested virtualization needs M3 or later and a Linux guest.
 - **Images on Lima:** `limactl clone` copies a stopped VM; whether box clones
   through it or copies the disk itself, and how fast that is on each driver, is
   for a spike. At first box saves images from a stopped VM.
@@ -236,6 +243,5 @@ guest/
   VM from a boot-time launchd job, with nobody logged in, is unverified. If it
   needs a user session, the fallback is automatic login, which works without
   FileVault.
-- **macOS guests:** Lima 2.3 ships macOS guest templates (`vz` only). Apple's
-  licence allows two running per Mac. Setting a macOS guest up without clicking
-  through Apple's setup screens is unexplored here (localbox shows it can be done).
+- **macOS guests:** the Apple silicon profile uses Lima's `vz` driver. Apple's
+  licence allows two running per Mac. See the [macOS guest spike](spikes/macos-guests.md).
