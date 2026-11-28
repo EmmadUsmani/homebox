@@ -25,6 +25,29 @@ skipped the Settings publishing, resizing, and repinning UI fixture,
 which uses macOS Accessibility. Doctor skipped ICMP against Lima's
 built-in gateway because Lima answers it locally.
 
+## Mac to Ubuntu over the LAN
+
+On 2026-11-28, the Mac laptop built and tested `36ebc1c068d0` against
+an Ubuntu guest on an Ubuntu host. The SSH listener accepted IPv4.
+The hostname resolved to IPv6 on the laptop and those connections were
+refused. Five new pinned IPv4 SSH connections running `true` took
+133–274 ms (median 134 ms).
+
+In the Mac app, Other hosts showed the VM as Reachable with live guest
+readings. Terminal opened a shell and Files listed and opened a UTF-8
+fixture. A separate alias with a deliberately unresolvable hostname showed
+Unreachable. The app used installer-format SSH config and a disposable agent
+for the test identity.
+
+Desktop Connect rendered Xfce over the LAN in 1.17 s from a stopped desktop
+service and about 0.64 s with the service running. A command typed in the
+viewer created a guest file, confirmed by a fresh SSH check in 0.21 s. That
+measurement includes the SSH check. Leaving the tab and reconnecting reopened
+the Xfce session. The laptop CLI requires host-local VM state, so the
+`box desktop` browser and browser reload paths were unverified in this run.
+
+## Runner history
+
 | UTC time | Commit | Dirty | Host model | OS | Tier | Scope | Areas | Result | Pass/Fail/Skip | Duration | VM source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-11-26T21:40:18.519Z | 0dd064dde43f | yes | Mac14,10 | 27.2.1 | batch | partial | os | FAIL | 8/1/0 | 364.6s | — |
@@ -161,3 +184,5 @@ built-in gateway because Lima answers it locally.
 | 2026-11-28T21:28:04.861Z | 9dd0ec7ce7f0 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 12.9s | — |
 | 2026-11-28T21:29:23.452Z | 1535dd5bb3e0 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | PASS | 6/0/0 | 17.1s | — |
 | 2026-11-28T21:30:32.066Z | 6a0de2e8b44d | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 12.9s | — |
+| 2026-11-28T21:37:51.195Z | 36ebc1c068d0 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.1s | — |
+| 2026-11-28T21:39:27.645Z | 36ebc1c068d0 | yes | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 8.1s | — |

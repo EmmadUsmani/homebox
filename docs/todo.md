@@ -19,8 +19,13 @@ Changes to the [approved design](plan.md) require the owner's approval.
 
 ## Cross-machine checks
 
-- Verify the Mac app's [Other hosts view](observability.md#vms-on-other-hosts) against an Ubuntu-hosted VM.
-- Verify [KasmVNC over the LAN](observability.md#remote-desktop-phase-2) from the Mac to an Ubuntu-hosted VM.
+- **Other hosts verified on 2026-11-28.** The Mac app listed an Ubuntu-hosted
+  VM, showed live status, opened Terminal and a file, and showed Unreachable
+  for a separate test alias. See the [cross-machine run](test-runs.md#mac-to-ubuntu-over-the-lan).
+- **Mac app KasmVNC verified on 2026-11-28.** Xfce rendered over pinned SSH
+  across the LAN, accepted input, and rendered again after reconnecting.
+  Browser reload remains open. The [CLI desktop command](observability.md#remote-desktop-phase-2)
+  runs on the VM host.
 
 ## Agent factory and upstream follow-ups
 
