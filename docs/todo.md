@@ -7,11 +7,13 @@ Changes to the [approved design](plan.md) require the owner's approval.
 - **Autostart reboot tests.** The owner deferred the manual, before-login checks on [Ubuntu](host-setup-linux.md#start-vms-at-host-boot) and [Mac](host-setup-macos.md#start-vms-at-host-boot).
 - **Ubuntu GPU passthrough.** Try the iGPU display route or single-GPU passthrough, where the host stops its display and unbinds the GPU while the VM runs.
   [Inject `-device vfio-pci` through `homebox-qemu`](spikes/gpu-passthrough.md#lima-launch-path) since Lima has no VFIO setting. Try virtio-gpu Venus/virgl for graphics only (no CUDA). Incus is the fallback.
-- **Windows guest spike.** With the owner's go-ahead, try QEMU/KVM, OVMF and swtpm on the [Ubuntu host](host-setup-linux.md#install-host-prerequisites). Apple's Virtualization framework can't run Windows guests.
-- **macOS base images.** Wait for the owner's exception to the [approved design](plan.md#images), then verify the [clone identity reset](spikes/macos-guests.md#base-images).
+- **Windows guest spike.** The owner authorized it on 2026-11-28 (in progress). Try QEMU/KVM, OVMF and swtpm on the [Ubuntu host](host-setup-linux.md#install-host-prerequisites). Apple's Virtualization framework can't run Windows guests.
+- **macOS base images.** The owner approved the approach on 2026-11-28 but asked to hold it until the Xcode-in-image spike reports ([decision](decisions.md#macos-base-images-and-windows-guests)). The `docs/plan.md` exception isn't applied yet. Then verify the [clone identity reset](spikes/macos-guests.md#base-images).
 - **Newer macOS guest.** Verify macOS 26 or 27 with a matching Xcode. The [current profile](spikes/macos-guests.md#from-the-spike-to-the-confined-profile) pins 15.6.1 because the host's Xcode 16.2 supported macOS 15.x.
 - **Xcode from inside the guest.** Install from a cached `.xip` and run `xcodebuild -downloadPlatform iOS` in the guest to replace the [host copy step](spikes/macos-guests.md#ios-simulator).
-- **macOS Screen Sharing.** Grant [screen capture and input permissions](spikes/macos-guests.md#screen-sharing-over-pinned-ssh) by hand.
+- **macOS Screen Sharing.** The owner grants [screen capture and input permissions](spikes/macos-guests.md#screen-sharing-over-pinned-ssh) by hand: log in through the VM's window, turn on System Settings → General → Sharing → Screen Sharing, and allow it under Privacy & Security if asked. A worker then restores homebox's loopback-only Screen Sharing job and repeats the pixel, input and reconnect checks.
+  Screen Sharing.app is a VNC client. A Linux guest would need a standard VNC server over pinned SSH (KasmVNC isn't one). Windows guests use RDP.
+- **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
 - **Box-in-box.** Try homebox inside an Ubuntu VM on a Linux host with [`--nested-virt`](host-setup-linux.md#enable-nested-kvm-for-android). Apple's nested virtualization needs M3 or later and a Linux guest, which rules out the M2 Macs.
 - **Ubuntu NVMe migration.** The owner deferred moving homebox data to the [NVMe drive](host-setup-linux.md#diagnose-slow-vm-storage).
 
@@ -22,9 +24,9 @@ Changes to the [approved design](plan.md) require the owner's approval.
 
 ## Agent factory and upstream follow-ups
 
-- **GitHub credentials.** Scope a [fine-grained PAT](agent-logins.md#proposal-pending-owner-approval) to selected repos with Contents, Pull requests and Issues read/write, plus Workflows when changing CI files. Omit Administration to block repo creation and deletion.
-  Create repos in a separate host-side step, use the owner's GitHub noreply address for commits, and block force-pushes and deletion on main with a ruleset.
-- **Lima CLOSE_WAIT.** Draft an upstream report on the Lima 2.3.0 SSH forwarder for the owner to review. Leave it unposted. [Guest sshd keepalives](../guest/ubuntu/base.sh) clean up stalled connections.
+- **GitHub credentials.** The owner wants agents to create repos and branches and push to any branch including main, but not delete repos or branches or force-push, without per-repo setup. A classic token with `repo` and `workflow` (no `delete_repo`) enforces only the repo-deletion part. Per-repo rulesets can block branch deletion and force-pushes, but the same token can remove them.
+  Full enforcement needs the token kept on the host behind the [credential proxy](plan.md#phases). Commits use the owner's GitHub noreply address. See the [current proposal](agent-logins.md#proposal-pending-owner-approval).
+- **Lima CLOSE_WAIT.** The [unposted draft report](upstream/lima-ssh-forwarder-close-wait.md) waits for the owner. [Guest sshd keepalives](../guest/ubuntu/base.sh) clean up stalled connections.
 
 ## Other open work
 
