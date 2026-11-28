@@ -254,8 +254,8 @@ async function runSuite(options) {
             } else if (built && !interrupted && linux) {
                 if (!fs.existsSync(path.join(desktopScripts, "verify-linux.js"))) {
                     report("desktop-verification", "SKIP", "0.0s", "this checkout predates the Linux verifier");
-                } else if (capture("sh", ["-c", "command -v xvfb-run"]).status !== 0) {
-                    report("desktop-verification", "SKIP", "0.0s", "install xvfb for a disposable Linux display");
+                } else if (capture("sh", ["-c", "command -v xvfb-run && command -v dbus-run-session"]).status !== 0) {
+                    report("desktop-verification", "SKIP", "0.0s", "run ./scripts/setup-ubuntu.sh for Xvfb and D-Bus");
                 } else {
                     fs.mkdirSync(desktopArtifacts);
                     await linuxVerifier("desktop-viewer", "verify-desktop-isolation-linux.js", [

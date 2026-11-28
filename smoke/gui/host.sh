@@ -20,7 +20,7 @@ collect_guest_evidence() {
 check 'Collect guest GUI evidence' collect_guest_evidence
 
 if [ "$(uname -s)" = Linux ] && [ -z "${SMOKE_HOST_CHROMIUM:-}" ]; then
-    SMOKE_HOST_CHROMIUM=$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)
+    SMOKE_HOST_CHROMIUM=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
 fi
 export SMOKE_HOST_CHROMIUM
 if npm ci --prefix "$scratch" --no-audit --no-fund &&

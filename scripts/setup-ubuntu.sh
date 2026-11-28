@@ -34,8 +34,12 @@ owner=$(id -un)
 lima_version=2.3.0
 lima_sha256=cc8ba97f1c801b899f7c9eda9919dfc4ce4fa2c140c53e5add15aa2d0a1936f9
 host_packages=(ca-certificates curl qemu-system-x86 qemu-utils ovmf nftables openssh-client)
-dev_packages=(build-essential pkg-config git gh jq ripgrep fd-find tmux unzip zip sqlite3 shellcheck)
-desktop_packages=(libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev xdg-utils)
+dev_packages=(build-essential pkg-config git gh jq ripgrep fd-find tmux unzip zip sqlite3 shellcheck dash pciutils sysstat)
+desktop_packages=(
+    libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev xdg-utils
+    xvfb xauth xwayland x11-utils libxtst6 dbus-daemon at-spi2-core
+    python3-gi gir1.2-atspi-2.0 gir1.2-gtk-3.0
+)
 docker_packages=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin)
 
 sudo -v
@@ -72,6 +76,17 @@ fi
 printf 'Installing contributor packages\n'
 sudo apt-get install -y "${dev_packages[@]}" "${desktop_packages[@]}"
 dpkg-query -W "${dev_packages[@]}" "${desktop_packages[@]}"
+
+printf 'Installing Google Chrome for the sandboxed desktop browser smoke\n'
+if ! command -v google-chrome >/dev/null; then
+    chrome_package="$scratch/google-chrome-stable_current_amd64.deb"
+    curl -fsSL "https://dl.google.com/linux/direct/${chrome_package##*/}" -o "$chrome_package"
+    sudo apt-get install -y "$chrome_package"
+fi
+google-chrome --version
+
+printf 'Enabling the user systemd manager at boot for homebox autostart\n'
+sudo loginctl enable-linger "$owner"
 
 go_version=$(awk '$1 == "go" { print $2; exit }' "$repo/go.mod")
 if [[ ! $go_version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

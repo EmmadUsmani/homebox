@@ -59,7 +59,7 @@ func TestRenderConfig(t *testing.T) {
 func TestValidateConfig(t *testing.T) {
 	limactl, err := exec.LookPath("limactl")
 	if err != nil {
-		t.Skip("limactl unavailable")
+		t.Skip("limactl unavailable. On Ubuntu, run ./scripts/setup-ubuntu.sh")
 	}
 	for _, host := range []string{"darwin", "linux"} {
 		t.Run(host, func(t *testing.T) {

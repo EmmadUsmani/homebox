@@ -21,7 +21,7 @@ func TestInstaller(t *testing.T) {
 	script := render(t, entry)
 	t.Run("shellcheck", func(t *testing.T) {
 		if _, err := exec.LookPath("shellcheck"); err != nil {
-			t.Skip("shellcheck unavailable")
+			t.Skip("shellcheck unavailable. On Ubuntu, run ./scripts/setup-ubuntu.sh")
 		}
 		cmd := exec.CommandContext(t.Context(), "shellcheck", "--shell=sh", "-")
 		cmd.Stdin = strings.NewReader(script)
@@ -32,7 +32,7 @@ func TestInstaller(t *testing.T) {
 	for _, shell := range []string{"sh", "dash"} {
 		t.Run(shell, func(t *testing.T) {
 			if _, err := exec.LookPath(shell); err != nil {
-				t.Skipf("%s unavailable", shell)
+				t.Skipf("%s unavailable. On Ubuntu, run ./scripts/setup-ubuntu.sh", shell)
 			}
 			for _, existing := range []string{"absent", "regular", "symlink"} {
 				t.Run(existing, func(t *testing.T) {

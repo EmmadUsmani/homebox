@@ -412,9 +412,9 @@ run the command locally.
   requires a nested-KVM Linux host and `SMOKE_ANDROID=1`.
 
 Run the same tiers on a supported x86-64 Linux host with KVM and Lima 2.3.0.
-Install the Linux host and contributor tools linked below and use an amd64
-QEMU smoke image for saved-image runs. Linux uses its own native desktop
-verifiers with a disposable X11 display.
+Run the [full Ubuntu contributor setup](docs/host-setup-linux.md#install-contributor-tools)
+for the test dependencies, including the native desktop verifiers' disposable
+X11 display and the host browser. Use an amd64 QEMU smoke image for saved-image runs.
 
 ```sh
 scripts/test.sh change
