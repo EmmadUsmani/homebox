@@ -196,3 +196,4 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-28T21:37:51.195Z | 36ebc1c068d0 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.1s | — |
 | 2026-11-28T21:39:27.645Z | 36ebc1c068d0 | yes | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 8.1s | — |
 | 2026-11-28T21:52:40.159Z | f525683e0c77 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | PASS | 6/0/0 | 9.1s | — |
+| 2026-11-28T22:02:24.555Z | 92158ef0ef61 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 11.8s | — |
