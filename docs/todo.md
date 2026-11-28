@@ -2,80 +2,47 @@
 
 Changes to the [approved design](plan.md) require the owner's approval.
 
-## Desktop and remote access
+## Host and guest follow-ups
 
-- Repeat the desktop smoke from a second physical machine over the LAN.
-  The existing [Linux desktop smoke checks](host-setup-linux.md#install-desktop-build-dependencies)
-  use a pinned loopback alias for the VM-backed remote SSH path.
-- Measure remote desktop latency, bandwidth and reconnect behavior over LAN
-  and Tailscale. Test SSH from outside the LAN via Tailscale. See the
-  [remote-desktop spike](spikes/remote-desktop.md).
-- Establish a supported way to grant screen capture and input permissions
-  before offering macOS Screen Sharing as a per-VM alternative to KasmVNC. The
-  [loopback RFB prototype](spikes/macos-guests.md#screen-sharing-over-pinned-ssh)
-  authenticated and reconnected but returned a black framebuffer.
-- Exercise pinned SSH to the macOS guest from a separate laptop on the LAN.
-  Local lifecycle checks use a separate laptop key and exported pins over loopback.
-- Verify a [macOS image identity reset](spikes/macos-guests.md#base-images)
-  before enabling macOS profile base images. An installer checkpoint needs
-  a publication path that can prove the disk and Mac boot artifacts were
-  captured before guest credentials existed.
-- Review the [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls-pending-owner-sign-off).
-  The [parity audit](desktop-parity.md) tracks remaining desktop coverage,
-  including a combined live resource view.
+- **Autostart reboot tests.** The owner deferred the manual, before-login checks on [Ubuntu](host-setup-linux.md#start-vms-at-host-boot) and [Mac](host-setup-macos.md#start-vms-at-host-boot).
+- **Ubuntu GPU passthrough.** Try the iGPU display route or single-GPU passthrough, where the host stops its display and unbinds the GPU while the VM runs.
+  [Inject `-device vfio-pci` through `homebox-qemu`](spikes/gpu-passthrough.md#lima-launch-path) since Lima has no VFIO setting. Try virtio-gpu Venus/virgl for graphics only (no CUDA). Incus is the fallback.
+- **Windows guest spike.** With the owner's go-ahead, try QEMU/KVM, OVMF and swtpm on the [Ubuntu host](host-setup-linux.md#install-host-prerequisites). Apple's Virtualization framework can't run Windows guests.
+- **macOS base images.** Wait for the owner's exception to the [approved design](plan.md#images), then verify the [clone identity reset](spikes/macos-guests.md#base-images).
+- **Newer macOS guest.** Verify macOS 26 or 27 with a matching Xcode. The [current profile](spikes/macos-guests.md#from-the-spike-to-the-confined-profile) pins 15.6.1 because the host's Xcode 16.2 supported macOS 15.x.
+- **Xcode from inside the guest.** Install from a cached `.xip` and run `xcodebuild -downloadPlatform iOS` in the guest to replace the [host copy step](spikes/macos-guests.md#ios-simulator).
+- **macOS Screen Sharing.** Grant [screen capture and input permissions](spikes/macos-guests.md#screen-sharing-over-pinned-ssh) by hand.
+- **Box-in-box.** Try homebox inside an Ubuntu VM on a Linux host with [`--nested-virt`](host-setup-linux.md#enable-nested-kvm-for-android). Apple's nested virtualization needs M3 or later and a Linux guest, which rules out the M2 Macs.
+- **Ubuntu NVMe migration.** The owner deferred moving homebox data to the [NVMe drive](host-setup-linux.md#diagnose-slow-vm-storage).
 
-## Host and guest capabilities
+## Cross-machine checks
 
-- Prototype confined VFIO and verify CUDA and repeated GPU resets in an
-  owner-attended Linux session. The [GPU passthrough spike](spikes/gpu-passthrough.md)
-  records the host inventory and manual steps.
-- Keep Windows host support on the [design roadmap](plan.md#phases).
-- Check [autostart on Ubuntu](host-setup-linux.md#start-vms-at-host-boot)
-  after an owner-attended reboot, before login.
-- Check [autostart on macOS](host-setup-macos.md#start-vms-at-host-boot)
-  under launchd before login. If Virtualization.framework needs a user session,
-  test the LaunchAgent with automatic login. FileVault hosts remain outside
-  the design.
-- Track aggregate host storage quotas. The current
-  [10 GiB admission floor](architecture.md#host-state-volume-headroom) checks
-  free space before selected operations. Aggregate allocation enforcement
-  remains open.
+- Verify the Mac app's [Other hosts view](observability.md#vms-on-other-hosts) against an Ubuntu-hosted VM.
+- Verify [KasmVNC over the LAN](observability.md#remote-desktop-phase-2) from the Mac to an Ubuntu-hosted VM.
+
+## Agent factory and upstream follow-ups
+
+- **GitHub credentials.** Scope a [fine-grained PAT](agent-logins.md#proposal-pending-owner-approval) to selected repos with Contents, Pull requests and Issues read/write, plus Workflows when changing CI files. Omit Administration to block repo creation and deletion.
+  Create repos in a separate host-side step, use the owner's GitHub noreply address for commits, and block force-pushes and deletion on main with a ruleset.
+- **Lima CLOSE_WAIT.** Draft an upstream report on the Lima 2.3.0 SSH forwarder for the owner to review. Leave it unposted. [Guest sshd keepalives](../guest/ubuntu/base.sh) clean up stalled connections.
+
+## Other open work
+
+- Measure [remote desktop](spikes/remote-desktop.md) latency, bandwidth and reconnect behavior over LAN and Tailscale. Test SSH from outside the LAN.
+- Verify pinned SSH into the [macOS guest](spikes/macos-guests.md#networking-and-ssh) from a separate laptop over the LAN.
+- Review [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls-pending-owner-sign-off) and track remaining [desktop parity](desktop-parity.md).
+- Track aggregate allocation enforcement beyond the [host admission floor](architecture.md#host-state-volume-headroom).
 - Spike [sleep and resume](images-and-sleep.md) with live process state.
-- Evaluate a dedicated Android guest profile. The existing
-  [Android smoke area](../smoke/android/README.md) runs a headless AOSP emulator
-  inside Ubuntu with opt-in nested KVM.
-- Verify the factory's optional [systemd user unit](../factory/README.md)
-  on an Ubuntu guest. The Linux factory run verified the supervisor.
+- Verify the factory's optional [systemd user unit](../factory/README.md) on an Ubuntu guest.
+- Apply the [browser sandbox setting](../SECURITY.md#browser-processes-inside-the-ubuntu-guest) to existing Ubuntu VMs with `box provision NAME` or **Re-run provisioning**.
+- Run macOS VMs as a separate user. Extend [Linux confinement](security-review-2026-11-28-linux.md) when Landlock adds pathname Unix-socket controls and recheck the QEMU launch contract on Lima upgrades.
+- Investigate [live gateway socket recovery](decisions.md#gateway-socket-recovery). A stop/start restores egress today.
+- **Accepted risk.** With NAT reflection enabled, guests can reach a LAN port forward through the router's public address. See the [gateway limitations](architecture.md#networking-and-isolation-macos).
+- **Deferred sign-in.** The [host-assisted sign-in proposal](agent-logins.md) awaits the owner. The longer-term credential proxy is on the [design roadmap](plan.md#phases).
 
-## Isolation and recovery
+## Dropped
 
-- Apply the [browser sandbox setting](../SECURITY.md#browser-processes-inside-the-ubuntu-guest)
-  to existing Ubuntu VMs such as `dev` with `box provision NAME` or
-  **Re-run provisioning** in the app. New Ubuntu VMs receive it during provisioning.
-
-- Check the Files tab with unusual filenames in the macOS GUI. See the
-  [Mac isolation review](security-review-2026-11-28.md).
-- Run macOS VMs as a separate user so Unix permissions add another boundary.
-- Extend Linux confinement as newer Landlock pathname Unix-socket controls
-  become available. Recheck the QEMU launch contract when updating Lima.
-  See the [Linux isolation review](security-review-2026-11-28-linux.md).
-- Investigate live socket NIC recovery. Today a stop/start restores egress
-  after daemon failure. See the [gateway recovery decision](decisions.md#gateway-socket-recovery).
-- Report Lima 2.3.0's SSH forwarder CLOSE_WAIT behavior upstream with a
-  reproduction. Guest sshd keepalives clean up the connection within about
-  a minute.
-- **Accepted risk.** With NAT reflection enabled, a guest can reach a LAN
-  port forward through the router's public address. Box could deny that
-  address if it can learn it without an outside service. See the
-  [gateway limitations](architecture.md#networking-and-isolation-macos).
-
-## Agent sign-in (deferred)
-
-The owner deferred host-assisted sign-in on 2026-11-22. The longer-term
-credential proxy is still on the [design roadmap](plan.md#phases). The
-[agent login design](agent-logins.md) and [spike](spikes/agent-logins.md)
-record the proposal awaiting the owner: a host-stored Claude setup token
-copied into each new VM and a per-VM Codex device-code login.
+- **Android emulator in a macOS guest.** Apple silicon macOS guests lack Hypervisor.framework. Run the [Android emulator with nested KVM](../smoke/android/README.md) in Ubuntu on a Linux host.
 
 ## Verified milestones
 
