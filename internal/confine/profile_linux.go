@@ -179,7 +179,7 @@ func launchQEMU(path string, args []string) error {
 			return fmt.Errorf("start Windows TPM: %w", err)
 		}
 		defer tpm.Close()
-		args, err = windowsQEMUArgs(args, int(tpm.Fd()))
+		args, err = windowsQEMUArgs(args, int(tpm.Fd()), rules.RuntimeDir)
 		if err != nil {
 			return err
 		}

@@ -306,7 +306,10 @@ Secure Boot code and the instance's writable variable store. It starts
 `swtpm` with a dedicated state directory outside QEMU's runtime directory
 and passes one socketpair endpoint to each process. The Windows Lima
 configuration must leave Lima's own TPM wiring disabled. The launcher
-does not yet have a public Windows profile entry point.
+does not yet have a public Windows profile entry point. On a Windows
+install launch, the wrapper substitutes a private instance-local answer
+ISO for Lima's generated Windows answer ISO, preserving read-only optical
+media. It rejects a missing, linked or non-private replacement.
 
 Landlock checks TCP ports. QEMU and its parent profile permit port zero
 because libslirp reserves an ephemeral loopback source port for each

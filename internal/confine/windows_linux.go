@@ -9,17 +9,19 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 )
 
 const (
-	windowsVarsFile = "ovmf-vars.fd"
-	tpmStateDir     = "tpm-state"
-	tpmCommand      = "_confine-swtpm"
-	swtpmExecutable = "/usr/bin/swtpm"
-	ovmfCode        = "/usr/share/OVMF/OVMF_CODE_4M.ms.fd"
-	ovmfVars        = "/usr/share/OVMF/OVMF_VARS_4M.ms.fd"
+	windowsVarsFile   = "ovmf-vars.fd"
+	windowsAnswerFile = "homebox-answer.iso"
+	tpmStateDir       = "tpm-state"
+	tpmCommand        = "_confine-swtpm"
+	swtpmExecutable   = "/usr/bin/swtpm"
+	ovmfCode          = "/usr/share/OVMF/OVMF_CODE_4M.ms.fd"
+	ovmfVars          = "/usr/share/OVMF/OVMF_VARS_4M.ms.fd"
 )
 
 func prepareWindowsFirmware(dir string) error {
@@ -50,8 +52,9 @@ func prepareWindowsFirmware(dir string) error {
 	return nil
 }
 
-func windowsQEMUArgs(args []string, tpmFD int) ([]string, error) {
-	firmware := -1
+func windowsQEMUArgs(args []string, tpmFD int, runtimeDir string) ([]string, error) {
+	firmware, answer := -1, -1
+	limaAnswer := "file=" + filepath.Join(runtimeDir, "cidata.iso") + ",format=raw,media=cdrom,readonly=on"
 	for i := 0; i+1 < len(args); i++ {
 		switch args[i] {
 		case "-drive":
@@ -61,12 +64,33 @@ func windowsQEMUArgs(args []string, tpmFD int) ([]string, error) {
 				}
 				firmware = i + 1
 			}
+			driveFile, _, _ := strings.Cut(strings.TrimPrefix(args[i+1], "file="), ",")
+			if filepath.Base(driveFile) == "cidata.iso" {
+				if args[i+1] != limaAnswer {
+					return nil, fmt.Errorf("unexpected Lima Windows answer drive")
+				}
+				if answer >= 0 {
+					return nil, fmt.Errorf("duplicate Lima Windows answer media")
+				}
+				answer = i + 1
+			}
 		case "-tpmdev":
 			return nil, fmt.Errorf("disable Lima TPM wiring for the confined Windows launch")
 		}
 	}
 	if firmware < 0 {
 		return nil, fmt.Errorf("missing read-only Lima firmware drive")
+	}
+	if answer >= 0 {
+		info, err := os.Lstat(filepath.Join(runtimeDir, windowsAnswerFile))
+		if err != nil {
+			return nil, fmt.Errorf("read Windows answer media: %w", err)
+		}
+		stat := info.Sys().(*syscall.Stat_t)
+		if !info.Mode().IsRegular() || info.Mode().Perm() != 0600 || stat.Uid != uint32(os.Geteuid()) || stat.Nlink != 1 {
+			return nil, fmt.Errorf("Windows answer media must be a private, owned regular file")
+		}
+		args[answer] = "file=" + windowsAnswerFile + ",format=raw,media=cdrom,readonly=on"
 	}
 	args[firmware] = "if=pflash,unit=0,format=raw,readonly=on,file=" + ovmfCode
 	return append(args,

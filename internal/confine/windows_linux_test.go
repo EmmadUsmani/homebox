@@ -13,7 +13,7 @@ import (
 
 func TestWindowsQEMUArgs(t *testing.T) {
 	args := []string{"-machine", "q35,accel=kvm", "-drive", "if=pflash,format=raw,readonly=on,file=original"}
-	got, err := windowsQEMUArgs(slices.Clone(args), 12)
+	got, err := windowsQEMUArgs(slices.Clone(args), 12, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,8 +26,41 @@ func TestWindowsQEMUArgs(t *testing.T) {
 			t.Errorf("missing %q from %q", arg, got)
 		}
 	}
-	if _, err := windowsQEMUArgs(append(args, "-tpmdev", "emulator,id=tpm0"), 12); err == nil {
+	if _, err := windowsQEMUArgs(append(args, "-tpmdev", "emulator,id=tpm0"), 12, t.TempDir()); err == nil {
 		t.Fatal("accepted Lima TPM wiring alongside the confined TPM")
+	}
+}
+
+func TestWindowsLimaAnswerMedia(t *testing.T) {
+	dir := t.TempDir()
+	lima := "file=" + filepath.Join(dir, "cidata.iso") + ",format=raw,media=cdrom,readonly=on"
+	args := []string{"-drive", "if=pflash,format=raw,readonly=on,file=original", "-drive", lima}
+	path := filepath.Join(dir, windowsAnswerFile)
+	if _, err := windowsQEMUArgs(slices.Clone(args), 12, dir); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("missing custom answer must fail closed, got %v", err)
+	}
+	if err := os.Symlink("cidata.iso", path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := windowsQEMUArgs(slices.Clone(args), 12, dir); err == nil {
+		t.Fatal("accepted symlinked answer media")
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := windowsQEMUArgs(slices.Clone(args), 12, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "file=" + windowsAnswerFile + ",format=raw,media=cdrom,readonly=on"
+	if got[3] != want || slices.Contains(got, lima) {
+		t.Fatalf("unexpected answer media %q", got)
+	}
+	if _, err := windowsQEMUArgs(append(args, "-drive", lima), 12, dir); err == nil {
+		t.Fatal("accepted duplicate Lima answer media")
 	}
 }
 
