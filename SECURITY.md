@@ -134,7 +134,9 @@ under normal confinement and never becomes the published image.
   its own Landlock policy with write access confined to its state directory
   and a seccomp filter that denies `connect(2)`. QEMU still denies
   `connect(2)` and reaches the TPM through a preconnected Unix socketpair.
-  The TPM child receives no gateway descriptor. Windows guest provisioning
+  The TPM child receives no gateway descriptor. The Windows answer-media
+  substitution requires a private, owner-controlled regular file and
+  attaches it read-only. Windows guest provisioning
   and end-to-end isolation are tracked in the
   [spike report](docs/spikes/windows-guests.md).
 - **SSH** publishes through the gateway daemon. The daemon matches the
