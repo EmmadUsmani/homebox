@@ -98,6 +98,22 @@ use the LAN setup below. Use `box open --print main` to print a service URL
 in a session without a browser. Start and stop through `box` so each boot
 loads the Linux confinement policy. Save and restore use standalone QEMU disks on Linux.
 
+### Windows guests on Ubuntu
+
+The Windows profile uses the Microsoft Windows Server 2025 Desktop
+Experience evaluation on an x86-64 Ubuntu host with KVM, OVMF and swtpm.
+
+```sh
+box new win --profile windows --cpus 2 --memory 4 --disk 64
+box ssh win
+box doctor win
+```
+
+The installer uses an isolated local account. The first boot can take
+several minutes. The profile does not support saved images or nested
+virtualization. For installer sources and measurements, see the
+[Windows guest spike](docs/spikes/windows-guests.md).
+
 ## SSH from a laptop
 
 On the VM host, authorize the laptop's public key and enable LAN publishing.

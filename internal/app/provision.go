@@ -126,6 +126,18 @@ func (s *Service) New(ctx context.Context, options NewOptions) error {
 				return err
 			}
 		}
+		if options.Profile == "windows" {
+			options.MemoryGiB = sizeOrDefault(options.MemoryGiB, 4)
+			options.DiskGiB = sizeOrDefault(options.DiskGiB, 64)
+			if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" ||
+				options.CPUs > 4 || options.MemoryGiB > 6 || options.DiskGiB < 64 ||
+				options.NestedVirt || options.Image != "" {
+				return errors.New("Windows requires x86-64 Linux, at most four CPUs and 6 GiB RAM, at least 64 GiB disk, and an isolated installer")
+			}
+			options.ForceProvision = true
+			username = "homebox"
+		}
+
 		if err := s.resolveNewOptions(&options); err != nil {
 			return err
 		}
@@ -173,6 +185,10 @@ func (s *Service) newBox(ctx context.Context, options NewOptions, profile guest.
 		DiskGiB: options.DiskGiB, User: username, SSHPort: state.SSHPort(index),
 		Forwards: state.DefaultForwards(index, host.LAN && !build), CreatedAt: time.Now().UTC(),
 	}
+	if profile.OS == vm.WindowsGuest {
+		box.Forwards = nil
+	}
+
 	if err := s.validatePorts(box); err != nil {
 		return err
 	}

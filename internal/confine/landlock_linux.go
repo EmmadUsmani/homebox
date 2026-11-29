@@ -88,7 +88,7 @@ func install(r Rules, profile string, qemu bool) error {
 	}
 	if !r.Daemon && !qemu {
 		if r.WindowsGuest {
-			files = append(files, fileRule{swtpmExecutable, execute})
+			files = append(files, fileRule{swtpmExecutable, execute}, fileRule{"/usr/bin/genisoimage", execute})
 			if err := addVerifiedRule(fd, filepath.Join(filepath.Dir(profile), tpmStateDir), readTree|writeTree, unix.S_IFDIR); err != nil {
 				return fmt.Errorf("confine Windows TPM state: %w", err)
 			}

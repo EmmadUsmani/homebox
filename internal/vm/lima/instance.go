@@ -98,7 +98,8 @@ func (d *Driver) SSH(ctx context.Context, name string) (vm.Endpoint, error) {
 		return vm.Endpoint{}, fmt.Errorf("Lima instance %q has no running SSH endpoint", name)
 	}
 	return vm.Endpoint{
-		Host: "127.0.0.1", Port: record.SSHLocalPort, User: record.Config.User.Name,
+		GuestOS: record.instance().GuestOS,
+		Host:    "127.0.0.1", Port: record.SSHLocalPort, User: record.Config.User.Name,
 		IdentityFile: filepath.Join(d.options.Home, "_config", "user"),
 		KnownHosts:   filepath.Join(record.Dir, "ssh.known_hosts"),
 	}, nil

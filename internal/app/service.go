@@ -160,12 +160,20 @@ func (s *Service) List(ctx context.Context) ([]Listing, error) {
 
 // SSH opens an interactive session or runs the requested remote command.
 func (s *Service) SSH(ctx context.Context, name string, argv []string) error {
-	if _, err := s.load(name); err != nil {
+	box, err := s.load(name)
+	if err != nil {
 		return err
 	}
 	endpoint, err := s.Driver.SSH(ctx, name)
 	if err != nil {
 		return err
+	}
+	if box.Profile == "windows" {
+		if len(box.SSHHostKeys) == 0 || box.SSHIdentityFile == "" {
+			return fmt.Errorf("Windows guest has no trusted SSH pin")
+		}
+		endpoint.Port, endpoint.IdentityFile = box.SSHPort, box.SSHIdentityFile
+		endpoint.KnownHosts, endpoint.HostKeyAlias = s.Store.SSHKnownHostsPath(), "homebox-"+box.Name
 	}
 	return s.GuestSSH.Interactive(endpoint, argv)
 }

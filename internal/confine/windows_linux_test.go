@@ -35,7 +35,7 @@ func TestWindowsLimaAnswerMedia(t *testing.T) {
 	dir := t.TempDir()
 	lima := "file=" + filepath.Join(dir, "cidata.iso") + ",format=raw,media=cdrom,readonly=on"
 	args := []string{"-drive", "if=pflash,format=raw,readonly=on,file=original", "-drive", lima}
-	path := filepath.Join(dir, windowsAnswerFile)
+	path := filepath.Join(dir, WindowsAnswerMedia)
 	if _, err := windowsQEMUArgs(slices.Clone(args), 12, dir); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("missing custom answer must fail closed, got %v", err)
 	}
@@ -55,7 +55,7 @@ func TestWindowsLimaAnswerMedia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "file=" + windowsAnswerFile + ",format=raw,media=cdrom,readonly=on"
+	want := "file=" + WindowsAnswerMedia + ",format=raw,media=cdrom,readonly=on"
 	if got[3] != want || slices.Contains(got, lima) {
 		t.Fatalf("unexpected answer media %q", got)
 	}

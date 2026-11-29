@@ -31,6 +31,9 @@ import (
 	"gvisor.dev/gvisor/pkg/waiter"
 )
 
+// GuestAddress is the address leased to each isolated guest.
+const GuestAddress = guestIP
+
 const (
 	guestIP     = "10.114.0.21"
 	gatewayMAC  = tcpip.LinkAddress("\x52\x55\x0a\x72\x00\x01")

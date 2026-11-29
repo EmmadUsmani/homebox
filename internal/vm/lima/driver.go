@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/EmmadUsmani/homebox/internal/confine"
 	"github.com/EmmadUsmani/homebox/internal/execx"
 	"github.com/EmmadUsmani/homebox/internal/vm"
 )
@@ -76,6 +77,16 @@ func (d *Driver) Create(ctx context.Context, spec vm.Spec) error {
 	if err := validateName(spec.Name); err != nil {
 		return err
 	}
+	if spec.GuestOS == vm.WindowsGuest {
+		if home, err := os.UserHomeDir(); err == nil {
+			local := filepath.Join(home, ".homebox", "iso", "Windows_Server_2025_Eval_26100.32230_en-us_x64.iso")
+			if info, err := os.Stat(local); err == nil && info.Mode().IsRegular() {
+				spec.Images = slices.Clone(spec.Images)
+				spec.Images[0].URL = local
+			}
+		}
+	}
+
 	data, err := renderConfig(spec, runtime.GOOS)
 	if err != nil {
 		return fmt.Errorf("render Lima config for %q: %w", spec.Name, err)
@@ -153,8 +164,21 @@ func (d *Driver) Start(ctx context.Context, name string, opts vm.StartOptions) e
 			return err
 		}
 	}
+	if instance.GuestOS == vm.WindowsGuest && instance.Status != vm.StatusRunning {
+		if len(opts.Wrap) == 0 || opts.Socket.Path == "" {
+			return errors.New("Windows guests require host confinement and a socket network")
+		}
+		if err := d.prepareWindowsInstall(ctx, instance.RuntimeDir, name, opts.DNS); err != nil {
+			return fmt.Errorf("prepare Windows install: %w", err)
+		}
+	}
+
 	_, err = d.run(ctx, opts.Wrap, "start", "--tty=false", name)
-	if err != nil && instance.GuestOS == vm.DarwinGuest {
+	if err == nil && instance.GuestOS == vm.WindowsGuest {
+		err = removeWindowsAnswer(filepath.Join(instance.RuntimeDir, confine.WindowsAnswerMedia))
+	}
+
+	if err != nil && (instance.GuestOS == vm.DarwinGuest || instance.GuestOS == vm.WindowsGuest) {
 		cleanup := context.WithoutCancel(ctx)
 		if current, inspectErr := d.Get(cleanup, name); inspectErr == nil && current.Status == vm.StatusRunning {
 			err = errors.Join(err, d.Stop(cleanup, name))

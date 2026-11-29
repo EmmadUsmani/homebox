@@ -70,8 +70,11 @@ func (s *Service) doctorBox(ctx context.Context, box state.Box) error {
 		return errors.New("host diagnostics are unavailable")
 	}
 	guestScript, root := "common/doctor.sh", false
-	if instance.GuestOS == vm.DarwinGuest {
+	switch instance.GuestOS {
+	case vm.DarwinGuest:
 		guestScript, root = "macos/doctor.sh", true
+	case vm.WindowsGuest:
+		guestScript = "windows/doctor.ps1"
 	}
 	script, err := s.Profiles.ReadScript(guestScript)
 	if err != nil {
@@ -135,7 +138,11 @@ func (s *Service) doctorBox(ctx context.Context, box state.Box) error {
 		defer cancel()
 		stdout := &cappedGuestOutput{limit: 128 << 10, cancel: cancel}
 		stderr := &cappedGuestOutput{limit: 16 << 10, cancel: cancel}
-		guestErr = s.GuestSSH.RunScript(guestCtx, endpoint, script, env, root, stdout, stderr)
+		if instance.GuestOS == vm.WindowsGuest {
+			guestErr = windowsDoctor(guestCtx, box, endpoint, script, env, stdout, stderr)
+		} else {
+			guestErr = s.GuestSSH.RunScript(guestCtx, endpoint, script, env, root, stdout, stderr)
+		}
 		for _, output := range []*cappedGuestOutput{stdout, stderr} {
 			for _, line := range strings.Split(strings.TrimSuffix(output.buffer.String(), "\n"), "\n") {
 				if line != "" {

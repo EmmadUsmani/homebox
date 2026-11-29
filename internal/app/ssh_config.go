@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/EmmadUsmani/homebox/internal/sshx"
 	"github.com/EmmadUsmani/homebox/internal/state"
 	"github.com/EmmadUsmani/homebox/internal/vm"
+	"golang.org/x/crypto/ssh"
 )
 
 // SSHConfigOptions selects the laptop configuration, its pins, or the local Include.
@@ -83,6 +86,10 @@ func (s *Service) readSSHPins(ctx context.Context, name string) (vm.Endpoint, []
 	if !filepath.IsAbs(endpoint.IdentityFile) {
 		return vm.Endpoint{}, nil, fmt.Errorf("driver SSH identity for %q must be an absolute path", name)
 	}
+	if endpoint.GuestOS == vm.WindowsGuest {
+		return s.readWindowsSSHPin(ctx, name, endpoint)
+	}
+
 	keys, err := s.GuestSSH.HostKeys(ctx, endpoint)
 	if err != nil {
 		return vm.Endpoint{}, nil, fmt.Errorf("read SSH host keys for %s: %w", name, err)
@@ -90,6 +97,29 @@ func (s *Service) readSSHPins(ctx context.Context, name string) (vm.Endpoint, []
 	if len(keys) == 0 {
 		return vm.Endpoint{}, nil, fmt.Errorf("box %q returned no SSH host keys", name)
 	}
+	return endpoint, keys, nil
+}
+
+func (s *Service) readWindowsSSHPin(ctx context.Context, name string, endpoint vm.Endpoint) (vm.Endpoint, []string, error) {
+	box, err := s.Store.Load(name)
+	if err != nil {
+		return vm.Endpoint{}, nil, err
+	}
+	data, err := os.ReadFile(endpoint.KnownHosts)
+	if err != nil {
+		return vm.Endpoint{}, nil, err
+	}
+	marker, _, key, _, rest, err := ssh.ParseKnownHosts(data)
+	if err != nil || marker != "" || len(rest) != 0 || key.Type() != ssh.KeyAlgoED25519 {
+		return vm.Endpoint{}, nil, errors.New("invalid trusted Windows SSH host key")
+	}
+	keys := []string{strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))}
+	endpoint.Port = box.SSHPort
+	client, err := sshx.DialPinned(ctx, endpoint, keys)
+	if err != nil {
+		return vm.Endpoint{}, nil, fmt.Errorf("verify Windows SSH relay: %w", err)
+	}
+	_ = client.Close()
 	return endpoint, keys, nil
 }
 

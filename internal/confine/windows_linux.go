@@ -15,13 +15,13 @@ import (
 )
 
 const (
-	windowsVarsFile   = "ovmf-vars.fd"
-	windowsAnswerFile = "homebox-answer.iso"
-	tpmStateDir       = "tpm-state"
-	tpmCommand        = "_confine-swtpm"
-	swtpmExecutable   = "/usr/bin/swtpm"
-	ovmfCode          = "/usr/share/OVMF/OVMF_CODE_4M.ms.fd"
-	ovmfVars          = "/usr/share/OVMF/OVMF_VARS_4M.ms.fd"
+	windowsVarsFile = "ovmf-vars.fd"
+
+	tpmStateDir     = "tpm-state"
+	tpmCommand      = "_confine-swtpm"
+	swtpmExecutable = "/usr/bin/swtpm"
+	ovmfCode        = "/usr/share/OVMF/OVMF_CODE_4M.ms.fd"
+	ovmfVars        = "/usr/share/OVMF/OVMF_VARS_4M.ms.fd"
 )
 
 func prepareWindowsFirmware(dir string) error {
@@ -54,10 +54,18 @@ func prepareWindowsFirmware(dir string) error {
 
 func windowsQEMUArgs(args []string, tpmFD int, runtimeDir string) ([]string, error) {
 	firmware, answer := -1, -1
+	limaDisk := "file=" + filepath.Join(runtimeDir, "disk") + ",if=virtio,discard=on"
+	limaInstaller := "file=" + filepath.Join(runtimeDir, "iso") + ",format=raw,media=cdrom,readonly=on"
 	limaAnswer := "file=" + filepath.Join(runtimeDir, "cidata.iso") + ",format=raw,media=cdrom,readonly=on"
 	for i := 0; i+1 < len(args); i++ {
 		switch args[i] {
 		case "-drive":
+			switch args[i+1] {
+			case limaDisk:
+				args[i+1] = "file=disk,if=ide,index=0,format=qcow2,discard=on"
+			case limaInstaller:
+				args[i+1] = "file=homebox-windows-install.qcow2,format=qcow2,media=cdrom,readonly=on"
+			}
 			if strings.HasPrefix(args[i+1], "if=pflash,") {
 				if firmware >= 0 || !strings.HasPrefix(args[i+1], "if=pflash,format=raw,readonly=on,file=") {
 					return nil, fmt.Errorf("unexpected Windows pflash drive")
@@ -74,6 +82,20 @@ func windowsQEMUArgs(args []string, tpmFD int, runtimeDir string) ([]string, err
 				}
 				answer = i + 1
 			}
+		case "-device":
+			if strings.HasPrefix(args[i+1], "virtio-net-pci,netdev=net0,") {
+				args[i+1] = "e1000e,netdev=net0,mac=" + WindowsSSHMAC
+			} else if strings.HasPrefix(args[i+1], "virtio-net-pci,netdev=net1,") {
+				args[i+1] = "e1000e," + strings.TrimPrefix(args[i+1], "virtio-net-pci,")
+			}
+		case "-vga":
+			if args[i+1] == "none" {
+				args[i], args[i+1] = "-device", "VGA"
+			}
+		case "-boot":
+			if strings.HasPrefix(args[i+1], "order=d,") {
+				args[i+1] = "order=c,once=d"
+			}
 		case "-tpmdev":
 			return nil, fmt.Errorf("disable Lima TPM wiring for the confined Windows launch")
 		}
@@ -82,7 +104,7 @@ func windowsQEMUArgs(args []string, tpmFD int, runtimeDir string) ([]string, err
 		return nil, fmt.Errorf("missing read-only Lima firmware drive")
 	}
 	if answer >= 0 {
-		info, err := os.Lstat(filepath.Join(runtimeDir, windowsAnswerFile))
+		info, err := os.Lstat(filepath.Join(runtimeDir, WindowsAnswerMedia))
 		if err != nil {
 			return nil, fmt.Errorf("read Windows answer media: %w", err)
 		}
@@ -90,7 +112,7 @@ func windowsQEMUArgs(args []string, tpmFD int, runtimeDir string) ([]string, err
 		if !info.Mode().IsRegular() || info.Mode().Perm() != 0600 || stat.Uid != uint32(os.Geteuid()) || stat.Nlink != 1 {
 			return nil, fmt.Errorf("Windows answer media must be a private, owned regular file")
 		}
-		args[answer] = "file=" + windowsAnswerFile + ",format=raw,media=cdrom,readonly=on"
+		args[answer] = "file=" + WindowsAnswerMedia + ",format=raw,media=cdrom,readonly=on"
 	}
 	args[firmware] = "if=pflash,unit=0,format=raw,readonly=on,file=" + ovmfCode
 	return append(args,

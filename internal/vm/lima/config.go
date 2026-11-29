@@ -19,6 +19,7 @@ type vmOptions struct {
 }
 
 type config struct {
+	TPM         *bool                      `yaml:"tpm,omitempty"`
 	VMOpts      *vmOptions                 `yaml:"vmOpts,omitempty"`
 	Probes      []probeConfig              `yaml:"probes,omitempty"`
 	Provision   []provisionConfig          `yaml:"provision,omitempty"`
@@ -184,6 +185,19 @@ func renderHostConfig(spec vm.Spec, goos, goarch string) ([]byte, error) {
 			settings.Probes[0].Script += "\n" + `mount | awk 'index($0, " on /Volumes/HomeboxXcode (") && /read-only/ { ok = 1 } END { exit !ok }'`
 		}
 	}
+	if spec.GuestOS == vm.WindowsGuest {
+		if goos != "linux" || goarch != "amd64" || spec.NestedVirt || spec.ImageDisk != "" || spec.ReadOnlyMedia != "" {
+			return nil, fmt.Errorf("Windows guests require an isolated x86-64 Linux QEMU installer")
+		}
+		disabled := false // homebox-qemu owns the TPM transport.
+		settings.TPM = &disabled
+		settings.OS = vm.WindowsGuest
+		settings.MinimumLima = "2.3.0"
+		settings.User.Home = "C:\\Users\\" + spec.User
+		settings.Video = map[string]string{"display": "none"}
+		settings.HostResolver = &resolverConfig{Enabled: false}
+	}
+
 	if goos == "linux" {
 		settings.Param = map[string]string{"internal_netplanOptional": "true"}
 	}

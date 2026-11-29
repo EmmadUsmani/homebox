@@ -75,7 +75,7 @@ function selection(options) {
     const sharedSmoke = files.some(file => /^smoke\/(lib|run)\.sh$/.test(file));
     const guest = touched("guest/");
     const smoke = available.filter(area => areas.length ? areas.includes(area)
-        : area !== "ios" && (tier !== "change" || sharedSmoke || touched(`smoke/${area}/`) ||
+        : !["ios", "windows"].includes(area) && (tier !== "change" || sharedSmoke || touched(`smoke/${area}/`) ||
             (guest && ["os", "runtimes"].includes(area))));
     const profileMatch = path.join(root, "smoke/runtimes/profile-match");
     const runtimeMatch = tier === "change" && !areas.length && guest && !sharedSmoke && !touched("smoke/runtimes/") &&
@@ -98,6 +98,12 @@ async function runSuite(options) {
     }
     const iosEnabled = ios && process.env.SMOKE_IOS === "1" &&
         process.platform === "darwin" && process.arch === "arm64";
+    const windows = selected.smoke.includes("windows");
+    if (windows && (options.areas.length !== 1 || options.image || options.imageHome || options.imageFile)) {
+        throw new Error("--area windows requires its own fresh Windows guest; run it alone without image flags");
+    }
+    const windowsEnabled = windows && process.env.SMOKE_WINDOWS === "1" &&
+        process.platform === "linux" && process.arch === "x64";
     const nestedAndroid = process.platform === "linux" && selected.smoke.includes("android") &&
         process.env.SMOKE_ANDROID === "1";
     const disk = nestedAndroid ? "50" : tier !== "change" && options.areas.length === 0 ? "80" : "30";
@@ -281,6 +287,8 @@ async function runSuite(options) {
 
         if (ios && !iosEnabled) {
             report("ios", "SKIP", "0.0s", "requires an Apple silicon Mac and SMOKE_IOS=1");
+        } else if (windows && !windowsEnabled) {
+            report("windows", "SKIP", "0.0s", "requires x86-64 Linux and SMOKE_WINDOWS=1");
         } else if (selected.smoke.length || selected.doctor || selected.desktopUI) {
             if (!["darwin", "linux"].includes(process.platform)) throw new Error("VM checks require a macOS or Linux homebox host");
             if (interrupted) throw new Error("interrupted before VM setup");
@@ -293,7 +301,7 @@ async function runSuite(options) {
             let booted = false;
             if (ready && !interrupted) {
                 if (tier === "change" && selected.guest) console.log("Guest profile changed. Provisioning a fresh VM.");
-                const useImage = !ios && (tier === "change" ? !selected.guest : explicitImage);
+                const useImage = !ios && !windows && (tier === "change" ? !selected.guest : explicitImage);
                 let provisionArgs = freshVM;
                 if (ios) {
                     const version = env.SMOKE_IOS_XCODE_VERSION || "16.2";
@@ -312,6 +320,7 @@ async function runSuite(options) {
                     provisionArgs = ["--profile", "macos", "--cpus", "4", "--memory", "8", "--disk", "80",
                         "--xcode", version, "--xcode-source", source];
                 }
+                if (windows) provisionArgs = ["--profile", "windows", "--cpus", "2", "--memory", "4", "--disk", "64"];
                 const imageArgs = useImage ? await smokeImage() : provisionArgs;
                 if (!interrupted) {
                     if (imageArgs === provisionArgs) imageSource = ios ? "macOS checkpoint + Xcode" : "fresh";
@@ -332,6 +341,10 @@ async function runSuite(options) {
                 }
                 if (selected.doctor) await box("doctor", "doctor", vm);
                 for (const area of selected.smoke) {
+                    if (area === "windows") {
+                        await run("windows", "smoke/windows/test.sh", [vm]);
+                        continue;
+                    }
                     await step(area, log => command("smoke/run.sh", [vm, area], {
                         ...env, SMOKE_RESULTS: path.join(results, "areas", area), SMOKE_LEVEL: level,
                         SMOKE_MATCH: match || (area === "runtimes" ? selected.runtimeMatch : ""),

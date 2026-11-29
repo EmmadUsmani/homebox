@@ -21,6 +21,10 @@ const QEMUSSHSocket = "boxssh.sock"
 const QEMULaunchPIDFile = "qemu-launch.pid"
 
 // Rules describes the VM process's permitted network operations.
+const WindowsAnswerMedia = "homebox-answer.iso"
+const LinuxSSHGuestAddress = "192.168.5.15"
+const WindowsSSHMAC = "52:54:00:12:34:56"
+
 type Rules struct {
 	RuntimeDir      string
 	Launcher        string

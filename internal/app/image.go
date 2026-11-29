@@ -26,6 +26,9 @@ func (s *Service) SaveImage(ctx context.Context, name, image, version string) er
 		if err != nil {
 			return err
 		}
+		if instance.GuestOS == vm.WindowsGuest {
+			return fmt.Errorf("saving Windows guest images is unavailable")
+		}
 		if instance.GuestOS == vm.DarwinGuest {
 			return fmt.Errorf("saving macOS guest images is unavailable")
 		}
