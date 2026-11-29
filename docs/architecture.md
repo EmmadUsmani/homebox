@@ -22,7 +22,7 @@ guest/             the profiles themselves, embedded in the binary:
   common/          distro-independent tool layer (POSIX sh)
                    Node, Python and uv via mise
   ubuntu/          Ubuntu LTS: image, apt packages, services
-  macos/           macOS Sequoia: restore image, boot configuration and doctor
+  macos/           macOS 27: restore image, boot configuration and doctor
 internal/autostart renders and configures systemd and launchd jobs
 internal/state     box's own records (one file per VM) and port allocation
 internal/egress    public-address policy, host interface checks and bounded daemon log

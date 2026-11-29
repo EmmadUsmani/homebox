@@ -76,7 +76,8 @@ VM disks locally from source.
   and gateway socket lengths before creating a VM.
   Choose a shorter `HOMEBOX_HOME` if the path exceeds the system limit.
 - **macOS installer checkpoint:** on Apple silicon, run
-  `box image rebuild --profile macos` to create `base-macos`. Box validates a
+  `box image rebuild --profile macos` to create `base-macos` from the
+  pinned macOS 27.2 restore image. Box validates a
   disposable clone with normal confinement and doctor before publishing.
   `box new --profile macos` uses the checkpoint when its profile and
   bootstrap fingerprint match and the requested disk size equals the
@@ -89,7 +90,9 @@ VM disks locally from source.
   [Xcode cache setup](../README.md#macos-guests-on-apple-silicon) describes
   archive and runtime paths. Media is cached by Xcode version and copied
   into each VM's Lima directory. First-launch setup and runtime registration
-  are per guest.
+  are per guest. Box imports Apple’s exported runtime bundles with
+  `xcodebuild -importPlatform` and registers older DMG caches with
+  `simctl runtime add --move`.
 - **Saved VM storage:** images contain disk data including logins, tokens, installed
   packages and settings. Save and export print a warning. Removing an image
   leaves its existing VMs and any exported files in place.

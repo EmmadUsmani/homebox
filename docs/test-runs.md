@@ -205,3 +205,4 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-29T00:09:51.402Z | ba7c0e644ada | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 13/0/0 | 331.5s | fresh |
 | 2026-11-29T00:17:46.781Z | 7975430916ab | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 13/0/0 | 455.8s | fresh |
 | 2026-11-29T00:23:58.187Z | 5d263abc9674 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 13/0/0 | 368.1s | fresh |
+| 2026-11-29T01:14:55.427Z | a853c78d11c5 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 13/0/0 | 445.1s | fresh |
