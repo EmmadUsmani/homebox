@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/EmmadUsmani/homebox/internal/vm"
@@ -132,5 +133,25 @@ func TestMacOSConfig(t *testing.T) {
 	spec.BootScript = ""
 	if _, err := renderConfig(spec, "darwin"); err == nil {
 		t.Fatal("macOS config accepted a missing bootstrap script")
+	}
+}
+
+func TestWindowsConfig(t *testing.T) {
+	spec := sampleSpec()
+	spec.GuestOS = vm.WindowsGuest
+	spec.User = "homebox"
+	data, err := renderHostConfig(spec, "linux", "amd64")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []string{"os: Windows", "tpm: false", "plain: true", "display: none", "forwardAgent: false"} {
+		if !strings.Contains(string(data), expected) {
+			t.Errorf("Windows Lima config is missing %q", expected)
+		}
+	}
+	for _, host := range [][2]string{{"darwin", "arm64"}, {"linux", "arm64"}} {
+		if _, err := renderHostConfig(spec, host[0], host[1]); err == nil {
+			t.Errorf("Windows Lima config accepted unsupported host %v", host)
+		}
 	}
 }

@@ -55,6 +55,12 @@ func endpointArgs(ep vm.Endpoint) ([]string, error) {
 	args := []string{
 		"-F", "none", "-i", ep.IdentityFile, "-p", fmt.Sprint(ep.Port), "-o", "IdentitiesOnly=yes",
 	}
+	if ep.HostKeyAlias != "" {
+		if !configWord.MatchString(ep.HostKeyAlias) || ep.KnownHosts == "" {
+			return nil, fmt.Errorf("invalid pinned SSH alias")
+		}
+		hostKeyOptions = append(hostKeyOptions, "-o", "HostKeyAlias="+ep.HostKeyAlias)
+	}
 	args = append(args, hostKeyOptions...)
 	return append(args, "-o", "LogLevel=ERROR", "-o", "BatchMode=yes", "-o", "ForwardAgent=no"), nil
 }

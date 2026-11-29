@@ -309,7 +309,7 @@ func publishQEMUPID(path string) error {
 }
 
 func qemuUserNetdev(port int) string {
-	return fmt.Sprintf("user,id=net0,net=192.168.5.0/24,dhcpstart=192.168.5.15,hostfwd=tcp:127.0.0.1:%d-:22", port)
+	return fmt.Sprintf("user,id=net0,net=192.168.5.0/24,dhcpstart=%s,hostfwd=tcp:127.0.0.1:%d-:22", LinuxSSHGuestAddress, port)
 }
 
 // RestrictedQEMUSLIRP is the exact SSH-only backend expected by Linux doctor.

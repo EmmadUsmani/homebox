@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/EmmadUsmani/homebox/internal/state"
 	"github.com/EmmadUsmani/homebox/internal/vm"
@@ -78,6 +79,24 @@ func (s *Service) authorizeLaptopKeys(ctx context.Context, name string, endpoint
 		return err
 	}
 	s.progress("Authorizing laptop keys for %s", name)
+	if endpoint.GuestOS == vm.WindowsGuest {
+		box, err := s.Store.Load(name)
+		if err != nil {
+			return err
+		}
+		script := []byte(`$ErrorActionPreference = 'Stop'
+$path = Join-Path $env:ProgramData 'ssh/administrators_authorized_keys'
+$existing = @(Get-Content -LiteralPath $path)
+foreach ($key in ($env:HOMEBOX_AUTHORIZED_KEYS -split [char]10)) {
+    if ($key -and $key -cnotin $existing) {
+        Add-Content -LiteralPath $path -Value $key -Encoding ascii
+        $existing += $key
+    }
+}
+`)
+		env := map[string]string{"HOMEBOX_AUTHORIZED_KEYS": strings.Join(host.AuthorizedKeys, "\n")}
+		return runWindowsScript(ctx, endpoint, box.SSHHostKeys, script, env, nil, nil)
+	}
 	return s.GuestSSH.AuthorizeKeys(ctx, endpoint, host.AuthorizedKeys)
 }
 

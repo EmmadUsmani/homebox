@@ -63,7 +63,7 @@ func (c *Catalog) loadProfile(path string) (Profile, error) {
 	if len(profile.Images) == 0 {
 		return profile, fmt.Errorf("missing images")
 	}
-	if profile.OS != "" && profile.OS != vm.DarwinGuest {
+	if profile.OS != "" && profile.OS != vm.DarwinGuest && profile.OS != vm.WindowsGuest {
 		return profile, fmt.Errorf("unsupported guest OS %q", profile.OS)
 	}
 	if profile.BootScript != "" {

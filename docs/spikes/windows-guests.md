@@ -178,12 +178,18 @@ pinned SSH after 336.7 seconds from installation start and again 64.6
 seconds after reboot. The verifier checked the Windows boot timestamp
 and confirmed that the service was running after the restart.
 
-Lima validated the candidate Windows configuration and created a
-stopped instance from the checksum-verified Server ISO. The `box`
-profile still needs to use custom answer media through Lima and
-enroll the trusted host key before Lima's first SSH connection. The
-viewer needs to reuse box's authenticated desktop proxy for the
-guest's RFB stream.
+The Windows profile installed the pinned Server 2025 media through
+Lima and the confined wrapper. Answer media carried the host-generated
+Ed25519 key and was unlinked after startup. Lima established its first
+pinned SSH session 345 seconds after QEMU started. The app's relay
+accepted the same trusted pin. PowerShell 5.1.26100.7462, Git
+2.56.1.windows.1, Secure Boot and TPM readiness passed. Windows doctor
+passed public HTTPS, the host and LAN canaries, the gateway-only default
+route and private gateway denial.
+
+The Windows 11 test needs the official English x64 ISO at
+`~/.homebox/iso/Win11_26H2_English_x64.iso`. The Windows profile currently
+selects its checksum-pinned Server evaluation media.
 
 The wrapper's Ubuntu change tier passed with the doctor run. The
 default full suite did not pass. End-to-end and the standalone desktop

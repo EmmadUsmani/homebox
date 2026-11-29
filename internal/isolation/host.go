@@ -206,9 +206,10 @@ func rules(box state.Box, instance vm.Instance) confine.Rules {
 		binds = append(binds, confine.Bind{Port: forward.HostPort, LAN: forward.HostIP != "127.0.0.1"})
 	}
 	return confine.Rules{
-		RuntimeDir:  instance.RuntimeDir,
-		DarwinGuest: instance.GuestOS == vm.DarwinGuest,
-		ConnectTCP:  []int{sshTarget},
-		BindTCP:     binds,
+		RuntimeDir:   instance.RuntimeDir,
+		DarwinGuest:  instance.GuestOS == vm.DarwinGuest,
+		WindowsGuest: instance.GuestOS == vm.WindowsGuest,
+		ConnectTCP:   []int{sshTarget},
+		BindTCP:      binds,
 	}
 }

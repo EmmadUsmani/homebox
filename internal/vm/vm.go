@@ -17,6 +17,9 @@ var ErrNotFound = errors.New("vm not found")
 // DarwinGuest is the macOS guest operating system.
 const DarwinGuest = "Darwin"
 
+// WindowsGuest is the Microsoft Windows guest operating system.
+const WindowsGuest = "Windows"
+
 // Status is the coarse lifecycle state of a VM.
 type Status string
 
@@ -88,6 +91,8 @@ type MacCheckpoint struct {
 
 // Endpoint is how to reach a VM's sshd from the host.
 type Endpoint struct {
+	GuestOS      string
+	HostKeyAlias string // optional alias used by the known-hosts file
 	Host         string // usually 127.0.0.1
 	Port         int
 	User         string

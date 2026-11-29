@@ -136,7 +136,12 @@ under normal confinement and never becomes the published image.
   `connect(2)` and reaches the TPM through a preconnected Unix socketpair.
   The TPM child receives no gateway descriptor. The Windows answer-media
   substitution requires a private, owner-controlled regular file and
-  attaches it read-only. Windows guest provisioning
+  attaches it read-only. Homebox pins a per-instance Ed25519 key before
+  Lima starts. Windows copies the private half from the answer media,
+  limits it to Administrators and SYSTEM, and exposes only key-based SSH
+  on its ingress NIC. The CLI uses the pinned relay. Homebox removes the
+  disposable answer ISO once Lima reports setup complete and refuses
+  Windows image saves. Windows guest provisioning
   and end-to-end isolation are tracked in the
   [spike report](docs/spikes/windows-guests.md).
 - **SSH** publishes through the gateway daemon. The daemon matches the
