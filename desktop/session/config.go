@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/EmmadUsmani/homebox/internal/app"
+	"github.com/EmmadUsmani/homebox/internal/vm"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
 )
@@ -322,6 +323,9 @@ func NewPool(local *app.Service, files RemoteFiles) *Pool {
 			key, err := privateKey(endpoint.IdentityFile)
 			if err != nil {
 				return nil, err
+			}
+			if endpoint.GuestOS == vm.WindowsGuest {
+				endpoint.Port = box.SSHPort
 			}
 			config.User = endpoint.User
 			config.Auth = []ssh.AuthMethod{ssh.PublicKeys(key)}

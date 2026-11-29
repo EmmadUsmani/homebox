@@ -313,6 +313,14 @@ overlay from the verified Server 2025 media. It uses Windows inbox SATA
 and Ethernet drivers. The Windows startup task waits for the private
 ingress address before starting the native OpenSSH service.
 
+Windows desktop sessions use the pinned relay to open an SSH channel to
+TightVNC on guest loopback. The CLI and native app serve the embedded
+noVNC client via the existing short-lived browser proxy. That proxy
+requires its one-time bootstrap token and scoped session cookie, then
+checks the WebSocket Host and Origin before tunnelling binary RFB
+frames. No guest VNC port is published. The same SSH connection reads
+the per-guest credential, which Windows protects with DPAPI.
+
 Landlock checks TCP ports. QEMU and its parent profile permit port zero
 because libslirp reserves an ephemeral loopback source port for each
 Unix-forwarded connection. Landlock ABI 6–8 scopes abstract Unix sockets

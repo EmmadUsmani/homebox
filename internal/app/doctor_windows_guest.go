@@ -2,14 +2,11 @@ package app
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/binary"
 	"fmt"
 	"io"
 	"maps"
 	"slices"
 	"strings"
-	"unicode/utf16"
 
 	"github.com/EmmadUsmani/homebox/internal/sshx"
 	"github.com/EmmadUsmani/homebox/internal/state"
@@ -42,10 +39,6 @@ func runWindowsScript(ctx context.Context, endpoint vm.Endpoint, pins []string, 
 		fmt.Fprintf(&source, "$env:%s = '%s'\n", name, strings.ReplaceAll(env[name], "'", "''"))
 	}
 	source.Write(script)
-	utf16le := make([]byte, 0, source.Len()*2)
-	for _, char := range utf16.Encode([]rune(source.String())) {
-		utf16le = binary.LittleEndian.AppendUint16(utf16le, char)
-	}
 	session.Stdout, session.Stderr = stdout, stderr
-	return session.Run("powershell.exe -NoProfile -NonInteractive -EncodedCommand " + base64.StdEncoding.EncodeToString(utf16le))
+	return session.Run(sshx.PowerShellCommand(source.String()))
 }

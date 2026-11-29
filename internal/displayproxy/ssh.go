@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/EmmadUsmani/homebox/internal/sshx"
 	"github.com/EmmadUsmani/homebox/internal/untrusted"
 	"golang.org/x/crypto/ssh"
 )
@@ -48,6 +49,15 @@ func open(ctx context.Context, client *ssh.Client, output io.Writer, startProxy 
 func Install(ctx context.Context, client *ssh.Client, profiles interface {
 	ReadScript(string) ([]byte, error)
 }, profile string, output io.Writer) error {
+	if profile == "windows" {
+		script, err := profiles.ReadScript("windows/desktop.ps1")
+		if err != nil {
+			return err
+		}
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+		defer cancel()
+		return runCommand(ctx, client, sshx.PowerShellCommand(string(script)), nil, output)
+	}
 	if profile != "ubuntu" {
 		return fmt.Errorf("desktop installation is unavailable for profile %q", profile)
 	}

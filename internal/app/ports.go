@@ -123,7 +123,7 @@ func (s *Service) validatePorts(box state.Box) error {
 	}
 	guests := map[int]bool{22: true}
 	for _, forward := range box.Forwards {
-		if forward.GuestPort == displayproxy.GuestPort {
+		if forward.GuestPort == displayproxy.GuestPort || box.Profile == "windows" && forward.GuestPort == displayproxy.WindowsGuestPort {
 			return fmt.Errorf("guest port %d is reserved for the SSH desktop tunnel", forward.GuestPort)
 		}
 		if guests[forward.GuestPort] {

@@ -70,6 +70,11 @@ for ($attempt = 0; $attempt -lt 15; $attempt++) {
     Start-Sleep -Seconds 1
 }
 if ($attempt -eq 15) { throw 'OpenSSH service did not open its private listener' }
+$desktop = Join-Path $PSScriptRoot 'desktop.ps1'
+if (Test-Path -LiteralPath $desktop) {
+    # SSH remains available for repair if TightVNC cannot be downloaded.
+    & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $desktop
+}
 $ready = 'C:\ProgramData\Lima'
 New-Item -ItemType Directory -Path $ready -Force | Out-Null
 New-Item -ItemType File -Path (Join-Path $ready 'lima-boot-done.txt') -Force | Out-Null

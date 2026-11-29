@@ -141,7 +141,12 @@ under normal confinement and never becomes the published image.
   limits it to Administrators and SYSTEM, and exposes only key-based SSH
   on its ingress NIC. The CLI uses the pinned relay. Homebox removes the
   disposable answer ISO once Lima reports setup complete and refuses
-  Windows image saves. Windows guest provisioning
+  Windows image saves. TightVNC binds to guest loopback and the guest
+  firewall blocks VNC on both VM NICs. A first-boot secret is protected
+  using Windows DPAPI in a directory restricted to Administrators and
+  SYSTEM. The viewer reads it over pinned SSH and serves it only to the
+  authenticated, same-origin browser session. The viewer bridges RFB
+  through the existing loopback proxy. Windows guest provisioning
   and end-to-end isolation are tracked in the
   [spike report](docs/spikes/windows-guests.md).
 - **SSH** publishes through the gateway daemon. The daemon matches the

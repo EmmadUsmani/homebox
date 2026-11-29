@@ -153,7 +153,14 @@ func (d *Driver) writeWindowsAnswer(ctx context.Context, dir string, dns []strin
 		"@@GATEWAY_ADDRESS@@", vmnet.GatewayIP,
 		"@@DNS@@", strings.Join(addresses, ","),
 	).Replace(string(provision))
-	return os.WriteFile(filepath.Join(dir, "provision.ps1"), []byte(script), 0600)
+	if err := os.WriteFile(filepath.Join(dir, "provision.ps1"), []byte(script), 0600); err != nil {
+		return err
+	}
+	desktop, err := guestfs.FS.ReadFile("windows/desktop.ps1")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "desktop.ps1"), desktop, 0600)
 }
 
 func prepareWindowsBootMedia(ctx context.Context, dir, work string) error {

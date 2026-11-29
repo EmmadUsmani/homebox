@@ -28,10 +28,11 @@ type Desktop struct {
 }
 
 type desktopView struct {
-	id     string
-	handle unsafe.Pointer
-	client *ssh.Client
-	ctx    context.Context
+	id        string
+	clipboard bool
+	handle    unsafe.Pointer
+	client    *ssh.Client
+	ctx       context.Context
 }
 
 type DesktopBounds struct {
@@ -44,7 +45,7 @@ type DesktopResult struct {
 }
 
 func (d *Desktop) Connect(ctx context.Context, ref session.VMRef, id string, bounds DesktopBounds) DesktopResult {
-	_, err := d.checkVM(ctx, ref)
+	profile, err := d.checkVM(ctx, ref)
 	if err != nil {
 		return desktopError(err)
 	}
@@ -59,7 +60,12 @@ func (d *Desktop) Connect(ctx context.Context, ref session.VMRef, id string, bou
 		_ = client.Wait()
 		cancel()
 	}()
-	proxy, err := displayproxy.OpenViewer(tunnel, client)
+	var proxy *displayproxy.Proxy
+	if profile == "windows" {
+		proxy, err = displayproxy.OpenWindows(tunnel, client)
+	} else {
+		proxy, err = displayproxy.OpenViewer(tunnel, client)
+	}
 	if err != nil {
 		return desktopError(err)
 	}
@@ -76,7 +82,7 @@ func (d *Desktop) Connect(ctx context.Context, ref session.VMRef, id string, bou
 			return nil
 		}
 		d.closeView()
-		view := &desktopView{id: id, handle: handle, client: client, ctx: tunnel}
+		view := &desktopView{id: id, clipboard: profile != "windows", handle: handle, client: client, ctx: tunnel}
 		d.active = view
 		d.layout(bounds)
 		return view
@@ -89,7 +95,7 @@ func (d *Desktop) Connect(ctx context.Context, ref session.VMRef, id string, bou
 			d.closeView()
 		}
 	})
-	d.emit("desktop:connected", id)
+	d.emit("desktop:connected", map[string]any{"id": id, "clipboard": view.clipboard})
 	_ = proxy.Wait()
 	return DesktopResult{State: "disconnected"}
 }
@@ -98,6 +104,9 @@ func (d *Desktop) PasteToVM(ctx context.Context, id string) error {
 	view := application.InvokeSyncWithResult(func() *desktopView { return d.active })
 	if view == nil || view.id != id || view.ctx.Err() != nil || ctx.Err() != nil {
 		return errors.New("Desktop is disconnected")
+	}
+	if !view.clipboard {
+		return errors.New("desktop clipboard controls are unavailable on this guest")
 	}
 	value, err := readDesktopClipboard()
 	if err != nil {
@@ -114,6 +123,9 @@ func (d *Desktop) CopyFromVM(ctx context.Context, id string) error {
 	view := application.InvokeSyncWithResult(func() *desktopView { return d.active })
 	if view == nil || view.id != id || view.ctx.Err() != nil || ctx.Err() != nil {
 		return errors.New("Desktop is disconnected")
+	}
+	if !view.clipboard {
+		return errors.New("desktop clipboard controls are unavailable on this guest")
 	}
 	value, err := displayproxy.CopyClipboard(view.ctx, view.client)
 	if err != nil {
