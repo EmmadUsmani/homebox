@@ -14,7 +14,7 @@ import gi
 gi.require_version("Atspi", "2.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkX11", "3.0")
-from gi.repository import Atspi, Gdk, GdkX11
+from gi.repository import Atspi, Gdk, GdkX11, GLib
 
 
 def descendants(node):
@@ -27,12 +27,21 @@ def descendants(node):
 
 def wait_for(find, label, timeout=12):
     deadline = time.monotonic() + timeout
+    access_error = None
     while time.monotonic() < deadline:
-        result = find()
-        if result:
-            return result
+        try:
+            result = find()
+            if result:
+                return result
+        except GLib.Error as error:
+            # WebKit can replace a subtree while AT-SPI is walking it.
+            if error.domain != "atspi_error" or not error.message.startswith(
+                ("The application no longer exists", "Did not receive a reply")
+            ):
+                raise
+            access_error = error
         time.sleep(0.15)
-    raise RuntimeError(f"Timed out waiting for {label}")
+    raise RuntimeError(f"Timed out waiting for {label}") from access_error
 
 
 def accessible_app(pid):
