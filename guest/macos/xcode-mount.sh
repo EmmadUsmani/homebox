@@ -5,7 +5,7 @@ attempt=0
 while [ ! -x "$xcode_mount/Xcode.app/Contents/Developer/usr/bin/xcodebuild" ]; do
     volume=$(diskutil list | awk '$2 == "APFS" && $3 == "Volume" && $4 == "HomeboxXcode" { print $NF; exit }')
     if [ -n "$volume" ]; then
-        diskutil mount readOnly -mountPoint "$xcode_mount" "$volume"
+        diskutil mount readOnly "$volume"
     else
         attempt=$((attempt + 1))
         [ "$attempt" -lt 30 ] || { echo "Xcode media did not appear" >&2; exit 1; }

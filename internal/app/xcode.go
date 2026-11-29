@@ -157,7 +157,21 @@ func (s *Service) installXcode(ctx context.Context, version string, endpoint vm.
 	if err := log.runScript(ctx, s.GuestSSH, endpoint, script, env, false); err != nil {
 		return err
 	}
-	runtimeFile, err := os.Open(filepath.Join(cache, "iOS.dmg"))
+	check, err := s.Profiles.ReadScript("macos/xcode-runtime-ready.sh")
+	if err != nil {
+		return err
+	}
+	if s.GuestSSH.RunScript(ctx, endpoint, check, env, false, io.Discard, io.Discard) == nil {
+		return nil
+	}
+	if err := s.prepareIOSRuntime(ctx, filepath.Join(cache, "iOS.dmg"), endpoint, env, log); err != nil {
+		return err
+	}
+	return log.runScript(ctx, s.GuestSSH, endpoint, check, env, false)
+}
+
+func (s *Service) prepareIOSRuntime(ctx context.Context, path string, endpoint vm.Endpoint, env map[string]string, log *provisionLog) error {
+	info, err := os.Stat(path)
 	if errors.Is(err, os.ErrNotExist) {
 		s.progress("Downloading the iOS Simulator runtime in the guest")
 		return log.runScript(ctx, s.GuestSSH, endpoint, []byte("exec xcodebuild -downloadPlatform iOS"), env, false)
@@ -165,14 +179,14 @@ func (s *Service) installXcode(ctx context.Context, version string, endpoint vm.
 	if err != nil {
 		return err
 	}
-	defer runtimeFile.Close()
-	info, err := runtimeFile.Stat()
-	if err != nil {
-		return err
-	}
 	if !info.Mode().IsRegular() || info.Size() == 0 {
 		return errors.New("cached Simulator runtime must be a nonempty disk image")
 	}
+	runtimeFile, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer runtimeFile.Close()
 	uploader, ok := s.GuestSSH.(guestUploader)
 	if !ok {
 		return errors.New("guest SSH client does not support runtime uploads")
