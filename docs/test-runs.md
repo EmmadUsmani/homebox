@@ -210,3 +210,4 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-29T00:48:36.975Z | 4d73017015e0 | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | android, containers, gui, native, newsdigest, os, runtimes, services, doctor | FAIL | 11/7/1 | 635.1s | fresh |
 | 2026-11-29T01:56:33.995Z | f41738517acd | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | desktop | PASS | 10/0/0 | 445.1s | GUI profile base |
 | 2026-11-29T01:49:08.104Z | 7f9bd8c28ec0 | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e, desktop | PASS | 22/0/2 | 2073.1s | fresh |
+| 2026-11-29T02:21:24.890Z | 7944417d4e27 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | doctor | PASS | 11/0/0 | 343.8s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
