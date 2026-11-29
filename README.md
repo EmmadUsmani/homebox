@@ -117,9 +117,14 @@ The installer uses an isolated local account. The first boot can take
 several minutes. The profile does not support saved images or nested
 virtualization. On first boot the guest installs TightVNC for
 `box desktop` and the desktop app's Desktop tab. If the initial download
-fails, run `box desktop win --install` to retry. For sources and
-measurements, see the
-[Windows guest spike](docs/spikes/windows-guests.md).
+fails, run `box desktop win --install` to retry. To set a password for
+Windows desktop sign-in, open an interactive `box ssh win` session and
+run `Set-LocalUser -Name homebox -Password (Read-Host -AsSecureString)`.
+
+Run the isolated Windows smoke with
+`SMOKE_WINDOWS=1 scripts/test.sh full --area windows`. See the
+[Windows guest spike](docs/spikes/windows-guests.md) for sources and
+measurements.
 
 ## SSH from a laptop
 
