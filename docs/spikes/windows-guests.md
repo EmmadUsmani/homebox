@@ -116,8 +116,13 @@ Microsoft listed Windows 11 26H2 x64, build `26300.9457`, but its download
 endpoint rejected the scripted link request. A manual download of the
 English (United States), x64 multi-edition ISO from the consumer page can
 be staged at `~/.homebox/iso/Win11_26H2_English_x64.iso`. The official
-Server 2025 evaluation link was scriptable and resolved to build
-`26100.32230`. Neither installer ran in this follow-up.
+[Server 2025 evaluation link](https://aka.ms/WinServ2025iso-enus) supplied
+`26100.32230.260111-0550.lt_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso`
+(8,152,356,864 bytes,
+SHA-256 `7b052573ba7894c9924e3e87ba732ccd354d18cb75a883efa9b900ea125bfd51`).
+The headless preflight used 4 GiB and two vCPUs. QEMU reported a TPM
+device and OVMF started the installer DVD's UEFI boot entry. A one-command
+answer ISO produced no Windows PE serial marker within 180 seconds.
 
 Stock Lima 2.3.0's Windows answer file bypasses Secure Boot checks, and
 its first-logon script fetches OpenSSH before user provisioning can set
