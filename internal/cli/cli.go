@@ -24,7 +24,7 @@ type Application interface {
 	DesktopInstall(context.Context, string) error
 	Desktop(context.Context, string, bool, func(string) error) error
 	New(context.Context, app.NewOptions) error
-	RebuildImage(context.Context, string, string) error
+	RebuildImage(context.Context, string, string, int) error
 	SaveImage(context.Context, string, string, string) error
 	ListImages() ([]state.Image, error)
 	RemoveImage(string) error

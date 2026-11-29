@@ -306,7 +306,7 @@ async function runSuite(options) {
                         fs.mkdirSync(cache, { recursive: true, mode: 0o700 });
                         fs.copyFileSync(env.SMOKE_IOS_RUNTIME, path.join(cache, "iOS.dmg"), fs.constants.COPYFILE_FICLONE);
                     }
-                    if (!await box("macos-base", "image", "rebuild", "--profile", "macos")) {
+                    if (!await box("macos-base", "image", "rebuild", "--profile", "macos", "--disk", "80")) {
                         throw new Error("macOS checkpoint rebuild failed");
                     }
                     provisionArgs = ["--profile", "macos", "--cpus", "4", "--memory", "8", "--disk", "80",

@@ -16,8 +16,6 @@ import (
 	"github.com/EmmadUsmani/homebox/internal/vm"
 )
 
-const macCheckpointDiskGiB = 40
-
 type macCheckpointBuilder interface {
 	BuildMacCheckpoint(context.Context, vm.Spec, vm.MacCheckpoint) error
 }
@@ -48,7 +46,7 @@ func (s *Service) macProfileBase(options NewOptions, profile guest.Profile) (str
 		return "", err
 	}
 	if !image.MacCheckpoint || image.Profile != profile.Name || image.BaseDigest != digest ||
-		options.DiskGiB < image.DiskGiB || s.checkImageCompatibility(image) != nil {
+		options.DiskGiB != image.DiskGiB || s.checkImageCompatibility(image) != nil {
 		return "", nil
 	}
 	files := state.CheckpointFiles(disk)
@@ -82,7 +80,6 @@ func (s *Service) rebuildMacCheckpoint(ctx context.Context, options NewOptions, 
 		return err
 	}
 	options.Name = "b" + strings.ToLower(rand.Text()[:5])
-	options.DiskGiB = macCheckpointDiskGiB
 	if err := s.validateSocketPaths(options.Name); err != nil {
 		return err
 	}

@@ -155,7 +155,7 @@ func TestQEMUProfileBaseLifecycle(t *testing.T) {
 
 	s.Profiles = baseTestProfiles{revision: "2"}
 	ssh.fail = errors.New("simulated provision failure")
-	if err := s.RebuildImage(ctx, "", "failing"); err == nil {
+	if err := s.RebuildImage(ctx, "", "failing", 0); err == nil {
 		t.Fatal("rebuild succeeded despite failing provision step")
 	}
 	old, _, err := s.Store.LoadImage("base-ubuntu")
@@ -164,7 +164,7 @@ func TestQEMUProfileBaseLifecycle(t *testing.T) {
 	}
 	ssh.fail = nil
 	s.Driver = baseTestDriver{testDriver: testDriver{driver}, backingFile: true}
-	if err := s.RebuildImage(ctx, "ubuntu", "invalid"); err == nil || !strings.Contains(err.Error(), "backing files") {
+	if err := s.RebuildImage(ctx, "ubuntu", "invalid", 0); err == nil || !strings.Contains(err.Error(), "backing files") {
 		t.Fatalf("rebuild accepted a qcow2 backing file: %v", err)
 	}
 	old, _, err = s.Store.LoadImage("base-ubuntu")
@@ -198,7 +198,7 @@ func TestRebuildImageRejectsLongSocketPathBeforeCreatingState(t *testing.T) {
 	service.Store.Root = filepath.Join(service.Store.Root, strings.Repeat("a", 108))
 	service.Driver = socketLimitedBaseDriver{baseTestDriver{testDriver: testDriver{driver}}, filepath.Join(service.Store.Root, "lima")}
 	service.Profiles = baseTestProfiles{}
-	err := service.RebuildImage(t.Context(), "", "test")
+	err := service.RebuildImage(t.Context(), "", "test", 0)
 	if err == nil || !strings.Contains(err.Error(), "shorter HOMEBOX_HOME") {
 		t.Fatalf("expected a socket path error, got %v", err)
 	}
@@ -236,7 +236,7 @@ func TestRebuildMacOSImageRequiresSupportingDriver(t *testing.T) {
 	}
 	service.Profiles = catalog
 	service.Driver = baseTestDriver{testDriver: testDriver{driver}}
-	err = service.RebuildImage(t.Context(), "macos", "test")
+	err = service.RebuildImage(t.Context(), "macos", "test", 0)
 	if err == nil || !strings.Contains(err.Error(), "macOS checkpoints require Lima VZ") {
 		t.Fatalf("expected a macOS guest image refusal, got %v", err)
 	}
@@ -268,7 +268,7 @@ func TestMacCheckpointSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	box := state.Box{Profile: profile.Name, Driver: driver.Name(), CPUs: 2, MemoryGiB: 4, DiskGiB: 40}
+	box := state.Box{Profile: profile.Name, Driver: driver.Name(), CPUs: 2, MemoryGiB: 4, DiskGiB: 50}
 	save := func(fingerprint string) {
 		t.Helper()
 		err := service.Store.SaveMacCheckpoint(t.Context(), box, "base-macos", "test", fingerprint, func(files vm.MacCheckpoint) error {
@@ -295,7 +295,8 @@ func TestMacCheckpointSelection(t *testing.T) {
 	check(50, "")
 	save(digest)
 	check(50, "base-macos")
-	check(39, "")
+	check(49, "")
+	check(51, "")
 
 	if err := service.New(t.Context(), NewOptions{Name: "clone", Profile: "macos"}); err != nil {
 		t.Fatal(err)
