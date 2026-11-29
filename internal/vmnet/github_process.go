@@ -56,6 +56,7 @@ func startGitHub(config Config, executable string, launch *GitHubLaunch, daemon 
 			fmt.Fprintln(daemon.Stderr, "Git verifier exited:", err)
 		}
 	}()
+	daemon.Env = []string{"PATH=/usr/bin:/bin", "LANG=C"}
 	daemon.ExtraFiles = []*os.File{reader, gateway}
 	go func() {
 		defer writer.Close()

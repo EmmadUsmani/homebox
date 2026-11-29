@@ -15,6 +15,7 @@ exercises the local VM workflow in the full tier.
 | `doctor [NAME]` | Run doctor for the selected local VM | Done; run per VM for a host-wide check |
 | `host init --authorized-key --lan --no-lan --ssh-include` | First-run host setup | Built by the lifecycle work |
 | `new --nested-virt` | CLI | Linux QEMU/KVM creation flag and status value |
+| `new --github / --allow-workflows` and `github on / off` | CLI | [GitHub credential proxy](credential-proxy.md) configuration |
 | `new --force-provision` | CLI | Desktop Create VM uses the default profile base behavior |
 | `image rebuild / save / ls / rm / copy / export / import` and `new --image` | CLI | Pending desktop support |
 | `logs NAME -f/--follow --source --unit` | Logs tab with follow, source and unit controls | Done |

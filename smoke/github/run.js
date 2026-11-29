@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -30,10 +30,14 @@ if (process.argv[2] === '--scan') {
     const fingerprint = createHash('sha256').update(token).digest('hex');
     const node = ssh(['mise', 'which', 'node'], { encoding: 'utf8' }).trim();
     if (!/^\/[A-Za-z0-9_.\/-]+$/.test(node)) throw new Error('invalid guest Node path');
-    ssh(['sudo', '-n', node, '-', '--scan', prefix, String(token.length), fingerprint], {
-        input: fs.readFileSync(__filename),
-        stdio: ['pipe', 'inherit', 'inherit'],
-    });
+    try {
+        ssh(['sudo', '-n', node, '-', '--scan', prefix, String(token.length), fingerprint], {
+            input: fs.readFileSync(__filename),
+            stdio: ['pipe', 'inherit', 'inherit'],
+        });
+    } catch {
+        throw new Error('guest token fingerprint scan failed');
+    }
 }
 
 function scan(prefix, length, digest) {
@@ -88,10 +92,16 @@ function scan(prefix, length, digest) {
             }
         }
     };
+    const gh = spawn('/usr/bin/gh', ['api', 'graphql', '--input', '-'], {
+        env: { ...process.env, GH_TOKEN: 'homebox-github-proxy' },
+        stdio: ['pipe', 'ignore', 'ignore'],
+    });
+    process.on('exit', () => gh.kill());
     for (const directory of ['/etc', '/home', '/root', '/tmp']) walk(directory);
     let environments = 0;
     let memory = 0;
     let processes = 0;
+    let ghMemory = 0;
     for (const dir of fs.readdirSync('/proc').filter(name => /^\d+$/.test(name))) {
         const proc = `/proc/${dir}`;
         let fd;
@@ -99,7 +109,7 @@ function scan(prefix, length, digest) {
             scanBuffer(fs.readFileSync(`${proc}/environ`), 'process environment');
             environments++;
             const command = fs.readFileSync(`${proc}/comm`, 'utf8').trim();
-            if (!['bash', 'sh', 'gh', 'git', 'curl', 'node'].includes(command)) continue;
+            if (![process.pid, gh.pid].includes(Number(dir)) && !['bash', 'sh', 'gh', 'git', 'curl'].includes(command)) continue;
             const maps = fs.readFileSync(`${proc}/maps`, 'utf8');
             fd = fs.openSync(`${proc}/mem`, 'r');
             let bytes = 0;
@@ -111,6 +121,7 @@ function scan(prefix, length, digest) {
                 bytes += scanRegion(fd, start, Math.min(end - start, 16 << 20), 'process memory');
             }
             memory += bytes;
+            if (Number(dir) === gh.pid) ghMemory = bytes;
             if (bytes) processes++;
         } catch (error) {
             if (!['ENOENT', 'EACCES', 'EPERM', 'ESRCH', 'EIO'].includes(error.code)) throw error;
@@ -118,6 +129,9 @@ function scan(prefix, length, digest) {
             if (fd !== undefined) fs.closeSync(fd);
         }
     }
-    if (!files || !environments || !memory) throw new Error('fingerprint scan missed a required surface');
-    console.log(`PASS no token fingerprint in ${files} guest files, ${environments} process environments, or ${memory} bytes of mapped memory across ${processes} sampled guest processes`);
+    gh.kill();
+    if (!files || !environments || !memory || !ghMemory) {
+        throw new Error(`incomplete fingerprint scan: ${files} files, ${environments} environments, ${memory} memory bytes, ${ghMemory} GitHub CLI bytes`);
+    }
+    console.log(`PASS no token fingerprint in ${files} guest files, ${environments} process environments, or ${memory} bytes of mapped memory across ${processes} sampled guest processes, including ${ghMemory} bytes of GitHub CLI memory`);
 }

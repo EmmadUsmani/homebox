@@ -21,8 +21,8 @@ Upstream requests use fixed GitHub authorities, IPv4 addresses checked against
 the gateway egress policy at dial time, and normal public TLS verification.
 Resolve the upstream names independently of guest DNS. Bind credentials to the
 exact upstream authority. The upstream client must avoid ambient proxies and
-automatic redirects. On redirects to download or upload services, return
-approved destinations to the guest for unauthenticated follow-up. Omit
+automatic redirects. Upstream redirects and cross-host authenticated downloads or uploads are
+outside the initial proxy policy. Omit
 credential-bearing responses and reject ambiguous request targets, encodings,
 and headers before building a fresh upstream request.
 
@@ -57,8 +57,8 @@ HTTPS credential helper. Clients use the usual GitHub URLs. Curl and agents that
 use the OS trust store can use the same paths and placeholder. Clients with
 an independent trust store need the public CA configured in that store. Git via
 SSH and clients using external identity flows operate with their own credentials.
-Verify the actual requests made by supported `gh` and Git versions before
-claiming compatibility.
+The proxied GitHub web hostname serves Smart HTTP Git requests. Browser pages
+and release asset transfers are outside the initial route allowlist.
 
 ## Request policy
 
