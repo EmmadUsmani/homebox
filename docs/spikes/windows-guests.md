@@ -140,17 +140,18 @@ disposable disk. A disposable optical overlay selected Microsoft's signed
 no-prompt EFI image from the same ISO. The public ISO was kept intact.
 
 The guest reached first logon with a throwaway local administrator account.
-The first-logon script needed a firewall-rule display name. The bundled
-OpenSSH service then failed to start, and the gateway NIC assigned itself
-a link-local address with DHCP. After console-assisted recovery, a static
-gateway address and the bundled OpenSSH executable in foreground mode made
-the subsequent checks possible. The guest emitted its Ed25519 public key
-over the private serial channel and waited for the pin acknowledgement
-before enabling SSH.
+The first attempt needed console assistance. Subsequent runs completed
+unattended using a static address on the gateway NIC after Windows DHCP
+left it with a link-local address. The bundled OpenSSH service entered
+the running state and then terminated unexpectedly (Service Control
+Manager event 7034). The scratch bootstrap used the bundled executable
+in foreground mode and verified its listener before reporting readiness.
+The guest emitted its Ed25519 public key over the private serial channel
+and waited for the persisted pin to be acknowledged before enabling SSH.
 
 | Windows check | Result |
 |---|---|
-| Installation to pinned SSH | About 11 minutes including manual recovery |
+| Installation to pinned SSH | 316–329 seconds across unattended runs |
 | PowerShell over the relay | 5.1.26100.7462 |
 | Git over the relay | 2.56.1.windows.1 |
 | Secure Boot and TPM guest checks | Both true |
@@ -158,8 +159,28 @@ before enabling SSH.
 | Public DNS and HTTPS | Passed |
 | TCP to a live host listener, LAN gateway and private-range destination | Denied |
 | Public TCP after terminating the gateway | Failed as expected |
-| Windows profile and box desktop integration | Pending |
+| TightVNC 2.8.91 | Guest service on loopback only, with firewall blocks on both guest NICs |
+| noVNC 1.7.0 over pinned SSH | Rendered 1280 × 800, authenticated in 253 ms |
+| Remote input | Click dismissed the Server Manager dialog, with a framebuffer change in 134 ms |
+| Reconnect | A fresh viewer session authenticated in 532 ms and rendered 1280 × 800 |
 
-The scratch harness deleted the guest disk and its answer media after
-testing. The Windows profile still needs to wire this policy through Lima
-and make the trusted enrollment repeatable.
+The desktop verifier routed noVNC's WebSocket directly to an SSH channel
+to guest loopback. It opened no host listener. TightVNC generated its
+password during the first guest boot. The guest disk, answer media and
+test identities were disposable and were removed after testing.
+
+The `box` profile and desktop viewer integration are pending. The
+Windows profile needs a Lima path for the custom answer media, trusted
+serial enrollment before Lima's first SSH connection, and a persistent
+OpenSSH service that survives reboot. The viewer needs to reuse box's
+authenticated desktop proxy for the guest's RFB stream.
+
+The wrapper's Ubuntu change tier passed with the doctor run. The
+default full suite did not pass. End-to-end and the standalone desktop
+viewer checks passed on the retry, but the Linux desktop lifecycle
+check timed out waiting for AT-SPI. An additional scoped run passed
+Ubuntu boot and doctor, then was interrupted after the simultaneous
+Windows install and Linux container smoke exhausted swap. The targeted
+confinement, Lima and isolation tests passed after merging main, and
+the Darwin arm64 CLI cross-build passed. A macOS guest boot was not run
+on this host.
