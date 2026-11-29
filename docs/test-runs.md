@@ -215,3 +215,5 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-29T01:33:28.873Z | ca68d4510f6a | no | Mac14,10 | 27.2.1 | change | default | doctor, desktop | PASS | 14/0/0 | 220.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-11-29T02:16:35.721Z | ca68d4510f6a | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e, desktop | FAIL | 23/2/2 | 2577.8s | fresh |
 | 2026-11-29T02:29:12.876Z | 97d4fda677b7 | no | Mac14,10 | 27.2.1 | change | partial | doctor | PASS | 11/0/0 | 172.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-11-29T03:38:56.480Z | 93ffbb28c3f8 | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | desktop | PASS | 10/0/0 | 421.3s | GUI profile base |
+| 2026-11-29T03:44:47.322Z | 93ffbb28c3f8 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | desktop | PASS | 16/0/0 | 350.8s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
