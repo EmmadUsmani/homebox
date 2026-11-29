@@ -369,8 +369,6 @@ path. The guest user can bypass them. Use a dedicated VM and scope its Git
 and provider credentials to the work you intend to authorize.
 
 - Log Claude Code and Codex in yourself, inside the VM. Those logins live there.
-- Give the VM a fine-grained GitHub token scoped to the repositories it needs,
-  never a personal token with full access.
 - On opted-in Ubuntu VMs, the [GitHub proxy](docs/credential-proxy.md) injects
   the host login after enforcing its policy. Only the public proxy CA and a
   placeholder are installed in the VM. The listener exists only inside the

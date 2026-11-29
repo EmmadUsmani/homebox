@@ -7,6 +7,12 @@ VMs while keeping the existing SSH boundary, VM isolation and opt-in control.
 The [spike](spikes/agent-logins.md) records vendor guidance, the observed Linux
 credential layout and the shell tests.
 
+## GitHub CLI
+
+Opt in to the [GitHub credential proxy](credential-proxy.md) on Ubuntu. The
+gateway uses the host GitHub CLI login at start. The VM receives a public
+CA certificate and a placeholder.
+
 ## Proposal pending owner approval
 
 - **Claude Code.** Opt in to provisioning the subscription OAuth token minted
@@ -22,9 +28,6 @@ credential layout and the shell tests.
   the VM. Enterprise Codex access tokens are a separate option for permitted
   workspace automation. API keys are out: the owner uses subscription logins
   only ([decision](decisions.md#agent-billing)). [OpenAI authentication](https://learn.chatgpt.com/docs/auth#login-on-headless-devices)
-- **GitHub CLI.** Opt in to the [GitHub credential proxy](credential-proxy.md)
-  on Ubuntu. It uses the host GitHub CLI login at gateway start. The VM
-  receives a public CA certificate and a placeholder.
 
 For the proposed Claude token, box would keep an owner-only file in its own
 host state and send it over the pinned SSH provisioning path to a guest-owned
