@@ -90,7 +90,9 @@ VM disks locally from source.
   [Xcode cache setup](../README.md#macos-guests-on-apple-silicon) describes
   archive and runtime paths. Media is cached by Xcode version and copied
   into each VM's Lima directory. First-launch setup and runtime registration
-  are per guest.
+  are per guest. Box imports Apple’s exported runtime bundles with
+  `xcodebuild -importPlatform` and registers older DMG caches with
+  `simctl runtime add --move`.
 - **Saved VM storage:** images contain disk data including logins, tokens, installed
   packages and settings. Save and export print a warning. Removing an image
   leaves its existing VMs and any exported files in place.

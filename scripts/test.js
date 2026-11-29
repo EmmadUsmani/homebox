@@ -306,11 +306,14 @@ async function runSuite(options) {
                     if (!fs.statSync(source, { throwIfNoEntry: false })) {
                         throw new Error(`Xcode source missing at ${source}`);
                     }
-                    const runtime = env.SMOKE_IOS_RUNTIME || path.join(sourceCache, "iOS.dmg");
+                    const bundle = path.join(sourceCache, "iOS.exportedBundle");
+                    const runtime = env.SMOKE_IOS_RUNTIME || (fs.existsSync(bundle) ? bundle : path.join(sourceCache, "iOS.dmg"));
                     if (env.SMOKE_IOS_RUNTIME || fs.existsSync(runtime)) {
                         const cache = path.join(env.HOMEBOX_HOME, "cache", "xcode", version);
                         fs.mkdirSync(cache, { recursive: true, mode: 0o700 });
-                        fs.copyFileSync(runtime, path.join(cache, "iOS.dmg"), fs.constants.COPYFILE_FICLONE);
+                        const isBundle = fs.statSync(runtime).isDirectory();
+                        const target = path.join(cache, isBundle ? "iOS.exportedBundle" : "iOS.dmg");
+                        fs.cpSync(runtime, target, { recursive: isBundle, mode: fs.constants.COPYFILE_FICLONE });
                     }
                     if (!await box("macos-base", "image", "rebuild", "--profile", "macos", "--disk", "80")) {
                         throw new Error("macOS checkpoint rebuild failed");

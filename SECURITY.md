@@ -95,7 +95,7 @@ The optional Xcode layer verifies the app's Apple code signature and bundle
 identifier on the host before building APFS media. Lima VZ exposes the media
 as read-only USB storage. The media contains only the verified app bundle,
 and a local Simulator runtime is transferred over pinned SSH for
-CoreSimulator to register on the guest disk. Homebox builds the APFS media
+Apple’s tools to import or register on the guest disk. Homebox builds the APFS media
 from the verified host source and never mounts a guest-written disk for
 Xcode setup. First-launch setup and downloads run signed out in the guest.
 Host accounts, keychains and home-directory contents stay on the host.

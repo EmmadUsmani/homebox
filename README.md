@@ -71,8 +71,9 @@ box ssh ios -- 'DEVELOPER_DIR=/Volumes/HomeboxXcode/Xcode.app/Contents/Developer
 Box reuses the local media or builds it from the archive at
 `~/.homebox/cache/xcode/27.2/Xcode.xip`. Use `--xcode-source` to supply a
 different archive path. An installed `.app` such as
-`/Applications/Xcode.app` also works as a stopgap. Put a matching iOS runtime
-image at `~/.homebox/cache/xcode/27.2/iOS.dmg` to transfer it over pinned SSH.
+`/Applications/Xcode.app` also works as a stopgap. Put a matching runtime export at
+`~/.homebox/cache/xcode/27.2/iOS.exportedBundle` to transfer it over pinned
+SSH. Older Xcode exports can use `iOS.dmg` in the same directory.
 Without a cached runtime, the guest downloads it while signed out. Set
 `HOMEBOX_HOME` to use a different state directory. See the
 [iOS Simulator smoke test](smoke/ios/README.md).

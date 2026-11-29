@@ -11,8 +11,9 @@ SMOKE_IOS=1 scripts/test.sh change --area ios
 The runner builds an installer checkpoint and creates an 80 GiB macOS 27.2
 clone with four CPUs and 8 GiB of RAM. Set `SMOKE_IOS_XCODE_VERSION` and
 `SMOKE_IOS_XCODE_SOURCE` to supply a compatible alternative. The runner
-uses `iOS.dmg` from the versioned cache for pinned SSH transfer when
-available. Set `SMOKE_IOS_RUNTIME` to select a different cached runtime DMG.
+uses `iOS.exportedBundle` or `iOS.dmg` from the versioned cache for pinned
+SSH transfer. Set `SMOKE_IOS_RUNTIME` to select another exported bundle or
+disk image.
 With an empty runtime cache, Xcode downloads the runtime inside the guest
 while signed out.
 
