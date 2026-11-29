@@ -101,6 +101,9 @@ func (d *Driver) createFromImage(ctx context.Context, spec vm.Spec, config []byt
 			return err
 		}
 	}
+	if err := stageReadOnlyMedia(ctx, spec.ReadOnlyMedia, staged); err != nil {
+		return err
+	}
 	if err := os.WriteFile(filepath.Join(staged, "lima.yaml"), config, 0600); err != nil {
 		return err
 	}
@@ -167,4 +170,12 @@ printf '%%s\n' "$new_machine_id" > /etc/machine-id
 ln -sf /etc/machine-id /var/lib/dbus/machine-id
 printf '%%s\n' "$identity" > "$marker"
 `, identity, user, user)
+}
+
+// Lima VZ attaches its per-instance iso as read-only USB mass storage.
+func stageReadOnlyMedia(ctx context.Context, source, dir string) error {
+	if source == "" {
+		return nil
+	}
+	return diskcopy.File(ctx, source, filepath.Join(dir, "iso"))
 }

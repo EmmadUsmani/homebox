@@ -92,8 +92,13 @@ func (d *Driver) Create(ctx context.Context, spec vm.Spec) error {
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		return fmt.Errorf("write Lima config for %q: %w", spec.Name, err)
 	}
-	_, err = d.run(ctx, nil, "create", "--tty=false", "--name", spec.Name, path)
-	return err
+	if _, err := d.run(ctx, nil, "create", "--tty=false", "--name", spec.Name, path); err != nil {
+		return err
+	}
+	if err := stageReadOnlyMedia(ctx, spec.ReadOnlyMedia, filepath.Join(d.options.Home, spec.Name)); err != nil {
+		return errors.Join(err, d.Delete(context.WithoutCancel(ctx), spec.Name))
+	}
+	return nil
 }
 
 // Start starts an existing VM under the optional command prefix.

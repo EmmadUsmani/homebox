@@ -153,8 +153,8 @@ func renderHostConfig(spec vm.Spec, goos, goarch string) ([]byte, error) {
 	if goos == "linux" && goarch == "amd64" {
 		settings.VMOpts = &vmOptions{QEMU: &qemuConfig{CPUType: map[string]string{"x86_64": qemuCPUType(spec.NestedVirt)}}}
 	}
-	if spec.MacCheckpoint != nil && spec.GuestOS != vm.DarwinGuest {
-		return nil, fmt.Errorf("macOS checkpoints require a macOS guest")
+	if (spec.MacCheckpoint != nil || spec.ReadOnlyMedia != "") && spec.GuestOS != vm.DarwinGuest {
+		return nil, fmt.Errorf("macOS checkpoints and toolchain media require a macOS guest")
 	}
 	if spec.ImageDisk != "" && spec.GuestOS != vm.DarwinGuest {
 		identity := rand.Text()
@@ -178,8 +178,11 @@ func renderHostConfig(spec vm.Spec, goos, goarch string) ([]byte, error) {
 		settings.Provision = []provisionConfig{{Mode: "system", Script: spec.BootScript}}
 		settings.Probes = []probeConfig{{
 			Mode: "readiness", Description: "the macOS socket network is configured for this boot",
-			Script: "#!/bin/sh\nset -eu\niid=$(sed -n 's/^LIMA_CIDATA_IID=//p' /Volumes/cidata/lima.env)\n[ -n \"$iid\" ] && [ \"$(cat /var/run/homebox-network-ready)\" = \"$iid\" ]",
+			Script: "#!/bin/sh\nset -eu\niid=$(sed -n 's/^LIMA_CIDATA_IID=//p' /Volumes/cidata/lima.env)\ntest -n \"$iid\"\n[ \"$(cat /var/run/homebox-network-ready)\" = \"$iid\" ]",
 		}}
+		if spec.ReadOnlyMedia != "" {
+			settings.Probes[0].Script += "\n" + `mount | awk 'index($0, " on /Volumes/HomeboxXcode (") && /read-only/ { ok = 1 } END { exit !ok }'`
+		}
 	}
 	if goos == "linux" {
 		settings.Param = map[string]string{"internal_netplanOptional": "true"}

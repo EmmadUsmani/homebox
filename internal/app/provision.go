@@ -30,6 +30,8 @@ var (
 type NewOptions struct {
 	checkpoint     *vm.MacCheckpoint
 	ForceProvision bool
+	XcodeVersion   string
+	XcodeSource    string
 	Version        string
 	Name           string
 	Profile        string
@@ -167,7 +169,7 @@ func (s *Service) newBox(ctx context.Context, options NewOptions, profile guest.
 	}
 	box := state.Box{
 		Name: options.Name, Image: options.Image, BaseImage: baseImage, ImageBuild: build, Profile: options.Profile, Driver: s.Driver.Name(), Index: index,
-		CPUs: options.CPUs, MemoryGiB: options.MemoryGiB, NestedVirt: options.NestedVirt,
+		CPUs: options.CPUs, MemoryGiB: options.MemoryGiB, NestedVirt: options.NestedVirt, XcodeVersion: options.XcodeVersion,
 		DiskGiB: options.DiskGiB, User: username, SSHPort: state.SSHPort(index),
 		Forwards: state.DefaultForwards(index, host.LAN && !build), CreatedAt: time.Now().UTC(),
 	}
@@ -175,6 +177,9 @@ func (s *Service) newBox(ctx context.Context, options NewOptions, profile guest.
 		return err
 	}
 	if err := s.Store.RequireFreeSpace(); err != nil {
+		return err
+	}
+	if err := s.prepareXcode(ctx, options, profile); err != nil {
 		return err
 	}
 	if err := s.Store.Save(box); err != nil {
@@ -307,6 +312,18 @@ func (s *Service) provisionSpec(box state.Box, profile guest.Profile) (vm.Spec, 
 			"HOMEBOX_SOCKET_MAC": vmnet.GuestMAC(),
 		}
 	}
+	if box.XcodeVersion != "" {
+		media, err := s.xcodeMedia(box.XcodeVersion)
+		if err != nil {
+			return vm.Spec{}, err
+		}
+		script, err := s.Profiles.ReadScript("macos/xcode-mount.sh")
+		if err != nil {
+			return vm.Spec{}, err
+		}
+		spec.BootScript += "\n" + string(script)
+		spec.ReadOnlyMedia = media
+	}
 	return spec, nil
 }
 
@@ -413,6 +430,14 @@ func (s *Service) runProvision(ctx context.Context, box state.Box, profile guest
 		}
 		if err := log.runScript(ctx, s.GuestSSH, endpoint, script, env, step.Root); err != nil {
 			return fmt.Errorf("step %q: %w", step.Name, err)
+		}
+	}
+	if box.XcodeVersion != "" && !box.Provisioned {
+		if err := setStep("xcode"); err != nil {
+			return err
+		}
+		if err := s.installXcode(ctx, box.XcodeVersion, endpoint, log); err != nil {
+			return err
 		}
 	}
 	now := time.Now().UTC()

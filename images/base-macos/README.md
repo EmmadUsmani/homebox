@@ -18,4 +18,7 @@ disk plus the hardware model and auxiliary storage. It is captured before
 guest first boot and published only after a disposable clone passes
 `box doctor`. Rebuild it locally on each host.
 
-Use `box image rm base-macos` to remove the cache.
+Use `box image rm base-macos` to remove the cache. Run
+`BOX=box node images/base-macos/check-clones.js` to compare identities in
+two disposable clones. For the separate Xcode layer and its smoke check,
+see [iOS Simulator smoke](../../smoke/ios/README.md).

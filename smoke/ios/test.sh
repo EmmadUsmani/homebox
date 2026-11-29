@@ -4,8 +4,7 @@ set -euo pipefail
 
 label='iOS Simulator boots and renders the SwiftUI smoke app'
 smoke_matches "$label" || exit 0
-export DEVELOPER_DIR="$PWD/staging/Xcode.app/Contents/Developer"
-runtime=
+export DEVELOPER_DIR=/Volumes/HomeboxXcode/Xcode.app/Contents/Developer
 device=
 bundle_id=dev.homebox.ios-smoke
 bounded() { /usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec: $!"' "$@"; }
@@ -17,16 +16,12 @@ cleanup() {
         sim shutdown "$device" || true
         sim delete "$device" || status=1
     fi
-    if [ -n "$runtime" ]; then
-        sim runtime delete "$runtime" || status=1
-    fi
     rm -rf staging
     exit "$status"
 }
 trap cleanup EXIT
 
-bounded 120 sudo -n env "DEVELOPER_DIR=$DEVELOPER_DIR" xcodebuild -license accept
-bounded 300 sudo -n env "DEVELOPER_DIR=$DEVELOPER_DIR" xcodebuild -runFirstLaunch
+mkdir -m 700 staging
 app=staging/IOSSmoke.app
 mkdir "$app"
 cp Info.plist "$app/Info.plist"
@@ -34,21 +29,14 @@ bounded 120 xcrun --sdk iphonesimulator swiftc -parse-as-library -target arm64-a
     SmokeApp.swift -o "$app/IOSSmoke"
 codesign --sign - "$app"
 
-runtime=$(sim runtime add "$PWD/staging/runtime.dmg" --move --async)
-[[ $runtime =~ ^[[:xdigit:]-]{36}$ ]]
-for ((attempt=0; attempt<90; attempt++)); do
-    state=$(sim runtime list -j | plutil -extract "$runtime.state" raw -o - - 2>/dev/null || true)
-    [ "$state" = Ready ] && break
-    sleep 2
-done
-if [ "$state" != Ready ]; then
-    sim runtime list || true
-    fail 'Imported iOS Simulator runtime did not become ready'
+runtime_id=$(sim list runtimes | awk '/^iOS / && !/unavailable/ { id = $NF } END { print id }')
+if [ -z "$runtime_id" ]; then
+    fail 'No ready iOS Simulator runtime found'
     finish
 fi
-runtime_id=$(sim runtime list -j | plutil -extract "$runtime.runtimeIdentifier" raw -o - -)
 device=$(sim create HomeboxSmoke com.apple.CoreSimulator.SimDeviceType.iPhone-16 "$runtime_id")
 bounded 180 xcrun simctl bootstatus "$device" -b
+printf 'Simulator booted at epoch %s\n' "$(date +%s)"
 sim install "$device" "$app"
 app_log="$PWD/staging/app.log"
 sim launch --stdout="$app_log" "$device" "$bundle_id"

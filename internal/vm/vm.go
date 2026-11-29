@@ -68,6 +68,7 @@ type Spec struct {
 	NestedVirt     bool
 
 	ImageDisk     string // a local, driver-native disk to copy into the new VM
+	ReadOnlyMedia string // trusted host-built virtual media
 	MacCheckpoint *MacCheckpoint
 	ImageFirmware []byte // EFI boot variables saved with ImageDisk
 
