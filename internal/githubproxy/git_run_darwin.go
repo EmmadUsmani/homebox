@@ -1,7 +1,6 @@
 package githubproxy
 
 import (
-	"bytes"
 	"os/exec"
 	"time"
 
@@ -9,7 +8,7 @@ import (
 )
 
 func gitOutput(cmd *exec.Cmd) ([]byte, error) {
-	var output bytes.Buffer
+	var output gitOutputBuffer
 	cmd.Stdout = &output
 	if err := cmd.Start(); err != nil {
 		return nil, err
@@ -21,7 +20,7 @@ func gitOutput(cmd *exec.Cmd) ([]byte, error) {
 	for {
 		select {
 		case err := <-done:
-			return output.Bytes(), err
+			return output.buffer.Bytes(), err
 		case <-ticker.C:
 			if footprint := hostinfo.ProcessFootprint(cmd.Process.Pid); footprint != nil && *footprint > 384<<20 {
 				cmd.Process.Kill()

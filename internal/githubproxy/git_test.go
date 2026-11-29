@@ -150,3 +150,13 @@ func testGitWorkerRoundTrip(t *testing.T, root, git, old, topic, workflowOID str
 		t.Fatalf("workflow change based on a non-default branch: %v", err)
 	}
 }
+
+func TestGitOutputLimit(t *testing.T) {
+	var output gitOutputBuffer
+	if n, err := output.Write(make([]byte, maxGitOutput)); n != maxGitOutput || err != nil {
+		t.Fatalf("within limit: wrote %d bytes, error %v", n, err)
+	}
+	if n, err := output.Write([]byte("overflow")); n != 0 || err != errGitVerification {
+		t.Fatalf("over limit: wrote %d bytes, error %v", n, err)
+	}
+}
