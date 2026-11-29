@@ -63,12 +63,15 @@ func (s *Service) baseDigest(profile guest.Profile) (string, error) {
 }
 
 // RebuildImage verifies and publishes a fresh signed-out profile base.
-func (s *Service) RebuildImage(ctx context.Context, profileName, version string) error {
+func (s *Service) RebuildImage(ctx context.Context, profileName, version string, diskGiB int) error {
 	driver, ok := s.Driver.(baseImageDriver)
 	if !ok || driver.ImageBackend() == "" {
 		return fmt.Errorf("driver %q does not support rebuilding base images on this host", s.Driver.Name())
 	}
-	options := NewOptions{Profile: profileName, Version: version}
+	if diskGiB < 0 {
+		return errors.New("--disk must be positive")
+	}
+	options := NewOptions{Profile: profileName, Version: version, DiskGiB: diskGiB}
 	if err := s.resolveNewOptions(&options); err != nil {
 		return err
 	}
@@ -78,6 +81,9 @@ func (s *Service) RebuildImage(ctx context.Context, profileName, version string)
 	}
 	if profile.OS == vm.DarwinGuest {
 		return s.rebuildMacCheckpoint(ctx, options, profile)
+	}
+	if diskGiB != 0 {
+		return errors.New("image rebuild --disk requires --profile macos")
 	}
 	if len(profile.ImageUpdate) == 0 {
 		return fmt.Errorf("profile %q does not define base image updates", profile.Name)

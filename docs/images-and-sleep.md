@@ -79,8 +79,10 @@ VM disks locally from source.
   `box image rebuild --profile macos` to create `base-macos`. Box validates a
   disposable clone with normal confinement and doctor before publishing.
   `box new --profile macos` uses the checkpoint when its profile and
-  bootstrap fingerprint match and the requested disk is at least 40 GiB.
-  An absent or stale checkpoint, a smaller disk or `--force-provision` uses
+  bootstrap fingerprint match and the requested disk size equals the
+  checkpoint's size. The default is 50 GiB. Use `image rebuild --profile macos
+  --disk GiB` to build the size you intend to use. An absent or stale
+  checkpoint, a different disk size or `--force-provision` uses
   the IPSW installer. See the [build recipe](../images/base-macos/README.md).
 - **Storage:** images contain disk data including logins, tokens, installed
   packages and settings. Save and export print a warning. Removing an image

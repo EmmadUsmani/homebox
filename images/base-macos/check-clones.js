@@ -3,6 +3,7 @@ const { spawnSync } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 
 const box = process.env.BOX || "box";
+const disk = process.argv[2] || "50";
 const identityFields = ["account GUID", "password digest", "hardware UUID", "RSA host key", "ECDSA host key", "Ed25519 host key"];
 
 function run(args, capture = false, captureProgress = false) {
@@ -18,7 +19,7 @@ function cloneIdentity() {
     let attempted = false;
     try {
         attempted = true;
-        const provision = run(["new", name, "--profile", "macos"], true, true);
+        const provision = run(["new", name, "--profile", "macos", "--disk", disk], true, true);
         if (!provision.includes("Using macOS installer checkpoint base-macos")) {
             throw new Error("expected box new to use the installed checkpoint");
         }
