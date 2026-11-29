@@ -60,9 +60,13 @@ The CLI and Wails desktop app run on [macOS](docs/host-setup-macos.md) and
 [supported Ubuntu Linux hosts](docs/host-setup-linux.md). Ubuntu guests support
 [saved and base images](docs/images-and-sleep.md#images) and
 [KasmVNC over pinned SSH](docs/observability.md#remote-desktop-phase-2).
-Apple silicon also runs the [macOS guest profile](docs/spikes/macos-guests.md),
-including a verified iOS Simulator run. Supported Linux x86-64 hosts can opt in
-to nested KVM for the [Android emulator](smoke/android/README.md).
+Apple silicon also runs the [macOS 27 guest profile](docs/spikes/macos-guests.md)
+from a pre-first-boot checkpoint, with an optional read-only Xcode layer and a
+verified iOS Simulator run. Supported Linux x86-64 hosts can opt in to nested
+KVM for the [Android emulator](smoke/android/README.md) and run the
+[Windows Server guest profile](docs/spikes/windows-guests.md) with a remote
+desktop over pinned SSH. Opted-in Ubuntu VMs reach GitHub through the
+[credential proxy](docs/credential-proxy.md), which keeps the token on the host.
 
 The [test history](docs/test-runs.md) records local verification. See the
 [architecture](docs/architecture.md) for package boundaries and known limits,
