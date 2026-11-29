@@ -29,6 +29,7 @@ Changes to the [approved design](plan.md) require the owner's approval.
 
 ## Agent factory and upstream follow-ups
 
+- **GitHub proxy follow-ups.** Resolve GitHub's upstream addresses through more than one DNS provider; the proxy uses only Quad9 today. Decide whether to proxy `objects.githubusercontent.com` and `codeload.github.com`, so private release assets and archive downloads authenticate.
 - **Claude Code proxy.** Verify that a proxied subscription login continues to
   bill the Claude subscription before routing requests. See
   [Agent billing](decisions.md#agent-billing).
