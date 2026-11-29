@@ -8,8 +8,6 @@ Changes to the [approved design](plan.md) require the owner's approval.
 - **Ubuntu GPU passthrough.** Try the iGPU display route or single-GPU passthrough, where the host stops its display and unbinds the GPU while the VM runs.
   [Inject `-device vfio-pci` through `homebox-qemu`](spikes/gpu-passthrough.md#lima-launch-path) since Lima has no VFIO setting. Try virtio-gpu Venus/virgl for graphics only (no CUDA). Incus is the fallback.
 - **Windows guests on Ubuntu.** Authorized by the owner on 2026-11-28. Review the [confined Server 2025 profile and desktop viewer](spikes/windows-guests.md#server-evaluation-results). Run Windows 11 with owner-supplied media and complete the Ubuntu and Mac gates.
-- **Newer macOS guest.** Verify macOS 26 or 27 with a matching Xcode. The [current profile](spikes/macos-guests.md#from-the-spike-to-the-confined-profile) pins 15.6.1 because the host's Xcode 16.2 supported macOS 15.x.
-- **Xcode sources.** Add a locally cached, Apple-signed `.xip` input and a matching Simulator runtime to the image recipe so builds can run without the [host's installed Xcode](spikes/macos-guests.md#ios-simulator).
 - **macOS Screen Sharing.** The owner grants [screen capture and input permissions](spikes/macos-guests.md#screen-sharing-over-pinned-ssh) by hand: log in through the VM's window, turn on System Settings → General → Sharing → Screen Sharing, and allow it under Privacy & Security if asked. A worker then restores homebox's loopback-only Screen Sharing job and repeats the pixel, input and reconnect checks.
   Screen Sharing.app is a VNC client. A Linux guest would need a standard VNC server over pinned SSH (KasmVNC isn't one). Windows guests will use a VNC server in the guest over the same pinned SSH path.
 - **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
@@ -28,8 +26,13 @@ Changes to the [approved design](plan.md) require the owner's approval.
 
 ## Agent factory and upstream follow-ups
 
-- **GitHub credentials.** The owner wants agents to create repos and branches and push to any branch including main, but not delete repos or branches or force-push, without per-repo setup. A classic token with `repo` and `workflow` (no `delete_repo`) enforces only the repo-deletion part. Per-repo rulesets can block branch deletion and force-pushes, but the same token can remove them.
-  Full enforcement needs the token kept on the host behind the [credential proxy](plan.md#phases). Commits use the owner's GitHub noreply address. See the [current proposal](agent-logins.md#proposal-pending-owner-approval).
+- **GitHub proxy follow-ups.** Resolve GitHub's upstream addresses through more than one DNS provider; the proxy uses only Quad9 today. Decide whether to proxy `objects.githubusercontent.com` and `codeload.github.com`, so private release assets and archive downloads authenticate.
+- **Claude Code proxy.** Verify that a proxied subscription login continues to
+  bill the Claude subscription before routing requests. See
+  [Agent billing](decisions.md#agent-billing).
+- **Codex proxy.** Verify that a proxied ChatGPT sign-in continues to bill the
+  ChatGPT subscription before routing requests. See
+  [Agent billing](decisions.md#agent-billing).
 - **Lima CLOSE_WAIT.** The [unposted draft report](upstream/lima-ssh-forwarder-close-wait.md) waits for the owner. [Guest sshd keepalives](../guest/ubuntu/base.sh) clean up stalled connections.
 
 ## Other open work
@@ -63,9 +66,11 @@ Changes to the [approved design](plan.md) require the owner's approval.
   [smoke image recipe](../images/homebox-smoke/README.md),
   [Linux image verification](images-and-sleep.md#linux-verification) and
   [Linux LAN publishing measurements](host-setup-linux.md#lan-publishing-verification).
-- **macOS guest and iOS Simulator.** The Sequoia profile boots with pinned SSH
-  and the homebox gateway. The [iOS smoke area](../smoke/ios/README.md)
-  automates the Simulator boot and sample app.
+- **Newer macOS guest.** The macOS 27.2 checkpoint boots with normal
+  confinement and pinned SSH. See the [verification](spikes/macos-guests.md#macos-272-verification).
+- **Xcode sources.** The [iOS smoke area](../smoke/ios/README.md) passed using
+  the signed Xcode 27.2 archive and cached iOS 27.2 runtime bundle. The
+  empty-cache download also worked while signed out.
 - **Host confinement.** The isolation reviews above record the Mac and Linux
   hardening and coverage, including SSH relay ownership and gateway fixtures.
 - **Guest factory.** The [verified factory runs](../factory/README.md#verified-guest-runs)

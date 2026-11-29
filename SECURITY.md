@@ -9,7 +9,7 @@ support is planned.
 | Host | Guest | Isolation controls |
 | --- | --- | --- |
 | Apple silicon macOS | Ubuntu | [Seatbelt and VZ](#the-vm-and-the-macos-host), [Ubuntu browser processes](#browser-processes-inside-the-ubuntu-guest) |
-| Apple silicon macOS | macOS Sequoia | [Seatbelt and VZ](#the-vm-and-the-macos-host), [macOS profile bootstrap and egress](#macos-guest-profile) |
+| Apple silicon macOS | macOS 27.2 | [Seatbelt and VZ](#the-vm-and-the-macos-host), [macOS profile bootstrap and egress](#macos-guest-profile) |
 | x86-64 Ubuntu Linux | Ubuntu | [Landlock, seccomp and QEMU/KVM](#the-vm-and-the-linux-host), [Ubuntu browser processes](#browser-processes-inside-the-ubuntu-guest) |
 
 The [network boundary](#the-vm-and-the-network) and [pinned laptop SSH](#your-laptop-and-the-vm)
@@ -95,7 +95,7 @@ The optional Xcode layer verifies the app's Apple code signature and bundle
 identifier on the host before building APFS media. Lima VZ exposes the media
 as read-only USB storage. The media contains only the verified app bundle,
 and a local Simulator runtime is transferred over pinned SSH for
-CoreSimulator to register on the guest disk. Homebox builds the APFS media
+Apple’s tools to import or register on the guest disk. Homebox builds the APFS media
 from the verified host source and never mounts a guest-written disk for
 Xcode setup. First-launch setup and downloads run signed out in the guest.
 Host accounts, keychains and home-directory contents stay on the host.
@@ -399,10 +399,11 @@ path. The guest user can bypass them. Use a dedicated VM and scope its Git
 and provider credentials to the work you intend to authorize.
 
 - Log Claude Code and Codex in yourself, inside the VM. Those logins live there.
-- Give the VM a fine-grained GitHub token scoped to the repositories it needs,
-  never a personal token with full access.
-- A host-side credential proxy that keeps tokens out of the VM is planned
-  (phase 3 in the [design](docs/plan.md)).
+- On opted-in Ubuntu VMs, the [GitHub proxy](docs/credential-proxy.md) injects
+  the host login after enforcing its policy. Only the public proxy CA and a
+  placeholder are installed in the VM. The listener exists only inside the
+  per-VM netstack. Incoming Git objects are handled by a separate offline
+  verifier. A compromised gateway can expose its own credential.
 - Explicitly saved images carry the guest disk, including any logins.
   Managed profile bases start from a fresh cloud image.
 

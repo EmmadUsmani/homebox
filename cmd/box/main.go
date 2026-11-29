@@ -17,6 +17,20 @@ import (
 var version = "dev"
 
 func main() {
+	if handled, err := confine.DispatchGitWorker(os.Args); handled {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Git verifier confinement:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) == 4 && os.Args[1] == "_git-worker" {
+		if err := vmnet.RunGitWorker(os.Args[2], os.Args[3]); err != nil {
+			fmt.Fprintln(os.Stderr, "Git verifier:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if handled, err := confine.Dispatch(os.Args); handled {
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "box confinement:", err)

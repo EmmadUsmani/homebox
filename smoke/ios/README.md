@@ -1,21 +1,21 @@
 # iOS Simulator smoke
 
-Run on an Apple silicon Mac with Lima and a signed Xcode source for the
-macOS guest. The fixture uses an iPhone 16 and targets iOS 18 or later.
-Xcode 16.2 with iOS 18.3.1 is the combination verified in the
-[macOS guest spike](../../docs/spikes/macos-guests.md#ios-simulator).
+Run on an Apple silicon Mac with Lima and macOS 27.2 or newer. Place the
+signed Xcode 27.2 archive at `~/.homebox/cache/xcode/27.2/Xcode.xip`, or at
+`cache/xcode/27.2/Xcode.xip` inside your configured `HOMEBOX_HOME`.
 
 ```sh
 SMOKE_IOS=1 scripts/test.sh change --area ios
 ```
 
-The runner builds a local installer checkpoint and creates an 80 GiB clone
-with four CPUs and 8 GiB of RAM. By default it builds the read-only layer
-from Xcode 16.2 at `/Applications/Xcode.app`. Set
-`SMOKE_IOS_XCODE_VERSION` and `SMOKE_IOS_XCODE_SOURCE` to use a different
-compatible release or a signed `.xip`. Set `SMOKE_IOS_RUNTIME` to a matching
-cached runtime DMG for pinned SSH transfer. Otherwise Xcode downloads the
-runtime inside the guest while signed out.
+The runner builds an installer checkpoint and creates an 80 GiB macOS 27.2
+clone with four CPUs and 8 GiB of RAM. Set `SMOKE_IOS_XCODE_VERSION` and
+`SMOKE_IOS_XCODE_SOURCE` to supply a compatible alternative. The runner
+uses `iOS.exportedBundle` or `iOS.dmg` from the versioned cache for pinned
+SSH transfer. Set `SMOKE_IOS_RUNTIME` to select another exported bundle or
+disk image.
+With an empty runtime cache, Xcode downloads the runtime inside the guest
+while signed out.
 
 Opting in accepts the Xcode license inside the guest. The smoke builds and
 signs a local SwiftUI fixture, boots an iPhone Simulator, installs and

@@ -7,7 +7,7 @@ server, and render and screenshot UI.
 
 - **Hosts.** Apple silicon macOS (Lima/VZ) and supported x86-64 Ubuntu Linux
   (Lima/QEMU/KVM), with a CLI and Wails desktop app on both.
-- **Guests.** Ubuntu development VMs on both hosts, and macOS Sequoia guests on
+- **Guests.** Ubuntu development VMs on both hosts, and macOS 27 guests on
   Apple silicon for Mac and iOS development.
 - **Access.** Pinned SSH and opt-in LAN publishing, with status, live logs,
   a terminal, SFTP and an optional Ubuntu remote desktop.
@@ -41,7 +41,7 @@ before editing it.
 ### macOS guests on Apple silicon
 
 With Lima 2.3.0 and its packaged Darwin guest agent installed, create a
-macOS Sequoia guest and connect over pinned SSH:
+macOS 27.2 guest and connect over pinned SSH:
 
 ```sh
 ./box new mac --profile macos
@@ -52,9 +52,10 @@ macOS Sequoia guest and connect over pinned SSH:
 Build a local installer checkpoint with `box image rebuild --profile macos`.
 Later macOS guests clone it when the profile and requested disk size match.
 Without a matching checkpoint, or with `--force-provision`, creation uses
-Apple's roughly 16 GiB restore image. Start, stop and remove macOS guests
-through `box`. The profile provides a macOS
-admin environment with noninteractive sudo. The Ubuntu tooling,
+Apple's roughly 24 GiB restore image. The Mac host must run the guest OS
+version or a newer one. Start, stop and remove macOS guests through `box`.
+The profile provides a macOS admin environment with noninteractive sudo.
+The Ubuntu tooling,
 saved-image workflows and `box desktop --install` are Ubuntu features.
 See the [macOS guest security model](SECURITY.md#macos-guest-profile).
 
@@ -63,14 +64,16 @@ provisioning. This opt-in accepts the Xcode license inside the guest.
 
 ```sh
 box image rebuild --profile macos --disk 80
-box new ios --profile macos --disk 80 --xcode 16.2 --xcode-source /path/to/Xcode_16.2.xip
+box new ios --profile macos --disk 80 --xcode 27.2
 box ssh ios -- 'DEVELOPER_DIR=/Volumes/HomeboxXcode/Xcode.app/Contents/Developer xcrun simctl list runtimes'
 ```
 
-Omit `--xcode-source` to reuse the local media or build it from the archive
-at `~/.homebox/cache/xcode/16.2/Xcode.xip`. An installed `.app` such as
-`/Applications/Xcode.app` also works as a stopgap. Put a matching iOS runtime
-image at `~/.homebox/cache/xcode/16.2/iOS.dmg` to transfer it over pinned SSH.
+Box reuses the local media or builds it from the archive at
+`~/.homebox/cache/xcode/27.2/Xcode.xip`. Use `--xcode-source` to supply a
+different archive path. An installed `.app` such as
+`/Applications/Xcode.app` also works as a stopgap. Put a matching runtime export at
+`~/.homebox/cache/xcode/27.2/iOS.exportedBundle` to transfer it over pinned
+SSH. Older Xcode exports can use `iOS.dmg` in the same directory.
 Without a cached runtime, the guest downloads it while signed out. Set
 `HOMEBOX_HOME` to use a different state directory. See the
 [iOS Simulator smoke test](smoke/ios/README.md).
@@ -539,6 +542,19 @@ With warm container archives, the batch finished below its 30–60 minute
 target. The real-VM Go tests and fresh provisioning took 16m 36s combined.
 The seven quick smoke areas took 4m 47s, including News Digest.
 
+## GitHub from an Ubuntu VM
+
+Sign in to `gh` on the host, then use `box new NAME --github`. For an existing
+VM, stop it and run `box github on NAME` before starting it. Disable access
+with `box github off NAME` while it is stopped. The guest uses the usual
+`https://github.com` Git remote and GitHub CLI commands. Box stores the real
+credential on the host and applies the
+[GitHub request policy](docs/credential-proxy.md) to proxy requests.
+
+Workflow changes and dispatches are disabled by default. Use
+`box github on NAME --allow-workflows` if this VM needs them. Actions may run
+with repository secrets and permissions outside the proxy.
+
 ## Development
 
 ```sh
@@ -560,6 +576,7 @@ shellcheck --shell=sh guest/*/*.sh
 - [Image build recipes](images/README.md) for building project images locally.
 - [Images, sleep and resume](docs/images-and-sleep.md): how they work underneath, for the builders.
 - [Agent logins](docs/agent-logins.md): signing agents in once per host instead of per VM (design, not built).
+- [Credential proxy design](docs/credential-proxy.md): host-held GitHub credentials and per-VM policy.
 - [Agent factory](factory/README.md): running a bounded Codex build loop inside a guest.
 - [Observability and the desktop app](docs/observability.md): status, live logs and the desktop app.
 - [Desktop and CLI parity](docs/desktop-parity.md).

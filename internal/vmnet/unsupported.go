@@ -20,3 +20,17 @@ func Stop(string) error { return errUnsupported }
 
 // Running reports that no daemon is running on this platform.
 func Running(string) (int, bool) { return 0, false }
+
+type GitHubLaunch struct {
+	Cert, Key, Roots []byte
+	Token            string
+	AllowWorkflows   bool
+}
+
+func SpawnGitHub(string, []string, Config, string, *GitHubLaunch) (int, error) {
+	return 0, errUnsupported
+}
+
+func RunGitWorker(string, string) error {
+	return errUnsupported
+}

@@ -22,6 +22,15 @@ const (
 
 // Spawn starts exe in a new session with args followed by config.Args().
 func Spawn(exe string, args []string, config Config) (int, error) {
+	return spawn(exe, args, config, "", nil)
+}
+
+func SpawnGitHub(exe string, args []string, config Config, executable string, launch *GitHubLaunch) (int, error) {
+	config.GitHub = true
+	return spawn(exe, args, config, executable, launch)
+}
+
+func spawn(exe string, args []string, config Config, executable string, launch *GitHubLaunch) (int, error) {
 	if err := config.validate(); err != nil {
 		return 0, err
 	}
@@ -42,6 +51,13 @@ func Spawn(exe string, args []string, config Config) (int, error) {
 	command.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	command.Stdout = file
 	command.Stderr = file
+	if launch != nil {
+		closeFiles, err := startGitHub(config, executable, launch, command)
+		if err != nil {
+			return 0, err
+		}
+		defer closeFiles()
+	}
 	if err := command.Start(); err != nil {
 		return 0, err
 	}

@@ -44,6 +44,7 @@ describe it are true, in the same commit or the one right after.
 | [docs/desktop-parity.md](docs/desktop-parity.md) | Desktop coverage of CLI commands or flags changes |
 | [docs/design/desktop-app.md](docs/design/desktop-app.md) | The desktop app's look changes (the owner approves it first) |
 | [docs/agent-logins.md](docs/agent-logins.md) | Agent logins are stored or copied by box, or a spike answers one of its questions |
+| [docs/credential-proxy.md](docs/credential-proxy.md) | Credential proxy design, policy or verification changes |
 
 - Fix a doc that's wrong or stale as soon as you notice it, even outside your
   task.

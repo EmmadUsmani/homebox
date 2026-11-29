@@ -26,13 +26,13 @@ func runWindowsScript(ctx context.Context, endpoint vm.Endpoint, pins []string, 
 		return err
 	}
 	defer client.Close()
+	stop := context.AfterFunc(ctx, func() { _ = client.Close() })
+	defer stop()
 	session, err := client.NewSession()
 	if err != nil {
 		return err
 	}
 	defer session.Close()
-	stop := context.AfterFunc(ctx, func() { _ = client.Close() })
-	defer stop()
 	var source strings.Builder
 	source.WriteString("$ProgressPreference = 'SilentlyContinue'\n")
 	for _, name := range slices.Sorted(maps.Keys(env)) {

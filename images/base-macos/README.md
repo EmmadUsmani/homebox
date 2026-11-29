@@ -1,6 +1,7 @@
 # macOS installer checkpoint
 
-On an Apple silicon Mac with Lima 2.3 or newer, initialize Homebox and
+On an Apple silicon Mac running macOS 27.2 or newer with Lima 2.3 or newer,
+initialize Homebox and
 build a checkpoint from the [profile's pinned IPSW](../../guest/macos/profile.yaml).
 
 ```sh

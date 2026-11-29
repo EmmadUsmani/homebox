@@ -168,7 +168,7 @@ func (p ProcessUsage) metrics(ctx context.Context, pids map[int]struct{}) map[in
 		for _, field := range fields[:3] {
 			command = strings.TrimLeft(command[len(field):], " 	")
 		}
-		processes[pid] = processMetrics{Usage{PID: pid, CPUPercent: cpu, MemoryBytes: physicalFootprint(pid), UptimeSeconds: uptime}, command}
+		processes[pid] = processMetrics{Usage{PID: pid, CPUPercent: cpu, MemoryBytes: ProcessFootprint(pid), UptimeSeconds: uptime}, command}
 	}
 	return processes
 }
