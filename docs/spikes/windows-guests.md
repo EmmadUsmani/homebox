@@ -130,5 +130,36 @@ up the gateway NIC. The next step is an unattended path that configures
 routing before network-dependent provisioning and publishes the guest's
 public SSH host key over a trusted channel before the first connection.
 Server 2025 includes OpenSSH, which avoids that download for the
-evaluation fallback. Windows boot, pinned SSH, gateway and remote desktop
-checks remain open.
+evaluation fallback.
+
+### Server evaluation results
+
+The direct QEMU spike used the existing homebox wrapper, confined gateway
+and PID-bound relay. It installed Server 2025 Desktop Experience to a
+disposable disk. A disposable optical overlay selected Microsoft's signed
+no-prompt EFI image from the same ISO. The public ISO was kept intact.
+
+The guest reached first logon with a throwaway local administrator account.
+The first-logon script needed a firewall-rule display name. The bundled
+OpenSSH service then failed to start, and the gateway NIC assigned itself
+a link-local address with DHCP. After console-assisted recovery, a static
+gateway address and the bundled OpenSSH executable in foreground mode made
+the subsequent checks possible. The guest emitted its Ed25519 public key
+over the private serial channel and waited for the pin acknowledgement
+before enabling SSH.
+
+| Windows check | Result |
+|---|---|
+| Installation to pinned SSH | About 11 minutes including manual recovery |
+| PowerShell over the relay | 5.1.26100.7462 |
+| Git over the relay | 2.56.1.windows.1 |
+| Secure Boot and TPM guest checks | Both true |
+| Deliberately wrong SSH host key | Rejected |
+| Public DNS and HTTPS | Passed |
+| TCP to a live host listener, LAN gateway and private-range destination | Denied |
+| Public TCP after terminating the gateway | Failed as expected |
+| Windows profile and box desktop integration | Pending |
+
+The scratch harness deleted the guest disk and its answer media after
+testing. The Windows profile still needs to wire this policy through Lima
+and make the trusted enrollment repeatable.
