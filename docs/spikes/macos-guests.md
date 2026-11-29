@@ -170,12 +170,10 @@ Comparisons kept digests in memory and printed only whether they differed.
 The known-location credential check found no agent or GitHub CLI login
 files, extra SSH keys or non-login user keychains on those boots.
 
-The checkpoint experiment bypassed the image store. The Linux image
-format carries EFI variables. A Mac checkpoint needs the hardware
-model, installer auxiliary storage and a way to guarantee capture before
-any account is created. Until Homebox can create and validate such an
-artifact or safely reseal a provisioned Mac disk, `box image rebuild
---profile macos` remains refused. See
+The checkpoint experiment used scratch files. Homebox now stages the
+installer disk, hardware model and auxiliary storage together and verifies
+a confined clone before publishing the checkpoint. See the [macOS image
+recipe](../../images/base-macos/README.md) and
 [Lima's Mac platform setup](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/vz/vm_darwin_arm64.go).
 
 ### Xcode and iOS Simulator in a base
