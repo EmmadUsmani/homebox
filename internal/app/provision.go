@@ -28,6 +28,9 @@ var (
 
 // NewOptions overrides the default profile or VM size.
 type NewOptions struct {
+	GitHub          bool
+	GitHubWorkflows bool
+
 	ForceProvision bool
 	Version        string
 	Name           string
@@ -133,6 +136,12 @@ func (s *Service) New(ctx context.Context, options NewOptions) error {
 		if profile.OS == vm.DarwinGuest && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64" || options.Image != "") {
 			return errors.New("macOS guests require an Apple silicon Mac and an installer image")
 		}
+		if options.GitHub && options.Profile != guest.DefaultProfile {
+			return errors.New("--github requires the Ubuntu profile")
+		}
+		if options.GitHubWorkflows && !options.GitHub {
+			return errors.New("--allow-workflows requires --github")
+		}
 		return s.newBox(ctx, options, profile, username, false)
 	})
 }
@@ -165,7 +174,9 @@ func (s *Service) newBox(ctx context.Context, options NewOptions, profile guest.
 		return err
 	}
 	box := state.Box{
-		Name: options.Name, Image: options.Image, BaseImage: baseImage, ImageBuild: build, Profile: options.Profile, Driver: s.Driver.Name(), Index: index,
+		GitHub: options.GitHub, GitHubWorkflows: options.GitHubWorkflows,
+		GitHubConfigured: options.GitHub || options.Image != "" && !baseImage && profile.OS != vm.DarwinGuest,
+		Name:             options.Name, Image: options.Image, BaseImage: baseImage, ImageBuild: build, Profile: options.Profile, Driver: s.Driver.Name(), Index: index,
 		CPUs: options.CPUs, MemoryGiB: options.MemoryGiB, NestedVirt: options.NestedVirt,
 		DiskGiB: options.DiskGiB, User: username, SSHPort: state.SSHPort(index),
 		Forwards: state.DefaultForwards(index, host.LAN && !build), CreatedAt: time.Now().UTC(),
@@ -401,6 +412,14 @@ func (s *Service) runProvision(ctx context.Context, box state.Box, profile guest
 		}
 		if err := log.runScript(ctx, s.GuestSSH, endpoint, script, env, step.Root); err != nil {
 			return fmt.Errorf("step %q: %w", step.Name, err)
+		}
+	}
+	if box.GitHubConfigured && !box.ImageBuild {
+		if err := setStep("github"); err != nil {
+			return err
+		}
+		if err := s.configureGitHubGuest(ctx, box, endpoint); err != nil {
+			return err
 		}
 	}
 	now := time.Now().UTC()

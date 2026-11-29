@@ -502,6 +502,19 @@ With warm container archives, the batch finished below its 30–60 minute
 target. The real-VM Go tests and fresh provisioning took 16m 36s combined.
 The seven quick smoke areas took 4m 47s, including News Digest.
 
+## GitHub from an Ubuntu VM
+
+Sign in to `gh` on the host, then use `box new NAME --github`. For an existing
+VM, stop it and run `box github on NAME` before starting it. Disable access
+with `box github off NAME` while it is stopped. The guest uses the usual
+`https://github.com` Git remote and GitHub CLI commands. Box stores the real
+credential on the host and applies the
+[GitHub request policy](docs/credential-proxy.md) to proxy requests.
+
+Workflow changes and dispatches are disabled by default. Use
+`box github on NAME --allow-workflows` if this VM needs them. Actions may run
+with repository secrets and permissions outside the proxy.
+
 ## Development
 
 ```sh

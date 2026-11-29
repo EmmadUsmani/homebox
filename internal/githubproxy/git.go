@@ -17,12 +17,16 @@ const (
 	verifyTimeout  = 20 * time.Second
 )
 
-var errGitVerification = errors.New("push refused: Git objects could not be verified")
+var (
+	errGitVerification = errors.New("push refused: Git objects could not be verified")
+	errAncestry        = errors.New("push refused: update is not a verified fast-forward")
+	errWorkflow        = errors.New("push refused: workflow file changes require workflow access")
+)
 
 // verifyGitObjects runs inside the verifier's sandbox. cache is an upstream-only
 // bare repository and defaultTip is its advertised default branch tip.
 func verifyGitObjects(ctx context.Context, git, cache, quarantine, defaultTip string, updates []RefUpdate, pack []byte, allowWorkflows bool) error {
-	if len(pack) > pushBodyLimit || len(pack) != 0 && !validPackHeader(pack) {
+	if len(pack) > pushBodyLimit || len(pack) != 0 && checkPackLimits(ctx, pack) != nil {
 		return errGitVerification
 	}
 	ctx, cancel := context.WithTimeout(ctx, verifyTimeout)
@@ -38,11 +42,12 @@ func verifyGitObjects(ctx context.Context, git, cache, quarantine, defaultTip st
 			"GIT_CONFIG_GLOBAL=/dev/null",
 			"GIT_NO_REPLACE_OBJECTS=1",
 			"GIT_TERMINAL_PROMPT=0",
+			"GIT_ALLOC_LIMIT=134217728",
 			"GIT_OBJECT_DIRECTORY=" + quarantine,
 			"GIT_ALTERNATE_OBJECT_DIRECTORIES=" + filepath.Join(cache, "objects"),
 		}
 		command.Stdin = bytes.NewReader(input)
-		return command.Output()
+		return gitOutput(command)
 	}
 	if len(pack) != 0 {
 		if _, err := run(pack, "index-pack", "--stdin", "--fix-thin", "--strict", "--threads=1",
@@ -60,7 +65,7 @@ func verifyGitObjects(ctx context.Context, git, cache, quarantine, defaultTip st
 		base := update.Old
 		if base != zeroOID {
 			if _, err := run(nil, "merge-base", "--is-ancestor", base, update.New); err != nil {
-				return errors.New("push refused: update is not a verified fast-forward")
+				return errAncestry
 			}
 		}
 		if allowWorkflows {
@@ -85,7 +90,7 @@ func verifyGitObjects(ctx context.Context, git, cache, quarantine, defaultTip st
 			return errGitVerification
 		}
 		if len(result) > 0 {
-			return errors.New("push refused: workflow file changes require workflow access")
+			return errWorkflow
 		}
 	}
 	return nil

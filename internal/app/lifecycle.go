@@ -63,6 +63,11 @@ func (s *Service) startRecorded(ctx context.Context, name string, markedOnly boo
 	if box.ImageBuild {
 		return nil
 	}
+	if box.GitHubConfigured {
+		if err := s.configureGitHubGuest(ctx, box, endpoint); err != nil {
+			return err
+		}
+	}
 	return s.authorizeLaptopKeys(ctx, name, endpoint)
 }
 

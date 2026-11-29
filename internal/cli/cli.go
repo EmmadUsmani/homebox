@@ -78,6 +78,7 @@ func newCommand(service Application, version string, isTerminal func(io.Reader) 
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.AddCommand(
 		newBoxCommand(service, version),
+		githubCommand(service),
 		imageCommand(service, version),
 		resizeCommand(service),
 		hostCommand(service),
@@ -125,6 +126,8 @@ func newBoxCommand(service Application, version string) *cobra.Command {
 		options.Name = name
 		return service.New(ctx, options)
 	})
+	cmd.Flags().BoolVar(&options.GitHub, "github", false, "Enable the host GitHub credential proxy")
+	cmd.Flags().BoolVar(&options.GitHubWorkflows, "allow-workflows", false, "Allow GitHub workflow changes and dispatches")
 	cmd.Flags().BoolVar(&options.ForceProvision, "force-provision", false, "Run full provisioning and bypass the profile base image")
 	cmd.Flags().BoolVar(&options.NestedVirt, "nested-virt", false, "Expose hardware virtualization to the guest (Linux QEMU/KVM only)")
 	cmd.Flags().StringVar(&options.Image, "image", "", "Create from a saved image")

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"golang.org/x/time/rate"
 	"io"
 	"log/slog"
 	"net/http"
@@ -27,12 +28,13 @@ type Proxy struct {
 	Transport http.RoundTripper
 	Verifier  PushVerifier
 	Log       *slog.Logger
+	AuditRate *rate.Limiter
 }
 
 func (p Proxy) Handler(authority string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		status, op := p.serve(w, r, authority)
-		if p.Log != nil {
+		if p.Log != nil && (p.AuditRate == nil || p.AuditRate.Allow()) {
 			p.Log.Info("GitHub proxy", "host", authority, "operation", string(op), "status", status)
 		}
 	})
@@ -63,8 +65,15 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		return http.StatusForbidden, op
 	}
 
-	upstream, err := http.NewRequestWithContext(r.Context(), r.Method,
-		"https://"+authority+r.URL.RequestURI(), bytes.NewReader(body))
+	target := r.URL.RequestURI()
+	if authority == GitHost {
+		parts := strings.SplitN(r.URL.Path[1:], "/", 3)
+		target = "/" + parts[0] + "/" + strings.TrimSuffix(parts[1], ".git") + ".git/" + parts[2]
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+	}
+	upstream, err := http.NewRequestWithContext(r.Context(), r.Method, "https://"+authority+target, bytes.NewReader(body))
 	if err != nil {
 		http.Error(w, denied.Error(), http.StatusForbidden)
 		return http.StatusForbidden, op
@@ -135,7 +144,7 @@ func (p Proxy) authorize(r *http.Request, op Operation, body []byte) ([]byte, er
 		if p.Verifier == nil {
 			return nil, errors.New("push verifier unavailable")
 		}
-		repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/"), ".git/git-receive-pack")
+		repo := strings.TrimSuffix(strings.TrimSuffix(r.URL.Path[1:], "/git-receive-pack"), ".git")
 		if err := p.Verifier.Verify(r.Context(), repo, updates, pack, p.Policy.AllowWorkflows); err != nil {
 			return nil, err
 		}

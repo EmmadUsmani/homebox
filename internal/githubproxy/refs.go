@@ -20,18 +20,18 @@ func ParsePush(body []byte) ([]RefUpdate, []byte, error) {
 	var updates []RefUpdate
 	seen := make(map[string]bool)
 	for len(body) >= 4 {
-		size, err := strconv.ParseUint(string(body[:4]), 16, 16)
-		if err != nil || size > 65520 || size > uint64(len(body)) {
+		line, rest, err := readPacket(body)
+		if err != nil {
 			break
 		}
-		if size == 0 && len(updates) > 0 {
-			return updates, body[4:], nil
+		if line == nil && len(updates) > 0 {
+			return updates, rest, nil
 		}
-		if size < 4 || len(updates) >= 256 {
+		if len(line) == 0 || len(updates) >= 256 {
 			break
 		}
-		line := bytes.TrimSuffix(body[4:size], []byte("\n"))
-		body = body[size:]
+		line = bytes.TrimSuffix(line, []byte("\n"))
+		body = rest
 		if command, capabilities, ok := bytes.Cut(line, []byte{0}); ok {
 			if len(updates) > 0 {
 				break
@@ -47,8 +47,8 @@ func ParsePush(body []byte) ([]RefUpdate, []byte, error) {
 			}
 			line = command
 		}
-		old, rest, ok := strings.Cut(string(line), " ")
-		newOID, ref, refOK := strings.Cut(rest, " ")
+		old, remainder, ok := strings.Cut(string(line), " ")
+		newOID, ref, refOK := strings.Cut(remainder, " ")
 		if !ok || !refOK || !validOID(old) || !validOID(newOID) || !branchRef(ref) || seen[ref] {
 			break
 		}
@@ -85,4 +85,19 @@ func branchRef(ref string) bool {
 		}
 	}
 	return true
+}
+
+func readPacket(body []byte) ([]byte, []byte, error) {
+	if len(body) >= 4 {
+		size, err := strconv.ParseUint(string(body[:4]), 16, 16)
+		if err == nil && size <= 65520 && size <= uint64(len(body)) {
+			if size == 0 {
+				return nil, body[4:], nil
+			}
+			if size >= 4 {
+				return body[4:size], body[size:], nil
+			}
+		}
+	}
+	return nil, nil, errGitVerification
 }

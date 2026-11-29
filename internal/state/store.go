@@ -16,6 +16,10 @@ import (
 
 // Box describes a VM managed by box.
 type Box struct {
+	GitHub           bool `json:"github,omitempty"`
+	GitHubWorkflows  bool `json:"github_workflows,omitempty"`
+	GitHubConfigured bool `json:"github_configured,omitempty"`
+
 	Name            string           `json:"name"`
 	Image           string           `json:"image,omitempty"`
 	BaseImage       bool             `json:"base_image,omitempty"`

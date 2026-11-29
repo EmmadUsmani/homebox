@@ -46,7 +46,8 @@ rotation procedure.
 Proposed host commands are `box new NAME --github` and
 `box github on|off NAME`. Store the opt-in in the host VM record. Start with
 the Ubuntu guest profile on both supported host OSes. For existing VMs,
-apply the change over pinned SSH and reconcile it on the next isolated start.
+record changes while the VM is stopped and reconcile over pinned SSH on the
+next isolated start.
 Disable host credential delivery and close existing authenticated connections
 when opting out. Remove the managed trust and placeholder configuration from
 the guest. Restores and clones need their own host opt-in.
@@ -101,7 +102,7 @@ A compare-only check must refuse such a push. Allowing a missing comparison
 would fail open on an unproved update.
 
 The owner approved a separately confined verifier on 2026-11-28, following
-the lead's proposal. Use Git plumbing on a per-repository bare cache populated
+the lead's proposal. Use Git plumbing on a temporary bare cache for the repository, populated
 through the proxy's confined egress. Quarantine incoming objects, use
 `git index-pack --fix-thin --strict`, and prove each existing branch update
 with `git merge-base --is-ancestor`. Use Seatbelt on macOS and Landlock and
@@ -149,8 +150,8 @@ including a check that rejected requests never reach the upstream server.
 In a disposable VM, exercise `gh auth status`, `gh repo view`,
 `git ls-remote`, clone, push to main, create and push a branch, and open a PR
 against a private test repository. Verify the same refusals from the VM.
-For leak testing, use a unique synthetic upstream credential and search
-guest environment, files and readable process memory with a scanner that
-never receives the real host token. Inspect credential-delivery arguments,
+For leak testing, use the [smoke scanner](../smoke/github/README.md) to search
+guest environment, files and readable process memory for a SHA-256
+fingerprint. The scanner never receives the real host token. Inspect credential-delivery arguments,
 logs and image inputs on the host. Record the scope of the guest scan and
 the boundaries observed in the live run. Run the change and full test tiers.

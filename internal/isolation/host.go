@@ -39,7 +39,7 @@ func (h *Host) ValidateSocketPaths(name string) error {
 }
 
 // Up starts the VM's network daemon and returns the confined launch command.
-func (h *Host) Up(_ context.Context, box state.Box, instance vm.Instance) (app.Session, error) {
+func (h *Host) Up(ctx context.Context, box state.Box, instance vm.Instance) (app.Session, error) {
 	host, err := h.Store.LoadHost()
 	if err != nil {
 		return app.Session{}, err
@@ -118,7 +118,17 @@ func (h *Host) Up(_ context.Context, box state.Box, instance vm.Instance) (app.S
 	if err := vmnet.Stop(daemon.PIDFile); err != nil {
 		return app.Session{}, fmt.Errorf("stop old network daemon: %w", err)
 	}
-	if _, err := vmnet.Spawn(daemonWrap[0], append(daemonWrap[1:], executable, DaemonCommand), daemon); err != nil {
+	daemonArgs := append(daemonWrap[1:], executable, DaemonCommand)
+	if box.GitHub && !box.ImageBuild {
+		launch, launchErr := h.githubLaunch(ctx, box)
+		if launchErr != nil {
+			return app.Session{}, launchErr
+		}
+		_, err = vmnet.SpawnGitHub(daemonWrap[0], daemonArgs, daemon, executable, launch)
+	} else {
+		_, err = vmnet.Spawn(daemonWrap[0], daemonArgs, daemon)
+	}
+	if err != nil {
 		return app.Session{}, fmt.Errorf("start network daemon (log: %s): %w", daemon.LogFile, err)
 	}
 

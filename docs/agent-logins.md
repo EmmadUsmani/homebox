@@ -22,10 +22,9 @@ credential layout and the shell tests.
   the VM. Enterprise Codex access tokens are a separate option for permitted
   workspace automation. API keys are out: the owner uses subscription logins
   only ([decision](decisions.md#agent-billing)). [OpenAI authentication](https://learn.chatgpt.com/docs/auth#login-on-headless-devices)
-- **GitHub CLI.** Keep explicit per-VM setup as the default. Consider an
-  opt-in `GH_TOKEN` sourced from the same type of protected guest file if the
-  owner wants shared provisioning. Use a fine-grained PAT restricted to the
-  intended repos and permissions. [GitHub CLI authentication](https://cli.github.com/manual/gh_auth_login)
+- **GitHub CLI.** Opt in to the [GitHub credential proxy](credential-proxy.md)
+  on Ubuntu. It uses the host GitHub CLI login at gateway start. The VM
+  receives a public CA certificate and a placeholder.
 
 For the proposed Claude token, box would keep an owner-only file in its own
 host state and send it over the pinned SSH provisioning path to a guest-owned
