@@ -52,7 +52,7 @@ func verifyGitObjects(ctx context.Context, git, cache, quarantine, defaultTip st
 	if len(pack) != 0 {
 		if _, err := run(pack, "index-pack", "--stdin", "--fix-thin", "--strict", "--threads=1",
 			fmt.Sprintf("--max-input-size=%d", pushBodyLimit)); err != nil {
-			return errGitVerification
+			return workerRefusals["push-pack"]
 		}
 	}
 	for _, update := range updates {
@@ -60,7 +60,7 @@ func verifyGitObjects(ctx context.Context, git, cache, quarantine, defaultTip st
 			return errGitVerification
 		}
 		if objectType, err := run(nil, "cat-file", "-t", update.New); err != nil || string(objectType) != "commit\n" {
-			return errGitVerification
+			return workerRefusals["commit"]
 		}
 		base := update.Old
 		if base != zeroOID {
@@ -87,7 +87,7 @@ func verifyGitObjects(ctx context.Context, git, cache, quarantine, defaultTip st
 		}
 		result, err := run(nil, args...)
 		if err != nil {
-			return errGitVerification
+			return workerRefusals["workflow-diff"]
 		}
 		if len(result) > 0 {
 			return errWorkflow

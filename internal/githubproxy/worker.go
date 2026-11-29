@@ -14,6 +14,17 @@ import (
 
 const maxVerificationMetadata = 64 << 10
 
+var workerRefusals = map[string]error{
+	"ancestry":      errAncestry,
+	"workflow":      errWorkflow,
+	"cache":         errors.New("push refused: verifier could not prepare its Git cache"),
+	"upstream-pack": errors.New("push refused: verifier could not index the upstream Git pack"),
+	"quarantine":    errors.New("push refused: verifier could not prepare its quarantine"),
+	"push-pack":     errors.New("push refused: verifier could not index the incoming Git pack"),
+	"commit":        errors.New("push refused: the proposed tip is not a verified commit"),
+	"workflow-diff": errors.New("push refused: verifier could not check workflow changes"),
+}
+
 type verification struct {
 	Head           string
 	Updates        []RefUpdate
@@ -80,13 +91,14 @@ func RunWorker(pipe io.ReadWriter, git, root string) error {
 		}
 		result := verifyJob(git, root, command, base, pack)
 		reply := "refuse"
-		switch {
-		case result == nil:
+		if result == nil {
 			reply = "ok"
-		case errors.Is(result, errAncestry):
-			reply = "ancestry"
-		case errors.Is(result, errWorkflow):
-			reply = "workflow"
+		}
+		for code, refusal := range workerRefusals {
+			if errors.Is(result, refusal) {
+				reply = code
+				break
+			}
 		}
 		if err := writeFrame(pipe, []byte(reply)); err != nil {
 			return err
@@ -112,19 +124,19 @@ func verifyJob(git, root string, job verification, base, pack []byte) error {
 		return err
 	}
 	if err := run(nil, "init", "--bare", "--template=", "--object-format=sha1", cache); err != nil {
-		return errGitVerification
+		return workerRefusals["cache"]
 	}
 	if len(base) > 0 {
 		if checkPackLimits(ctx, base) != nil {
 			return errGitVerification
 		}
 		if err := run(base, "--git-dir="+cache, "index-pack", "--stdin", "--strict", "--threads=1"); err != nil {
-			return errGitVerification
+			return workerRefusals["upstream-pack"]
 		}
 	}
 	quarantine, err := makeQuarantine(work)
 	if err != nil {
-		return errGitVerification
+		return workerRefusals["quarantine"]
 	}
 	return verifyGitObjects(ctx, git, cache, quarantine, job.Head, job.Updates, pack, job.AllowWorkflows)
 }

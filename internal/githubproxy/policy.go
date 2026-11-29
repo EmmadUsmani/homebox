@@ -77,6 +77,10 @@ func (p Policy) Classify(req *http.Request, authority string) (Operation, error)
 		req.URL.EscapedPath() != req.URL.Path || req.URL.Fragment != "" {
 		return "", denied
 	}
+	// gh checks OAuth scopes on the API root after resolving the viewer.
+	if authority == APIHost && req.Method == http.MethodGet && req.URL.Path == "/" && req.URL.RawQuery == "" {
+		return API, nil
+	}
 	parts := strings.Split(strings.TrimPrefix(req.URL.Path, "/"), "/")
 	for _, part := range parts {
 		if !segment.MatchString(part) || part == "." || part == ".." {

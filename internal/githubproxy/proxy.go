@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"golang.org/x/time/rate"
 	"io"
 	"log/slog"
@@ -59,9 +60,15 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		http.Error(w, "GitHub request body refused", http.StatusRequestEntityTooLarge)
 		return http.StatusRequestEntityTooLarge, op
 	}
-	body, err = p.authorize(r, op, body)
+	checkedBody, err := p.authorize(r, op, body)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusForbidden)
+		if op == ReceivePack && wantsSideband(body) {
+			w.Header().Set("Content-Type", "application/x-git-receive-pack-result")
+			message := "\x03" + err.Error() + "\n"
+			fmt.Fprintf(w, "%04x%s0000", len(message)+4, message)
+		} else {
+			http.Error(w, err.Error(), http.StatusForbidden)
+		}
 		return http.StatusForbidden, op
 	}
 
@@ -73,7 +80,7 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 			target += "?" + r.URL.RawQuery
 		}
 	}
-	upstream, err := http.NewRequestWithContext(r.Context(), r.Method, "https://"+authority+target, bytes.NewReader(body))
+	upstream, err := http.NewRequestWithContext(r.Context(), r.Method, "https://"+authority+target, bytes.NewReader(checkedBody))
 	if err != nil {
 		http.Error(w, denied.Error(), http.StatusForbidden)
 		return http.StatusForbidden, op
@@ -150,4 +157,21 @@ func (p Proxy) authorize(r *http.Request, op Operation, body []byte) ([]byte, er
 		}
 	}
 	return body, nil
+}
+
+func wantsSideband(body []byte) bool {
+	line, _, err := readPacket(body)
+	if err != nil {
+		return false
+	}
+	_, capabilities, ok := bytes.Cut(line, []byte{0})
+	if !ok {
+		return false
+	}
+	for _, capability := range bytes.Fields(capabilities) {
+		if string(capability) == "side-band-64k" {
+			return true
+		}
+	}
+	return false
 }

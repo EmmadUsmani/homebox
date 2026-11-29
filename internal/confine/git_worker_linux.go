@@ -46,7 +46,7 @@ func DispatchGitWorker(args []string) (bool, error) {
 	}{
 		{exe, execute}, {args[2], execute}, {args[3], readTree | writeTree},
 		{"/usr/lib", readTree}, {"/lib64/ld-linux-x86-64.so.2", execute},
-		{"/etc/ld.so.cache", readFile}, {"/dev/null", readFile},
+		{"/etc/ld.so.cache", readFile}, {"/dev/null", readFile | writeFile},
 	} {
 		if err := addFileRule(fd, rule.path, rule.perm); err != nil {
 			return true, fmt.Errorf("Git verifier file rule: %w", err)

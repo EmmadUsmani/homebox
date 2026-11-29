@@ -49,16 +49,13 @@ func (v *PackVerifier) Verify(ctx context.Context, repo string, updates []RefUpd
 		v.Worker.Close()
 		return errGitVerification
 	}
-	switch string(answer) {
-	case "ok":
+	if string(answer) == "ok" {
 		return nil
-	case "ancestry":
-		return errAncestry
-	case "workflow":
-		return errWorkflow
-	default:
-		return errGitVerification
 	}
+	if refusal, ok := workerRefusals[string(answer)]; ok {
+		return refusal
+	}
+	return errGitVerification
 }
 
 func (v *PackVerifier) fetchBase(ctx context.Context, repo string, updates []RefUpdate) ([]byte, string, error) {

@@ -78,7 +78,7 @@ func TestVerifyGitObjects(t *testing.T) {
 	}{
 		{"new commit thin pack", old, newOID, "", pack, false},
 		{"new branch", zeroOID, newOID, "", pack, false},
-		{"malformed pack", old, newOID, "could not be verified", malformed, false},
+		{"malformed pack", old, newOID, "could not index the incoming Git pack", malformed, false},
 		{"pack object count bomb", old, newOID, "could not be verified", sizeBomb, false},
 		{"rewrite", old, rewriteOID, "not a verified fast-forward", rewritePack, false},
 		{"workflow change", old, workflowOID, "workflow file changes", workflowPack, false},

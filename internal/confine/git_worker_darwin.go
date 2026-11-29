@@ -31,6 +31,7 @@ func GitWorkerCommand(executable, root string) (*exec.Cmd, error) {
 		return nil, err
 	}
 	profile := strings.Replace(rules.String(), "(deny process-fork)\n", "", 1)
+	profile += "(allow file-write-data (literal \"/dev/null\"))\n"
 	profile += fmt.Sprintf("(allow file-read* (literal %[1]s))\n(allow process-exec (literal %[1]s))\n", gitPath)
 	command := exec.Command("/usr/bin/sandbox-exec", "-p", profile, "-D", "BOX_PROBE="+executable, executable, "_git-worker", git, root)
 	command.Env = []string{"PATH=/usr/bin:/bin", "HOME=" + root, "TMPDIR=" + root}
