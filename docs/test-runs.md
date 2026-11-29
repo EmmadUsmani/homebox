@@ -206,3 +206,11 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-29T00:17:46.781Z | 7975430916ab | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 13/0/0 | 455.8s | fresh |
 | 2026-11-29T00:23:58.187Z | 5d263abc9674 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 13/0/0 | 368.1s | fresh |
 | 2026-11-29T01:14:55.427Z | a853c78d11c5 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 13/0/0 | 445.1s | fresh |
+| 2026-11-28T23:54:51.243Z | ab12a5e690b0 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 11.5s | — |
+| 2026-11-29T00:18:23.699Z | faa89299bf95 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 11/0/0 | 174.8s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-11-29T00:32:18.643Z | d07ade27f4cf | no | Mac14,10 | 27.2.1 | change | default | doctor, desktop | FAIL | 13/1/0 | 218.8s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-11-29T00:38:11.726Z | d07ade27f4cf | no | Mac14,10 | 27.2.1 | change | default | doctor, desktop | FAIL | 13/1/0 | 219.7s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-11-29T01:23:44.324Z | 189f655215ff | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e, desktop | FAIL | 24/1/2 | 2732.5s | fresh |
+| 2026-11-29T01:28:01.878Z | b142d5f81435 | no | Mac14,10 | 27.2.1 | change | default | doctor, desktop | FAIL | 13/1/0 | 234.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-11-29T01:33:28.873Z | ca68d4510f6a | no | Mac14,10 | 27.2.1 | change | default | doctor, desktop | PASS | 14/0/0 | 220.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-11-29T02:16:35.721Z | ca68d4510f6a | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e, desktop | FAIL | 23/2/2 | 2577.8s | fresh |

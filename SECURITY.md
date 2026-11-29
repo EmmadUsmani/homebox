@@ -378,10 +378,11 @@ path. The guest user can bypass them. Use a dedicated VM and scope its Git
 and provider credentials to the work you intend to authorize.
 
 - Log Claude Code and Codex in yourself, inside the VM. Those logins live there.
-- Give the VM a fine-grained GitHub token scoped to the repositories it needs,
-  never a personal token with full access.
-- A host-side credential proxy that keeps tokens out of the VM is planned
-  (phase 3 in the [design](docs/plan.md)).
+- On opted-in Ubuntu VMs, the [GitHub proxy](docs/credential-proxy.md) injects
+  the host login after enforcing its policy. Only the public proxy CA and a
+  placeholder are installed in the VM. The listener exists only inside the
+  per-VM netstack. Incoming Git objects are handled by a separate offline
+  verifier. A compromised gateway can expose its own credential.
 - Explicitly saved images carry the guest disk, including any logins.
   Managed profile bases start from a fresh cloud image.
 

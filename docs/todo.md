@@ -26,8 +26,13 @@ Changes to the [approved design](plan.md) require the owner's approval.
 
 ## Agent factory and upstream follow-ups
 
-- **GitHub credentials.** The owner wants agents to create repos and branches and push to any branch including main, but not delete repos or branches or force-push, without per-repo setup. A classic token with `repo` and `workflow` (no `delete_repo`) enforces only the repo-deletion part. Per-repo rulesets can block branch deletion and force-pushes, but the same token can remove them.
-  Full enforcement needs the token kept on the host behind the [credential proxy](plan.md#phases). Commits use the owner's GitHub noreply address. See the [current proposal](agent-logins.md#proposal-pending-owner-approval).
+- **GitHub proxy follow-ups.** Resolve GitHub's upstream addresses through more than one DNS provider; the proxy uses only Quad9 today. Decide whether to proxy `objects.githubusercontent.com` and `codeload.github.com`, so private release assets and archive downloads authenticate.
+- **Claude Code proxy.** Verify that a proxied subscription login continues to
+  bill the Claude subscription before routing requests. See
+  [Agent billing](decisions.md#agent-billing).
+- **Codex proxy.** Verify that a proxied ChatGPT sign-in continues to bill the
+  ChatGPT subscription before routing requests. See
+  [Agent billing](decisions.md#agent-billing).
 - **Lima CLOSE_WAIT.** The [unposted draft report](upstream/lima-ssh-forwarder-close-wait.md) waits for the owner. [Guest sshd keepalives](../guest/ubuntu/base.sh) clean up stalled connections.
 
 ## Other open work

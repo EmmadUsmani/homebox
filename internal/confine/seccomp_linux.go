@@ -8,6 +8,10 @@ import (
 )
 
 func installSocketFilter(daemon, qemu bool) error {
+	return installSocketFilterMode(daemon, qemu, false)
+}
+
+func installSocketFilterMode(daemon, qemu, verifier bool) error {
 	const load = unix.BPF_LD | unix.BPF_W | unix.BPF_ABS
 	const equal = unix.BPF_JMP | unix.BPF_JEQ | unix.BPF_K
 	const greaterEqual = unix.BPF_JMP | unix.BPF_JGE | unix.BPF_K
@@ -25,6 +29,10 @@ func installSocketFilter(daemon, qemu bool) error {
 	forbidden := []uint32{
 		unix.SYS_IO_URING_SETUP, unix.SYS_IO_URING_ENTER, unix.SYS_IO_URING_REGISTER,
 		unix.SYS_PTRACE, unix.SYS_PROCESS_VM_READV, unix.SYS_PROCESS_VM_WRITEV,
+	}
+	if verifier {
+		forbidden = append(forbidden, unix.SYS_SOCKET, unix.SYS_SOCKETPAIR, unix.SYS_CONNECT,
+			unix.SYS_SENDTO, unix.SYS_SENDMSG, unix.SYS_SENDMMSG, unix.SYS_PIDFD_GETFD)
 	}
 	if !daemon {
 		forbidden = append(forbidden, unix.SYS_SENDMMSG)

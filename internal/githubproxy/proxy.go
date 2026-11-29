@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"golang.org/x/time/rate"
 	"io"
 	"log/slog"
 	"net/http"
@@ -27,12 +29,13 @@ type Proxy struct {
 	Transport http.RoundTripper
 	Verifier  PushVerifier
 	Log       *slog.Logger
+	AuditRate *rate.Limiter
 }
 
 func (p Proxy) Handler(authority string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		status, op := p.serve(w, r, authority)
-		if p.Log != nil {
+		if p.Log != nil && (p.AuditRate == nil || p.AuditRate.Allow()) {
 			p.Log.Info("GitHub proxy", "host", authority, "operation", string(op), "status", status)
 		}
 	})
@@ -57,14 +60,27 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		http.Error(w, "GitHub request body refused", http.StatusRequestEntityTooLarge)
 		return http.StatusRequestEntityTooLarge, op
 	}
-	body, err = p.authorize(r, op, body)
+	checkedBody, err := p.authorize(r, op, body)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusForbidden)
+		if op == ReceivePack && wantsSideband(body) {
+			w.Header().Set("Content-Type", "application/x-git-receive-pack-result")
+			message := "\x03" + err.Error() + "\n"
+			fmt.Fprintf(w, "%04x%s0000", len(message)+4, message)
+		} else {
+			http.Error(w, err.Error(), http.StatusForbidden)
+		}
 		return http.StatusForbidden, op
 	}
 
-	upstream, err := http.NewRequestWithContext(r.Context(), r.Method,
-		"https://"+authority+r.URL.RequestURI(), bytes.NewReader(body))
+	target := r.URL.RequestURI()
+	if authority == GitHost {
+		parts := strings.SplitN(r.URL.Path[1:], "/", 3)
+		target = "/" + parts[0] + "/" + strings.TrimSuffix(parts[1], ".git") + ".git/" + parts[2]
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+	}
+	upstream, err := http.NewRequestWithContext(r.Context(), r.Method, "https://"+authority+target, bytes.NewReader(checkedBody))
 	if err != nil {
 		http.Error(w, denied.Error(), http.StatusForbidden)
 		return http.StatusForbidden, op
@@ -135,10 +151,27 @@ func (p Proxy) authorize(r *http.Request, op Operation, body []byte) ([]byte, er
 		if p.Verifier == nil {
 			return nil, errors.New("push verifier unavailable")
 		}
-		repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/"), ".git/git-receive-pack")
+		repo := strings.TrimSuffix(strings.TrimSuffix(r.URL.Path[1:], "/git-receive-pack"), ".git")
 		if err := p.Verifier.Verify(r.Context(), repo, updates, pack, p.Policy.AllowWorkflows); err != nil {
 			return nil, err
 		}
 	}
 	return body, nil
+}
+
+func wantsSideband(body []byte) bool {
+	line, _, err := readPacket(body)
+	if err != nil {
+		return false
+	}
+	_, capabilities, ok := bytes.Cut(line, []byte{0})
+	if !ok {
+		return false
+	}
+	for _, capability := range bytes.Fields(capabilities) {
+		if string(capability) == "side-band-64k" {
+			return true
+		}
+	}
+	return false
 }

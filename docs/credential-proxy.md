@@ -21,8 +21,8 @@ Upstream requests use fixed GitHub authorities, IPv4 addresses checked against
 the gateway egress policy at dial time, and normal public TLS verification.
 Resolve the upstream names independently of guest DNS. Bind credentials to the
 exact upstream authority. The upstream client must avoid ambient proxies and
-automatic redirects. On redirects to download or upload services, return
-approved destinations to the guest for unauthenticated follow-up. Omit
+automatic redirects. Upstream redirects and cross-host authenticated downloads or uploads are
+outside the initial proxy policy. Omit
 credential-bearing responses and reject ambiguous request targets, encodings,
 and headers before building a fresh upstream request.
 
@@ -46,7 +46,8 @@ rotation procedure.
 Proposed host commands are `box new NAME --github` and
 `box github on|off NAME`. Store the opt-in in the host VM record. Start with
 the Ubuntu guest profile on both supported host OSes. For existing VMs,
-apply the change over pinned SSH and reconcile it on the next isolated start.
+record changes while the VM is stopped and reconcile over pinned SSH on the
+next isolated start.
 Disable host credential delivery and close existing authenticated connections
 when opting out. Remove the managed trust and placeholder configuration from
 the guest. Restores and clones need their own host opt-in.
@@ -56,8 +57,8 @@ HTTPS credential helper. Clients use the usual GitHub URLs. Curl and agents that
 use the OS trust store can use the same paths and placeholder. Clients with
 an independent trust store need the public CA configured in that store. Git via
 SSH and clients using external identity flows operate with their own credentials.
-Verify the actual requests made by supported `gh` and Git versions before
-claiming compatibility.
+The proxied GitHub web hostname serves Smart HTTP Git requests. Browser pages
+and release asset transfers are outside the initial route allowlist.
 
 ## Request policy
 
@@ -75,20 +76,20 @@ that were validated.
   expected-old-value check.
 - **REST.** Enumerate method and path pairs. Allow reviewed read endpoints
   and operations for repo creation, issue and PR work, comments, releases
-  and permitted workflow runs. Check write fields that can change repo or ref behavior.
+  and permitted workflow runs.
   Deny repo and branch deletion, forced ref updates, and mutations to
   rulesets, branch protection, collaborators, deploy keys, hooks, secrets and
   repository protection settings. Treat credential minting and revocation as
   outside the allowlist. Review authenticated download and log endpoints for
   credential-bearing data before enabling them.
-- **GraphQL.** Parse the document, select exactly one operation, and resolve
-  aliases, fragments and variables for the policy check. Allow reviewed
-  mutation fields and inputs only. Reject unknown mutations and credential
+- **GraphQL.** Parse the document and require exactly one operation. Check
+  mutation field names independently of aliases, and refuse top-level
+  mutation fragments. Allow reviewed mutation fields only. Reject unknown mutations and credential
   or protection management. Compare equivalent REST and GraphQL operations
   against the same policy.
 
-Log policy decisions to the host's per-VM daemon log. Record the operation,
-decision, reason and upstream status using structured fields. Bound the log
+Log policy decisions to the host's per-VM daemon log. Record the GitHub authority, operation, and HTTP status using structured
+fields. Bound the log
 rate and omit headers, bodies, raw query strings, credentials and Git objects.
 
 ## Push verification decision
@@ -101,13 +102,17 @@ A compare-only check must refuse such a push. Allowing a missing comparison
 would fail open on an unproved update.
 
 The owner approved a separately confined verifier on 2026-11-28, following
-the lead's proposal. Use Git plumbing on a per-repository bare cache populated
-through the proxy's confined egress. Quarantine incoming objects, use
+the lead's proposal. Use Git plumbing on a temporary bare cache for the repository, populated
+through the proxy's confined egress. Include advertised branch and tag tips so
+a thin pack can refer to objects from a non-default branch. Repositories with
+more than 256 distinct advertised tips or packs beyond the configured limits
+fail closed. Quarantine incoming objects, use
 `git index-pack --fix-thin --strict`, and prove each existing branch update
 with `git merge-base --is-ancestor`. Use Seatbelt on macOS and Landlock and
 seccomp on Linux. The verifier has no network or credentials and writes only
-to its cache and quarantine. Bound the pack size, object count, memory and
-runtime. Fail closed on an error or limit. Reject a push containing any ref
+to its cache and quarantine. Bound the pack size, object count, inflated bytes and runtime. Linux also enforces
+an address-space rlimit. macOS uses Git allocation limits and a process
+footprint watchdog. Fail closed on an error or limit. Reject a push containing any ref
 deletion before verification. Forward the original request only after every
 update passes. Git's `--force` flag is client-side. The policy refuses
 non-fast-forward updates.
@@ -149,8 +154,8 @@ including a check that rejected requests never reach the upstream server.
 In a disposable VM, exercise `gh auth status`, `gh repo view`,
 `git ls-remote`, clone, push to main, create and push a branch, and open a PR
 against a private test repository. Verify the same refusals from the VM.
-For leak testing, use a unique synthetic upstream credential and search
-guest environment, files and readable process memory with a scanner that
-never receives the real host token. Inspect credential-delivery arguments,
+For leak testing, use the [smoke scanner](../smoke/github/README.md) to search
+guest environment, files and readable process memory for a SHA-256
+fingerprint. The scanner never receives the real host token. Inspect credential-delivery arguments,
 logs and image inputs on the host. Record the scope of the guest scan and
 the boundaries observed in the live run. Run the change and full test tiers.

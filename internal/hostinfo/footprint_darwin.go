@@ -21,7 +21,8 @@ type rusageInfoV0 struct {
 	procExitAbstime    uint64
 }
 
-func physicalFootprint(pid int) *uint64 {
+// ProcessFootprint returns the kernel-accounted memory of a Darwin process.
+func ProcessFootprint(pid int) *uint64 {
 	const procInfoCallPIDRusage = 9
 	const rusageInfoV0Flavor = 0
 	var info rusageInfoV0

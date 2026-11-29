@@ -1,6 +1,7 @@
 package githubproxy
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -72,9 +73,13 @@ var routes = []route{
 var segment = regexp.MustCompile(`^[A-Za-z0-9_.~+@-]+$`)
 
 func (p Policy) Classify(req *http.Request, authority string) (Operation, error) {
-	if req.Host != authority || req.URL.IsAbs() || req.URL.RawPath != "" ||
+	if (req.Host != authority && req.Host != authority+":443") || req.URL.IsAbs() || req.URL.RawPath != "" ||
 		req.URL.EscapedPath() != req.URL.Path || req.URL.Fragment != "" {
 		return "", denied
+	}
+	// gh checks OAuth scopes on the API root after resolving the viewer.
+	if authority == APIHost && req.Method == http.MethodGet && req.URL.Path == "/" && req.URL.RawQuery == "" {
+		return API, nil
 	}
 	parts := strings.Split(strings.TrimPrefix(req.URL.Path, "/"), "/")
 	for _, part := range parts {
@@ -99,7 +104,7 @@ func (p Policy) Classify(req *http.Request, authority string) (Operation, error)
 }
 
 func gitOperation(req *http.Request, parts []string) (Operation, error) {
-	if len(parts) < 3 || !strings.HasSuffix(parts[1], ".git") || parts[1] == ".git" {
+	if len(parts) < 3 || parts[1] == ".git" {
 		return "", denied
 	}
 	switch {
@@ -158,6 +163,7 @@ func authorizeAPI(req *http.Request, body []byte) error {
 	if len(body) == 0 && req.URL.Path != "/graphql" {
 		return nil
 	}
+	body = bytes.TrimSpace(body)
 	if !json.Valid(body) || len(body) == 0 || body[0] != '{' {
 		return denied
 	}
@@ -193,7 +199,7 @@ func authorizeAPI(req *http.Request, body []byte) error {
 
 func safeMutation(name string) bool {
 	switch name {
-	case "createIssue", "addComment", "createPullRequest", "updateIssue", "updatePullRequest",
+	case "createRepository", "createIssue", "addComment", "createPullRequest", "updateIssue", "updatePullRequest",
 		"addPullRequestReview", "addPullRequestReviewComment", "submitPullRequestReview",
 		"mergePullRequest", "closePullRequest", "reopenPullRequest", "closeIssue", "reopenIssue",
 		"markPullRequestReadyForReview", "convertPullRequestToDraft":

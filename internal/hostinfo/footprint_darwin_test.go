@@ -28,7 +28,7 @@ func TestRusageInfoV0Layout(t *testing.T) {
 }
 
 func TestPhysicalFootprintCurrentProcess(t *testing.T) {
-	bytes := physicalFootprint(os.Getpid())
+	bytes := ProcessFootprint(os.Getpid())
 	if bytes == nil || *bytes == 0 {
 		t.Fatalf("current process has no physical footprint: %v", bytes)
 	}

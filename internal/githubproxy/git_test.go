@@ -4,6 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -46,6 +51,7 @@ func TestVerifyGitObjects(t *testing.T) {
 	run(root, "", "init", "-b", "main", source)
 	write("README.md", strings.Repeat("repeated text for a thin delta\n", 8000))
 	old := commit("initial")
+
 	run(root, "", "clone", "--bare", source, cache)
 	write("README.md", strings.Repeat("repeated text for a thin delta\n", 8000)+"new text\n")
 	newOID := commit("fast-forward")
@@ -55,6 +61,8 @@ func TestVerifyGitObjects(t *testing.T) {
 	}
 	write(".github/workflows/ci.yml", "name: CI\n")
 	workflowOID := commit("add workflow")
+	basePack := run(source, newOID+"\n", "pack-objects", "--stdout", "--revs")
+	workflowThinPack := run(source, workflowOID+"\n^"+newOID+"\n", "pack-objects", "--stdout", "--revs", "--thin")
 	workflowPack := run(source, workflowOID+"\n^"+old+"\n", "pack-objects", "--stdout", "--revs", "--thin")
 	run(source, "", "checkout", "--orphan", "rewrite")
 	write("README.md", "unrelated history\n")
@@ -72,7 +80,7 @@ func TestVerifyGitObjects(t *testing.T) {
 	}{
 		{"new commit thin pack", old, newOID, "", pack, false},
 		{"new branch", zeroOID, newOID, "", pack, false},
-		{"malformed pack", old, newOID, "could not be verified", malformed, false},
+		{"malformed pack", old, newOID, "could not index the incoming Git pack", malformed, false},
 		{"pack object count bomb", old, newOID, "could not be verified", sizeBomb, false},
 		{"rewrite", old, rewriteOID, "not a verified fast-forward", rewritePack, false},
 		{"workflow change", old, workflowOID, "workflow file changes", workflowPack, false},
@@ -90,5 +98,65 @@ func TestVerifyGitObjects(t *testing.T) {
 				t.Fatalf("error = %v, want %q", err, tt.refusal)
 			}
 		})
+	}
+	t.Run("upstream and worker round trip", func(t *testing.T) {
+		testGitWorkerRoundTrip(t, root, git, old, newOID, workflowOID, basePack, workflowThinPack)
+	})
+}
+
+func testGitWorkerRoundTrip(t *testing.T, root, git, old, topic, workflowOID string, basePack, pushPack []byte) {
+	t.Helper()
+	const repo = "owner/repo"
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, token, ok := r.BasicAuth()
+		if !ok || token != "worker-test-credential" {
+			t.Error("upstream Git request lacked host auth")
+		}
+		switch r.URL.Path {
+		case "/owner/repo.git/info/refs":
+			io.WriteString(w, packet("# service=git-upload-pack\n")+"0000"+
+				packet(old+" HEAD\x00symref=HEAD:refs/heads/main\n")+
+				packet(old+" refs/heads/main\n")+packet(topic+" refs/heads/topic\n")+"0000")
+		case "/owner/repo.git/git-upload-pack":
+			body, _ := io.ReadAll(r.Body)
+			if string(body) != packet("want "+old+"\n")+packet("want "+topic+"\n")+"0000"+packet("done\n") {
+				t.Errorf("unexpected Git negotiation body %q", body)
+			}
+			io.WriteString(w, packet("NAK\n"))
+			w.Write(basePack)
+		default:
+			t.Errorf("unexpected request path %q", r.URL.Path)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	defer upstream.Close()
+	base, _ := url.Parse(upstream.URL)
+	client, worker := net.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		defer worker.Close()
+		done <- RunWorker(worker, git, root)
+	}()
+	defer func() {
+		client.Close()
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}()
+	verifier := &PackVerifier{Transport: fakeTransport{base}, Token: "worker-test-credential", Worker: client}
+	err := verifier.Verify(context.Background(), repo,
+		[]RefUpdate{{Old: zeroOID, New: workflowOID, Ref: "refs/heads/new-topic"}}, pushPack, false)
+	if err != errWorkflow {
+		t.Fatalf("workflow change based on a non-default branch: %v", err)
+	}
+}
+
+func TestGitOutputLimit(t *testing.T) {
+	var output gitOutputBuffer
+	if n, err := output.Write(make([]byte, maxGitOutput)); n != maxGitOutput || err != nil {
+		t.Fatalf("within limit: wrote %d bytes, error %v", n, err)
+	}
+	if n, err := output.Write([]byte("overflow")); n != 0 || err != errGitVerification {
+		t.Fatalf("over limit: wrote %d bytes, error %v", n, err)
 	}
 }
