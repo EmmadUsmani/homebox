@@ -100,3 +100,104 @@ Nothing new runs on the host. Don't use QEMU's host-side display, which
 would need a connection to the host from the laptop. Record latency,
 resolution, input, reconnect and whether a display driver is needed to
 change the resolution. RDP stays an option if VNC proves too slow.
+
+
+## Confined launcher follow-up
+
+A paused Q35/KVM preflight ran with the Windows launcher policy under
+the hostagent's Landlock and seccomp rules. QEMU opened the writable
+Microsoft-keyed OVMF variables and started with the real `swtpm`
+backend through an inherited socketpair. The preflight did not execute
+guest instructions. Regression tests exercised exact-file write access,
+a rejected symlink, the Linux launch policy and the TPM child's state and
+socket restrictions.
+
+Microsoft listed Windows 11 26H2 x64, build `26300.9457`, but its download
+endpoint rejected the scripted link request. A manual download of the
+English (United States), x64 multi-edition ISO from the consumer page can
+be staged at `~/.homebox/iso/Win11_26H2_English_x64.iso`. The official
+[Server 2025 evaluation link](https://aka.ms/WinServ2025iso-enus) supplied
+`26100.32230.260111-0550.lt_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso`
+(8,152,356,864 bytes,
+SHA-256 `7b052573ba7894c9924e3e87ba732ccd354d18cb75a883efa9b900ea125bfd51`).
+The headless preflight used 4 GiB and two vCPUs. QEMU reported a TPM
+device and OVMF started the installer DVD's UEFI boot entry. A one-command
+answer ISO produced no Windows PE serial marker within 180 seconds.
+
+Stock Lima 2.3.0's Windows answer file bypasses Secure Boot checks, and
+its first-logon script fetches OpenSSH before user provisioning can set
+up the gateway NIC. The next step is an unattended path that configures
+routing before network-dependent provisioning and publishes the guest's
+public SSH host key over a trusted channel before the first connection.
+Server 2025 includes OpenSSH, which avoids that download for the
+evaluation fallback.
+
+### Server evaluation results
+
+The direct QEMU spike used the existing homebox wrapper, confined gateway
+and PID-bound relay. It installed Server 2025 Desktop Experience to a
+disposable disk. A disposable optical overlay selected Microsoft's signed
+no-prompt EFI image from the same ISO. The public ISO was kept intact.
+
+The guest reached first logon with a throwaway local administrator account.
+The first attempt needed console assistance. Subsequent runs completed
+unattended using a static address on the gateway NIC after Windows DHCP
+left it with a link-local address. The bundled OpenSSH service entered
+the running state and then terminated unexpectedly (Service Control
+Manager event 7034). The scratch bootstrap used the bundled executable
+in foreground mode and verified its listener before reporting readiness.
+The guest emitted its Ed25519 public key over the private serial channel
+and waited for the persisted pin to be acknowledged before enabling SSH.
+
+| Windows check | Result |
+|---|---|
+| Installation to pinned SSH | 316–329 seconds across unattended runs |
+| PowerShell over the relay | 5.1.26100.7462 |
+| Git over the relay | 2.56.1.windows.1 |
+| Secure Boot and TPM guest checks | Both true |
+| Deliberately wrong SSH host key | Rejected |
+| Public DNS and HTTPS | Passed |
+| TCP to a live host listener, LAN gateway and private-range destination | Denied |
+| Public TCP after terminating the gateway | Failed as expected |
+| TightVNC 2.8.91 | Guest service on loopback only, with firewall blocks on both guest NICs |
+| noVNC 1.7.0 over pinned SSH | Rendered 1280 × 800, authenticated in 253 ms |
+| Remote input | Click dismissed the Server Manager dialog, with a framebuffer change in 134 ms |
+| Reconnect | A fresh viewer session authenticated in 532 ms and rendered 1280 × 800 |
+
+The desktop verifier routed noVNC's WebSocket directly to an SSH channel
+to guest loopback. It opened no host listener. TightVNC generated its
+password during the first guest boot. The guest disk, answer media and
+test identities were disposable and were removed after testing.
+
+A follow-up test ran the bundled OpenSSH Windows service with an
+explicit Administrators/SYSTEM ACL on its host key. The service accepted
+the pinned key at first boot. With ordinary automatic startup it did
+not return after a reboot. With a SYSTEM startup task waiting for the
+private NIC's IPv4 address to become preferred, the service accepted
+pinned SSH after 336.7 seconds from installation start and again 64.6
+seconds after reboot. The verifier checked the Windows boot timestamp
+and confirmed that the service was running after the restart.
+
+Lima validated the candidate Windows configuration and created a
+stopped instance from the checksum-verified Server ISO. The `box`
+profile still needs to use custom answer media through Lima and
+enroll the trusted host key before Lima's first SSH connection. The
+viewer needs to reuse box's authenticated desktop proxy for the
+guest's RFB stream.
+
+The wrapper's Ubuntu change tier passed with the doctor run. The
+default full suite did not pass. End-to-end and the standalone desktop
+viewer checks passed on the retry, but the Linux desktop lifecycle
+check timed out waiting for AT-SPI. An additional scoped run passed
+Ubuntu boot and doctor, then was interrupted after the simultaneous
+Windows install and Linux container smoke exhausted swap. The targeted
+confinement, Lima and isolation tests passed after merging main, and
+the Darwin arm64 CLI cross-build passed. A macOS guest boot was not run
+on this host.
+
+The Linux desktop timeout did not recur when the workloads ran
+sequentially. A clean Ubuntu full run on main (`7f9bd8c28ec0`) passed
+with 22 passes and two skips. The wrapper branch (`f41738517acd`)
+passed all ten checks in `scripts/test.sh full --area desktop`,
+including the native file choosers. The combined production Windows
+branch still needs its own full-tier run.

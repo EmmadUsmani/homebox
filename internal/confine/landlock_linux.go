@@ -23,30 +23,40 @@ const (
 	connectTCP = unix.LANDLOCK_ACCESS_NET_CONNECT_TCP
 )
 
-func install(r Rules, profile string, qemu bool) error {
+func newRuleset(network uint64) (uintptr, error) {
 	runtime.LockOSThread()
 	if err := LinuxAvailable(); err != nil {
-		return err
+		return 0, err
 	}
 	if err := unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0); err != nil {
-		return err
+		return 0, err
 	}
-	attr := [3]uint64{(1 << 16) - 1, bindTCP | connectTCP,
+	attr := [3]uint64{(1 << 16) - 1, network,
 		unix.LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | unix.LANDLOCK_SCOPE_SIGNAL}
-	if r.Daemon {
-		// IPv4 connects are needed to enforce the gateway policy per flow.
-		attr[1] = bindTCP
-	}
 	fd, _, errno := unix.Syscall(unix.SYS_LANDLOCK_CREATE_RULESET, uintptr(unsafe.Pointer(&attr)), unsafe.Sizeof(attr), 0)
 	if errno != 0 {
-		return fmt.Errorf("create Landlock ruleset: %w", errno)
+		return 0, fmt.Errorf("create Landlock ruleset: %w", errno)
+	}
+	return fd, nil
+}
+
+type fileRule struct {
+	path   string
+	rights uint64
+}
+
+func install(r Rules, profile string, qemu bool) error {
+	network := uint64(bindTCP | connectTCP)
+	if r.Daemon {
+		// The gateway policy checks outbound destinations per flow.
+		network = bindTCP
+	}
+	fd, err := newRuleset(network)
+	if err != nil {
+		return err
 	}
 	defer unix.Close(int(fd))
 
-	type fileRule struct {
-		path   string
-		rights uint64
-	}
 	files := []fileRule{{"/dev/null", readFile | writeFile},
 		{"/usr/lib", readTree}, {"/lib64/ld-linux-x86-64.so.2", execute},
 		{"/etc/ld.so.cache", readFile}}
@@ -54,6 +64,11 @@ func install(r Rules, profile string, qemu bool) error {
 		files = append(files, fileRule{r.RuntimeDir, readTree | unix.LANDLOCK_ACCESS_FS_MAKE_SOCK | unix.LANDLOCK_ACCESS_FS_REMOVE_FILE},
 			fileRule{filepath.Join(r.RuntimeDir, "disk"), writeFile},
 			fileRule{r.HostPIDFile, writeFile})
+		if r.WindowsGuest {
+			if err := addVerifiedRule(fd, filepath.Join(r.RuntimeDir, windowsVarsFile), readFile|writeFile, unix.S_IFREG); err != nil {
+				return fmt.Errorf("confine Windows UEFI variable store: %w", err)
+			}
+		}
 		for _, name := range qemuOutputFiles {
 			files = append(files, fileRule{filepath.Join(r.RuntimeDir, name), writeFile})
 		}
@@ -72,6 +87,12 @@ func install(r Rules, profile string, qemu bool) error {
 			fileRule{"/sys/devices/system/cpu", readTree})
 	}
 	if !r.Daemon && !qemu {
+		if r.WindowsGuest {
+			files = append(files, fileRule{swtpmExecutable, execute})
+			if err := addVerifiedRule(fd, filepath.Join(filepath.Dir(profile), tpmStateDir), readTree|writeTree, unix.S_IFDIR); err != nil {
+				return fmt.Errorf("confine Windows TPM state: %w", err)
+			}
+		}
 		files = append(files, fileRule{profile, readFile}, fileRule{r.HostPIDFile, writeFile},
 			fileRule{r.Executable, execute}, fileRule{r.LimaHome, unix.LANDLOCK_ACCESS_FS_READ_DIR},
 			fileRule{filepath.Join(r.LimaHome, "_config"), readTree},
@@ -84,10 +105,8 @@ func install(r Rules, profile string, qemu bool) error {
 			files = append(files, fileRule{path, execute})
 		}
 	}
-	for _, file := range files {
-		if err := addFileRule(fd, file.path, file.rights); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("Landlock path %s: %w", file.path, err)
-		}
+	if err := addFileRules(fd, files); err != nil {
+		return err
 	}
 	for _, bind := range r.BindTCP {
 		if err := addPortRule(fd, bind.Port, bindTCP); err != nil {
@@ -108,15 +127,39 @@ func install(r Rules, profile string, qemu bool) error {
 			}
 		}
 	}
-	_, _, errno = unix.Syscall(unix.SYS_LANDLOCK_RESTRICT_SELF, fd, 0, 0)
-	if errno != 0 {
-		return fmt.Errorf("apply Landlock ruleset: %w", errno)
+	if err := enforceRuleset(fd); err != nil {
+		return err
 	}
 	return installSocketFilter(r.Daemon, qemu)
 }
 
+func addFileRules(fd uintptr, files []fileRule) error {
+	for _, file := range files {
+		if err := addFileRule(fd, file.path, file.rights); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("Landlock path %s: %w", file.path, err)
+		}
+	}
+	return nil
+}
+
+func enforceRuleset(fd uintptr) error {
+	_, _, errno := unix.Syscall(unix.SYS_LANDLOCK_RESTRICT_SELF, fd, 0, 0)
+	if errno != 0 {
+		return fmt.Errorf("apply Landlock ruleset: %w", errno)
+	}
+	return nil
+}
+
 func addFileRule(fd uintptr, path string, rights uint64) error {
-	f, err := unix.Open(path, unix.O_PATH|unix.O_CLOEXEC, 0)
+	return addVerifiedRule(fd, path, rights, 0)
+}
+
+func addVerifiedRule(fd uintptr, path string, rights uint64, kind uint32) error {
+	flags := unix.O_PATH | unix.O_CLOEXEC
+	if kind != 0 {
+		flags |= unix.O_NOFOLLOW
+	}
+	f, err := unix.Open(path, flags, 0)
 	if err != nil {
 		return err
 	}
@@ -124,6 +167,10 @@ func addFileRule(fd uintptr, path string, rights uint64) error {
 	var st unix.Stat_t
 	if err := unix.Fstat(f, &st); err != nil {
 		return err
+	}
+	if kind != 0 && (st.Mode&unix.S_IFMT != kind || st.Uid != uint32(os.Geteuid()) ||
+		st.Mode&0077 != 0 || kind == unix.S_IFREG && st.Nlink != 1) {
+		return fmt.Errorf("invalid private Windows state path")
 	}
 	if st.Mode&unix.S_IFMT != unix.S_IFDIR {
 		rights &= execute | writeFile | unix.LANDLOCK_ACCESS_FS_IOCTL_DEV

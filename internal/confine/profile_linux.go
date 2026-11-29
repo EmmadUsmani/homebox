@@ -36,6 +36,17 @@ func Prepare(rules Rules, dir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	if rules.WindowsGuest {
+		if rules.Daemon || rules.DarwinGuest {
+			return nil, fmt.Errorf("invalid Windows launch policy")
+		}
+		if err := prepareWindowsFirmware(rules.RuntimeDir); err != nil {
+			return nil, fmt.Errorf("prepare Windows firmware: %w", err)
+		}
+		if err := os.Mkdir(filepath.Join(dir, tpmStateDir), 0700); err != nil && !errors.Is(err, os.ErrExist) {
+			return nil, err
+		}
+	}
 	name := linuxHostProfile
 	if rules.Daemon {
 		name = linuxDaemonProfile
@@ -97,6 +108,9 @@ func dispatch(args []string) (bool, error) {
 	if filepath.Base(args[0]) == qemuWrapper {
 		return true, launchQEMU(os.Getenv(profileEnv), args[1:])
 	}
+	if len(args) == 3 && args[1] == tpmCommand {
+		return true, runWindowsTPM(args[2])
+	}
 	if len(args) < 2 || args[1] != "_confine" {
 		return false, nil
 	}
@@ -154,6 +168,23 @@ func launchQEMU(path string, args []string) error {
 			if !info.Mode().IsRegular() {
 				return fmt.Errorf("QEMU output must be a regular file: %s", name)
 			}
+		}
+	}
+	if launching && rules.WindowsGuest {
+		if err := os.Chdir(rules.RuntimeDir); err != nil {
+			return err
+		}
+		tpm, err := startWindowsTPM(path, rules)
+		if err != nil {
+			return fmt.Errorf("start Windows TPM: %w", err)
+		}
+		defer tpm.Close()
+		args, err = windowsQEMUArgs(args, int(tpm.Fd()))
+		if err != nil {
+			return err
+		}
+		if _, err := unix.FcntlInt(tpm.Fd(), unix.F_SETFD, 0); err != nil {
+			return err
 		}
 	}
 	if err := install(rules, path, true); err != nil {

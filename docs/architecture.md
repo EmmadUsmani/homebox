@@ -299,6 +299,15 @@ avoids granting the daemon read access to other
 processes' files in `/proc`. OpenSSH static forward sockets use the configured
 loopback or LAN binding.
 
+The opt-in Windows launcher prepares the Microsoft-keyed OVMF variable
+store before applying the hostagent policy. For a Windows launch, the
+wrapper replaces Lima's read-only pflash firmware argument with the
+Secure Boot code and the instance's writable variable store. It starts
+`swtpm` with a dedicated state directory outside QEMU's runtime directory
+and passes one socketpair endpoint to each process. The Windows Lima
+configuration must leave Lima's own TPM wiring disabled. The launcher
+does not yet have a public Windows profile entry point.
+
 Landlock checks TCP ports. QEMU and its parent profile permit port zero
 because libslirp reserves an ephemeral loopback source port for each
 Unix-forwarded connection. Landlock ABI 6–8 scopes abstract Unix sockets
