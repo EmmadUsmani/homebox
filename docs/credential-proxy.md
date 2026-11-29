@@ -76,20 +76,20 @@ that were validated.
   expected-old-value check.
 - **REST.** Enumerate method and path pairs. Allow reviewed read endpoints
   and operations for repo creation, issue and PR work, comments, releases
-  and permitted workflow runs. Check write fields that can change repo or ref behavior.
+  and permitted workflow runs.
   Deny repo and branch deletion, forced ref updates, and mutations to
   rulesets, branch protection, collaborators, deploy keys, hooks, secrets and
   repository protection settings. Treat credential minting and revocation as
   outside the allowlist. Review authenticated download and log endpoints for
   credential-bearing data before enabling them.
-- **GraphQL.** Parse the document, select exactly one operation, and resolve
-  aliases, fragments and variables for the policy check. Allow reviewed
-  mutation fields and inputs only. Reject unknown mutations and credential
+- **GraphQL.** Parse the document and require exactly one operation. Check
+  mutation field names independently of aliases, and refuse top-level
+  mutation fragments. Allow reviewed mutation fields only. Reject unknown mutations and credential
   or protection management. Compare equivalent REST and GraphQL operations
   against the same policy.
 
-Log policy decisions to the host's per-VM daemon log. Record the operation,
-decision, reason and upstream status using structured fields. Bound the log
+Log policy decisions to the host's per-VM daemon log. Record the GitHub authority, operation, and HTTP status using structured
+fields. Bound the log
 rate and omit headers, bodies, raw query strings, credentials and Git objects.
 
 ## Push verification decision
@@ -107,8 +107,9 @@ through the proxy's confined egress. Quarantine incoming objects, use
 `git index-pack --fix-thin --strict`, and prove each existing branch update
 with `git merge-base --is-ancestor`. Use Seatbelt on macOS and Landlock and
 seccomp on Linux. The verifier has no network or credentials and writes only
-to its cache and quarantine. Bound the pack size, object count, memory and
-runtime. Fail closed on an error or limit. Reject a push containing any ref
+to its cache and quarantine. Bound the pack size, object count, inflated bytes and runtime. Linux also enforces
+an address-space rlimit. macOS uses Git allocation limits and a process
+footprint watchdog. Fail closed on an error or limit. Reject a push containing any ref
 deletion before verification. Forward the original request only after every
 update passes. Git's `--force` flag is client-side. The policy refuses
 non-fast-forward updates.

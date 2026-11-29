@@ -70,7 +70,8 @@ func loadGitHub(ctx context.Context, logger *slog.Logger, egress gatewayEgress) 
 	slots := make(chan struct{}, 4)
 	listeners := make(map[netip.Addr]*gitHubListener, 2)
 	for address, host := range map[string]string{GitHubGitIP: githubproxy.GitHost, GitHubAPIIP: githubproxy.APIHost} {
-		listener := &gitHubListener{ctx: ctx, connections: make(chan net.Conn)}
+		listenCtx, stop := context.WithCancel(ctx)
+		listener := &gitHubListener{ctx: listenCtx, stop: stop, connections: make(chan net.Conn)}
 		handler := proxy.Handler(host)
 		server := &http.Server{
 			BaseContext:       func(net.Listener) context.Context { return ctx },
@@ -144,6 +145,7 @@ func githubTransport(egress gatewayEgress, roots *x509.CertPool) *http.Transport
 
 type gitHubListener struct {
 	ctx         context.Context
+	stop        context.CancelFunc
 	connections chan net.Conn
 }
 
@@ -156,7 +158,7 @@ func (l *gitHubListener) Accept() (net.Conn, error) {
 	}
 }
 
-func (l *gitHubListener) Close() error   { return nil }
+func (l *gitHubListener) Close() error   { l.stop(); return nil }
 func (l *gitHubListener) Addr() net.Addr { return &net.TCPAddr{Port: 443} }
 
 type routedGitHubConn struct {
@@ -179,6 +181,8 @@ func (l *gitHubListener) route(ctx context.Context, conn net.Conn) {
 	defer c.Close()
 	select {
 	case l.connections <- c:
+	case <-l.ctx.Done():
+		return
 	case <-ctx.Done():
 		return
 	case <-time.After(5 * time.Second):

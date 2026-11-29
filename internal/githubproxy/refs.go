@@ -40,7 +40,7 @@ func ParsePush(body []byte) ([]RefUpdate, []byte, error) {
 				switch capability {
 				case "", "report-status", "report-status-v2", "side-band-64k", "quiet", "atomic", "object-format=sha1":
 				default:
-					if !strings.HasPrefix(capability, "agent=") || len(capability) > 256 {
+					if !strings.HasPrefix(capability, "agent=") || len(capability) > 256 || strings.ContainsAny(capability, "\x00\r\n\t") {
 						return nil, nil, errors.New("unsupported push capability")
 					}
 				}

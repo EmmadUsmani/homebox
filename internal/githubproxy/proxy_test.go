@@ -62,6 +62,7 @@ func TestPolicy(t *testing.T) {
 func TestGraphQL(t *testing.T) {
 	for query, allowed := range map[string]bool{
 		`{"query":"query { viewer { login } }"}`:                                                                                          true,
+		`{"query":"mutation { createRepository(input: {}) { clientMutationId } }"}`:                                                       true,
 		`{"query":"mutation { x: createPullRequest(input: {}) { clientMutationId } }"}`:                                                   true,
 		`{"query":"mutation { x: deleteRepository(input: {}) { clientMutationId } }"}`:                                                    false,
 		`{"query":"mutation { ...unsafe } fragment unsafe on Mutation { deleteRef(input: {}) { clientMutationId } }"}`:                    false,

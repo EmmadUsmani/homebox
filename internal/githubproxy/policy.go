@@ -195,7 +195,7 @@ func authorizeAPI(req *http.Request, body []byte) error {
 
 func safeMutation(name string) bool {
 	switch name {
-	case "createIssue", "addComment", "createPullRequest", "updateIssue", "updatePullRequest",
+	case "createRepository", "createIssue", "addComment", "createPullRequest", "updateIssue", "updatePullRequest",
 		"addPullRequestReview", "addPullRequestReviewComment", "submitPullRequestReview",
 		"mergePullRequest", "closePullRequest", "reopenPullRequest", "closeIssue", "reopenIssue",
 		"markPullRequestReadyForReview", "convertPullRequestToDraft":

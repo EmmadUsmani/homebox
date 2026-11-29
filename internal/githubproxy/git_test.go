@@ -4,6 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -46,6 +51,7 @@ func TestVerifyGitObjects(t *testing.T) {
 	run(root, "", "init", "-b", "main", source)
 	write("README.md", strings.Repeat("repeated text for a thin delta\n", 8000))
 	old := commit("initial")
+	basePack := run(source, old+"\n", "pack-objects", "--stdout", "--revs")
 	run(root, "", "clone", "--bare", source, cache)
 	write("README.md", strings.Repeat("repeated text for a thin delta\n", 8000)+"new text\n")
 	newOID := commit("fast-forward")
@@ -90,5 +96,55 @@ func TestVerifyGitObjects(t *testing.T) {
 				t.Fatalf("error = %v, want %q", err, tt.refusal)
 			}
 		})
+	}
+	t.Run("upstream and worker round trip", func(t *testing.T) {
+		testGitWorkerRoundTrip(t, root, git, old, newOID, basePack, pack)
+	})
+}
+
+func testGitWorkerRoundTrip(t *testing.T, root, git, old, newOID string, basePack, pushPack []byte) {
+	t.Helper()
+	const repo = "owner/repo"
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, token, ok := r.BasicAuth()
+		if !ok || token != "worker-test-credential" {
+			t.Error("upstream Git request lacked host auth")
+		}
+		switch r.URL.Path {
+		case "/owner/repo.git/info/refs":
+			io.WriteString(w, packet("# service=git-upload-pack\n")+"0000"+
+				packet(old+" HEAD\x00symref=HEAD:refs/heads/main\n")+
+				packet(old+" refs/heads/main\n")+"0000")
+		case "/owner/repo.git/git-upload-pack":
+			body, _ := io.ReadAll(r.Body)
+			if string(body) != packet("want "+old+"\n")+"0000"+packet("done\n") {
+				t.Errorf("unexpected Git negotiation body %q", body)
+			}
+			io.WriteString(w, packet("NAK\n"))
+			w.Write(basePack)
+		default:
+			t.Errorf("unexpected request path %q", r.URL.Path)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	defer upstream.Close()
+	base, _ := url.Parse(upstream.URL)
+	client, worker := net.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		defer worker.Close()
+		done <- RunWorker(worker, git, root)
+	}()
+	defer func() {
+		client.Close()
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}()
+	verifier := &PackVerifier{Transport: fakeTransport{base}, Token: "worker-test-credential", Worker: client}
+	err := verifier.Verify(context.Background(), repo,
+		[]RefUpdate{{Old: old, New: newOID, Ref: "refs/heads/main"}}, pushPack, false)
+	if err != nil {
+		t.Fatal(err)
 	}
 }

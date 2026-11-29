@@ -202,3 +202,5 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-28T22:05:47.547Z | 5fbe55a1fe94 | no | Mac14,10 | 27.2.1 | change | default | doctor, desktop | PASS | 14/0/0 | 219.4s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-11-28T22:08:45.583Z | 9c1d23604d34 | yes | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 12.4s | — |
 | 2026-11-28T23:50:23.112Z | ca8738a125d6 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 12.6s | — |
+| 2026-11-28T23:54:51.243Z | ab12a5e690b0 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 11.5s | — |
+| 2026-11-29T00:18:23.699Z | faa89299bf95 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 11/0/0 | 174.8s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
