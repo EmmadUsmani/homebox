@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/netip"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -58,13 +59,20 @@ func Run(ctx context.Context, config Config) (err error) {
 	if ctx.Err() != nil {
 		return nil
 	}
+	var gitHub map[netip.Addr]*gitHubListener
+	if config.GitHub {
+		gitHub, err = loadGitHub(ctx, logger, hostEgress())
+		if err != nil {
+			return err
+		}
+	}
 	if _, err := fmt.Fprintln(pidFile, os.Getpid()); err != nil {
 		return fmt.Errorf("publish readiness: %w", err)
 	}
 	logger.Info("VM network daemon ready")
 	results := make(chan error, 2)
 	go func() {
-		err := serveGateway(ctx, listener, logger)
+		err := serveGatewayWithGitHub(ctx, listener, logger, gitHub)
 		if ctx.Err() != nil || errors.Is(err, io.EOF) {
 			err = nil
 		}

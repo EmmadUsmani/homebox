@@ -22,7 +22,7 @@ guest/             the profiles themselves, embedded in the binary:
   common/          distro-independent tool layer (POSIX sh)
                    Node, Python and uv via mise
   ubuntu/          Ubuntu LTS: image, apt packages, services
-  macos/           macOS Sequoia: restore image, boot configuration and doctor
+  macos/           macOS 27: restore image, boot configuration and doctor
 internal/autostart renders and configures systemd and launchd jobs
 internal/state     box's own records (one file per VM) and port allocation
 internal/egress    public-address policy, host interface checks and bounded daemon log
@@ -334,6 +334,18 @@ GTK desktop viewer. [Autostart](host-setup-linux.md#start-vms-at-host-boot)
 uses the systemd user manager with lingering. GPU passthrough remains a
 [spike](spikes/gpu-passthrough.md). The gateway's IPv4, NAT reflection and
 existing-flow limits apply here as well.
+
+## GitHub credential proxy
+
+[`internal/githubproxy`](../internal/githubproxy) owns TLS material, request
+policy and Git push verification. The host launcher delivers a limited
+certificate and its key, public upstream trust roots, and the host credential
+over an inherited descriptor. The gateway serves two synthetic destinations
+inside netstack and uses the existing public IPv4 egress checks upstream. A
+second inherited channel connects an offline, separately confined Git
+verifier. Its verification cache and quarantine are temporary, with caps on
+pack input, inflated object bytes, object count, and runtime. See the
+[design](credential-proxy.md) for the request policy and threat model.
 
 ## Status on the host
 

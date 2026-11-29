@@ -1,0 +1,161 @@
+# Credential proxy design
+
+Phase 3 starts with GitHub on macOS and Linux hosts. Opted-in VMs can use the
+host's GitHub identity through a policy enforced on the host. The GitHub
+credential stays outside the guest. The
+[phase 3 exit check](plan.md#phases) also covers Claude Code and Codex, which
+each need a separate [subscription-billing test](decisions.md#agent-billing).
+
+## Routing and trust
+
+Use the existing [per-VM gateway](architecture.md#networking-and-isolation-macos).
+For an opted-in VM, route the two public names `github.com` and
+`api.github.com` to gateway-owned addresses and serve their TCP port 443 in
+gVisor netstack. Box configures name resolution for these two names in the guest.
+Other destinations keep the normal public egress path. The synthetic addresses
+must be reserved in the gateway and never dialed on the host network. The proxy
+requires the expected TLS name and HTTP authority for each address. The host
+opens no additional listener.
+
+Upstream requests use fixed GitHub authorities, IPv4 addresses checked against
+the gateway egress policy at dial time, and normal public TLS verification.
+Resolve the upstream names independently of guest DNS. Bind credentials to the
+exact upstream authority. The upstream client must avoid ambient proxies and
+automatic redirects. Upstream redirects and cross-host authenticated downloads or uploads are
+outside the initial proxy policy. Omit
+credential-bearing responses and reject ambiguous request targets, encodings,
+and headers before building a fresh upstream request.
+
+Box generates a per-host homebox CA. Its key lives in the owner-only box state
+with mode `0600`. Box signs short-lived leaves for the two GitHub names and
+passes only the leaves and their keys to the opted-in gateway. The guest
+receives only the public CA certificate, installed in the guest trust store
+over pinned SSH. Base image builds and exports must never receive any key.
+The CA private key remains outside the gateway's file allowlist.
+
+Prefer the existing host `gh auth token --hostname github.com` login. The
+unconfined box launcher obtains the token at start and delivers it over an
+inherited private descriptor to the opted-in gateway. Keep it out of arguments,
+the gateway environment, logs, state files, and the guest. Missing or expired
+credentials fail closed. Restart the opted-in gateway to adopt a rotated host
+credential. A token file would require an extra long-lived copy and a separate
+rotation procedure.
+
+## Guest opt-in
+
+Proposed host commands are `box new NAME --github` and
+`box github on|off NAME`. Store the opt-in in the host VM record. Start with
+the Ubuntu guest profile on both supported host OSes. For existing VMs,
+record changes while the VM is stopped and reconcile over pinned SSH on the
+next isolated start.
+Disable host credential delivery and close existing authenticated connections
+when opting out. Remove the managed trust and placeholder configuration from
+the guest. Restores and clones need their own host opt-in.
+
+Use a fixed public placeholder in the guest's GitHub CLI environment and Git
+HTTPS credential helper. Clients use the usual GitHub URLs. Curl and agents that
+use the OS trust store can use the same paths and placeholder. Clients with
+an independent trust store need the public CA configured in that store. Git via
+SSH and clients using external identity flows operate with their own credentials.
+The proxied GitHub web hostname serves Smart HTTP Git requests. Browser pages
+and release asset transfers are outside the initial route allowlist.
+
+## Request policy
+
+Apply a default-deny policy before supplying credentials. Authorize parsed,
+canonical requests. Check complete bounded write bodies, reject unsupported
+protocol extensions and forward only the bytes or canonical representation
+that were validated.
+
+- **Git HTTPS.** Allow discovery and upload-pack reads. Parse all receive-pack
+  ref commands, reject malformed or duplicate commands, and limit writes to
+  branch refs. Allow creation with a zero old object ID. Refuse deletion
+  with a zero new object ID. For an existing branch, prove that the old commit
+  is an ancestor of the new commit. Preserve the validated old and new IDs in
+  the forwarded request so a concurrent ref change fails the server's
+  expected-old-value check.
+- **REST.** Enumerate method and path pairs. Allow reviewed read endpoints
+  and operations for repo creation, issue and PR work, comments, releases
+  and permitted workflow runs.
+  Deny repo and branch deletion, forced ref updates, and mutations to
+  rulesets, branch protection, collaborators, deploy keys, hooks, secrets and
+  repository protection settings. Treat credential minting and revocation as
+  outside the allowlist. Review authenticated download and log endpoints for
+  credential-bearing data before enabling them.
+- **GraphQL.** Parse the document and require exactly one operation. Check
+  mutation field names independently of aliases, and refuse top-level
+  mutation fragments. Allow reviewed mutation fields only. Reject unknown mutations and credential
+  or protection management. Compare equivalent REST and GraphQL operations
+  against the same policy.
+
+Log policy decisions to the host's per-VM daemon log. Record the GitHub authority, operation, and HTTP status using structured
+fields. Bound the log
+rate and omit headers, bodies, raw query strings, credentials and Git objects.
+
+## Push verification decision
+
+GitHub's [compare API](https://docs.github.com/en/rest/commits/commits#compare-two-commits)
+can prove ancestry for commits already present in the repository network.
+Ordinary pushes often introduce the proposed tip for the first time in the
+incoming [receive-pack packfile](https://git-scm.com/docs/gitprotocol-pack).
+A compare-only check must refuse such a push. Allowing a missing comparison
+would fail open on an unproved update.
+
+The owner approved a separately confined verifier on 2026-11-28, following
+the lead's proposal. Use Git plumbing on a temporary bare cache for the repository, populated
+through the proxy's confined egress. Include advertised branch and tag tips so
+a thin pack can refer to objects from a non-default branch. Repositories with
+more than 256 distinct advertised tips or packs beyond the configured limits
+fail closed. Quarantine incoming objects, use
+`git index-pack --fix-thin --strict`, and prove each existing branch update
+with `git merge-base --is-ancestor`. Use Seatbelt on macOS and Landlock and
+seccomp on Linux. The verifier has no network or credentials and writes only
+to its cache and quarantine. Bound the pack size, object count, inflated bytes and runtime. Linux also enforces
+an address-space rlimit. macOS uses Git allocation limits and a process
+footprint watchdog. Fail closed on an error or limit. Reject a push containing any ref
+deletion before verification. Forward the original request only after every
+update passes. Git's `--force` flag is client-side. The policy refuses
+non-fast-forward updates.
+
+By default, the verifier also refuses pushes that add or modify files under
+`.github/workflows/`. Compare against the old tip for an existing branch
+and against the merge base with the default branch for a new branch. Refuse
+workflow dispatch, rerun and repository dispatch API calls by default.
+A per-VM `--allow-workflows` option permits these operations. Actions can run
+with repository secrets and permissions outside the proxy.
+
+## Threat model
+
+A guest with root can read its own trust configuration and placeholder, and
+can issue arbitrary requests to the proxy using that placeholder. It cannot
+use the placeholder as a GitHub credential. The proxy constrains operations
+performed with its host credential. The guest keeps public internet access
+and can use independent credentials that the guest already holds.
+
+A permitted operation can have downstream effects. A pushed workflow or a
+workflow dispatch may execute with repository secrets or an identity that can
+modify other repositories. PR merges can also run workflows or trigger
+GitHub's automatic head-branch deletion. The proxy enforces its policy on direct requests. Existing GitHub automation
+remains outside its control, including on VMs with the default workflow
+restrictions.
+
+A compromise of the opt-in gateway can expose the credential it holds. The
+Lima hostagent, the SSH relay's guest-facing side and other VMs receive no
+credential store access. Keep the authority pins, egress checks, bounded
+request parser and process confinement in the security review.
+
+## Verification
+
+Exercise each allow and refusal with policy unit tests and a fake GitHub
+integration test. Verify a normal fresh-commit push, multi-ref push,
+non-fast-forward refusal, branch deletion refusal and repo deletion refusal,
+including a check that rejected requests never reach the upstream server.
+
+In a disposable VM, exercise `gh auth status`, `gh repo view`,
+`git ls-remote`, clone, push to main, create and push a branch, and open a PR
+against a private test repository. Verify the same refusals from the VM.
+For leak testing, use the [smoke scanner](../smoke/github/README.md) to search
+guest environment, files and readable process memory for a SHA-256
+fingerprint. The scanner never receives the real host token. Inspect credential-delivery arguments,
+logs and image inputs on the host. Record the scope of the guest scan and
+the boundaries observed in the live run. Run the change and full test tiers.

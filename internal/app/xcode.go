@@ -164,13 +164,33 @@ func (s *Service) installXcode(ctx context.Context, version string, endpoint vm.
 	if s.GuestSSH.RunScript(ctx, endpoint, check, env, false, io.Discard, io.Discard) == nil {
 		return nil
 	}
-	if err := s.prepareIOSRuntime(ctx, filepath.Join(cache, "iOS.dmg"), endpoint, env, log); err != nil {
+	if err := s.prepareIOSRuntime(ctx, cache, endpoint, env, log); err != nil {
 		return err
 	}
 	return log.runScript(ctx, s.GuestSSH, endpoint, check, env, false)
 }
 
-func (s *Service) prepareIOSRuntime(ctx context.Context, path string, endpoint vm.Endpoint, env map[string]string, log *provisionLog) error {
+func (s *Service) prepareIOSRuntime(ctx context.Context, cache string, endpoint vm.Endpoint, env map[string]string, log *provisionLog) error {
+	bundle := filepath.Join(cache, "iOS.exportedBundle")
+	if info, err := os.Stat(bundle); err == nil {
+		if !info.IsDir() {
+			return errors.New("cached iOS.exportedBundle must be a directory")
+		}
+		tar := exec.CommandContext(ctx, "/usr/bin/tar", "-cf", "-", "-C", bundle, ".")
+		input, err := tar.StdoutPipe()
+		if err != nil {
+			return err
+		}
+		if err := tar.Start(); err != nil {
+			return err
+		}
+		uploadErr := s.uploadIOSRuntime(ctx, endpoint, log, "bundle", input)
+		_ = input.Close()
+		return errors.Join(uploadErr, tar.Wait())
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	path := filepath.Join(cache, "iOS.dmg")
 	info, err := os.Stat(path)
 	if errors.Is(err, os.ErrNotExist) {
 		s.progress("Downloading the iOS Simulator runtime in the guest")
@@ -182,11 +202,15 @@ func (s *Service) prepareIOSRuntime(ctx context.Context, path string, endpoint v
 	if !info.Mode().IsRegular() || info.Size() == 0 {
 		return errors.New("cached Simulator runtime must be a nonempty disk image")
 	}
-	runtimeFile, err := os.Open(path)
+	file, err := os.Open(path)
 	if err != nil {
 		return err
 	}
-	defer runtimeFile.Close()
+	defer file.Close()
+	return s.uploadIOSRuntime(ctx, endpoint, log, "dmg", file)
+}
+
+func (s *Service) uploadIOSRuntime(ctx context.Context, endpoint vm.Endpoint, log *provisionLog, format string, input io.Reader) error {
 	uploader, ok := s.GuestSSH.(guestUploader)
 	if !ok {
 		return errors.New("guest SSH client does not support runtime uploads")
@@ -197,7 +221,8 @@ func (s *Service) prepareIOSRuntime(ctx context.Context, path string, endpoint v
 		return err
 	}
 	stdout, stderr := &logFramer{emit: log.line}, &logFramer{emit: log.line}
-	err = uploader.Upload(ctx, endpoint, []string{"env", "DEVELOPER_DIR=" + xcodeDeveloperDir, "sh", "-c", string(runtimeSetup)}, runtimeFile, stdout, stderr)
+	err = uploader.Upload(ctx, endpoint, []string{"env", "DEVELOPER_DIR=" + xcodeDeveloperDir,
+		"sh", "-c", string(runtimeSetup), "homebox-runtime", format}, input, stdout, stderr)
 	for _, stream := range []*logFramer{stdout, stderr} {
 		if len(stream.pending) > 0 {
 			err = errors.Join(err, stream.finish())
