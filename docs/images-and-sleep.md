@@ -76,7 +76,8 @@ VM disks locally from source.
   and gateway socket lengths before creating a VM.
   Choose a shorter `HOMEBOX_HOME` if the path exceeds the system limit.
 - **macOS installer checkpoint:** on Apple silicon, run
-  `box image rebuild --profile macos` to create `base-macos`. Box validates a
+  `box image rebuild --profile macos` to create `base-macos` from the
+  pinned macOS 27.2 restore image. Box validates a
   disposable clone with normal confinement and doctor before publishing.
   `box new --profile macos` uses the checkpoint when its profile and
   bootstrap fingerprint match and the requested disk size equals the

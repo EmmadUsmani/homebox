@@ -87,8 +87,9 @@ configuration disk.
 
 The [macOS profile](../../README.md#macos-guests-on-apple-silicon) uses stock
 Lima and keeps its user-mode NIC for inbound SSH under Seatbelt. The guest
-uses the socket NIC for egress. The initial profile targets macOS Sequoia
-15.6.1 because the installed Xcode 16.2 supports macOS 15.x. See
+uses the socket NIC for egress. The initial profile used macOS Sequoia
+15.6.1 because the installed Xcode 16.2 supported macOS 15.x. The current profile pins
+macOS 27.2 for Xcode 27.2. See
 [Apple's Xcode system requirements](https://developer.apple.com/xcode/system-requirements/).
 
 - Lima's `hdiutil makehybrid` exited successfully but built an ISO full of
