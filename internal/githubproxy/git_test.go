@@ -1,0 +1,94 @@
+package githubproxy
+
+import (
+	"bytes"
+	"context"
+	"encoding/binary"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestVerifyGitObjects(t *testing.T) {
+	git, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("Git is required to exercise the Git object verifier")
+	}
+	root := t.TempDir()
+	source := filepath.Join(root, "source")
+	cache := filepath.Join(root, "cache")
+	run := func(dir, input string, args ...string) []byte {
+		t.Helper()
+		cmd := exec.Command(git, args...)
+		cmd.Dir = dir
+		cmd.Env = []string{"HOME=" + root, "GIT_CONFIG_NOSYSTEM=1", "PATH=/usr/bin:/bin"}
+		cmd.Stdin = strings.NewReader(input)
+		output, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, output)
+		}
+		return output
+	}
+	write := func(path, body string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(source, path), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	commit := func(name string) string {
+		t.Helper()
+		run(source, "", "add", ".")
+		run(source, "", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", name)
+		return strings.TrimSpace(string(run(source, "", "rev-parse", "HEAD")))
+	}
+	run(root, "", "init", "-b", "main", source)
+	write("README.md", strings.Repeat("repeated text for a thin delta\n", 8000))
+	old := commit("initial")
+	run(root, "", "clone", "--bare", source, cache)
+	write("README.md", strings.Repeat("repeated text for a thin delta\n", 8000)+"new text\n")
+	newOID := commit("fast-forward")
+	pack := run(source, newOID+"\n^"+old+"\n", "pack-objects", "--stdout", "--revs", "--thin", "--delta-base-offset")
+	if err := os.MkdirAll(filepath.Join(source, ".github", "workflows"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	write(".github/workflows/ci.yml", "name: CI\n")
+	workflowOID := commit("add workflow")
+	workflowPack := run(source, workflowOID+"\n^"+old+"\n", "pack-objects", "--stdout", "--revs", "--thin")
+	run(source, "", "checkout", "--orphan", "rewrite")
+	write("README.md", "unrelated history\n")
+	rewriteOID := commit("rewrite")
+	rewritePack := run(source, rewriteOID+"\n", "pack-objects", "--stdout", "--revs")
+	sizeBomb := bytes.Clone(pack)
+	binary.BigEndian.PutUint32(sizeBomb[8:12], maxPackObjects+1)
+	malformed := bytes.Clone(pack)
+	malformed[len(malformed)-1] ^= 0xff
+
+	for _, tt := range []struct {
+		name, base, head, refusal string
+		data                      []byte
+		workflows                 bool
+	}{
+		{"new commit thin pack", old, newOID, "", pack, false},
+		{"new branch", zeroOID, newOID, "", pack, false},
+		{"malformed pack", old, newOID, "could not be verified", malformed, false},
+		{"pack object count bomb", old, newOID, "could not be verified", sizeBomb, false},
+		{"rewrite", old, rewriteOID, "not a verified fast-forward", rewritePack, false},
+		{"workflow change", old, workflowOID, "workflow file changes", workflowPack, false},
+		{"workflow on new branch", zeroOID, workflowOID, "workflow file changes", workflowPack, false},
+		{"workflow opt-in", old, workflowOID, "", workflowPack, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			quarantine, err := makeQuarantine(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = verifyGitObjects(context.Background(), git, cache, quarantine, old,
+				[]RefUpdate{{Old: tt.base, New: tt.head, Ref: "refs/heads/main"}}, tt.data, tt.workflows)
+			if tt.refusal == "" && err != nil || tt.refusal != "" && (err == nil || !strings.Contains(err.Error(), tt.refusal)) {
+				t.Fatalf("error = %v, want %q", err, tt.refusal)
+			}
+		})
+	}
+}
