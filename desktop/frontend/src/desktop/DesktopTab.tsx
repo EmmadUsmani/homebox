@@ -9,6 +9,7 @@ type Result = {
     state: "idle" | "connecting" | "connected" | "installing" | "missing" | "disconnected" | "keyChanged" | "error";
     message?: string;
     id?: string;
+    clipboard?: boolean;
 };
 
 type Pending = ReturnType<typeof Call.ByName>;
@@ -46,8 +47,9 @@ export function DesktopTab({ vm, openSSHSettings }: { vm: VMRef; openSSHSettings
         const resize = () => void call("Resize", id, bounds(element)).catch(console.error);
         const observer = new ResizeObserver(resize);
         const unsubscribe = Events.On("desktop:connected", ({ data }) => {
-            if (data !== id || pending.current !== request) return;
-            setStatus({ state: "connected", id });
+            const connected = data as { id: string; clipboard: boolean };
+            if (connected.id !== id || pending.current !== request) return;
+            setStatus({ state: "connected", id, clipboard: connected.clipboard });
             resize();
         });
         setClipboardMessage("");
@@ -93,7 +95,7 @@ export function DesktopTab({ vm, openSSHSettings }: { vm: VMRef; openSSHSettings
     }
 
     return <div className="desktop-tab">
-        {status.state === "connected" && <div className="desktop-toolbar" role="group" aria-label="Desktop clipboard">
+        {status.state === "connected" && status.clipboard && <div className="desktop-toolbar" role="group" aria-label="Desktop clipboard">
             <button type="button" disabled={clipboardBusy} onClick={() => void transfer("PasteToVM")}>Paste to VM</button>
             <button type="button" disabled={clipboardBusy} onClick={() => void transfer("CopyFromVM")}>Copy from VM</button>
             <span role="status">{clipboardMessage}</span>

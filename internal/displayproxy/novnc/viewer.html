@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Windows desktop</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #17191d; color: #f0f1f2; font: 14px system-ui; }
+  body { display: flex; flex-direction: column; }
+  #screen { flex: 1; min-height: 0; }
+  #status { padding: 8px 12px; }
+  button { margin-left: 8px; }
+</style>
+<div id="status" role="status"><span id="message">Connecting to Windows…</span><button id="reconnect" hidden>Reconnect</button></div>
+<div id="screen"></div>
+<script type="module" src="viewer.js"></script>
+</html>

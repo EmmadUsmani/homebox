@@ -107,11 +107,15 @@ Experience evaluation on an x86-64 Ubuntu host with KVM, OVMF and swtpm.
 box new win --profile windows --cpus 2 --memory 4 --disk 64
 box ssh win
 box doctor win
+box desktop win
 ```
 
 The installer uses an isolated local account. The first boot can take
 several minutes. The profile does not support saved images or nested
-virtualization. For installer sources and measurements, see the
+virtualization. On first boot the guest installs TightVNC for
+`box desktop` and the desktop app's Desktop tab. If the initial download
+fails, run `box desktop win --install` to retry. For sources and
+measurements, see the
 [Windows guest spike](docs/spikes/windows-guests.md).
 
 ## SSH from a laptop

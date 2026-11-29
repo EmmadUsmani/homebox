@@ -58,25 +58,6 @@ func startWithPolicy(ctx context.Context, dial func(context.Context) (net.Conn, 
 		transport.CloseIdleConnections()
 		return nil, err
 	}
-	listener, err := net.Listen("tcp4", "127.0.0.1:0")
-	if err != nil {
-		transport.CloseIdleConnections()
-		return nil, err
-	}
-	host := listener.Addr().String()
-	origin := "http://" + host
-	scope := "/" + rand.Text() + "/"
-	token := bootstrapToken{value: rand.Text()}
-	session := rand.Text()
-	bootstrap := scope + "bootstrap"
-	query := url.Values{
-		"autoconnect":   {"1"},
-		"enable_webrtc": {"false"},
-		"path":          {strings.TrimPrefix(scope, "/") + "websockify"},
-	}
-	entry := scope + "?" + query.Encode()
-	expires := time.Now().Add(ttl)
-
 	upstream := &httputil.ReverseProxy{
 		Transport: transport,
 		Rewrite: func(r *httputil.ProxyRequest) {
@@ -95,7 +76,36 @@ func startWithPolicy(ctx context.Context, dial func(context.Context) (net.Conn, 
 			http.Error(w, "guest desktop unavailable", http.StatusBadGateway)
 		},
 	}
-	scoped := http.StripPrefix(strings.TrimSuffix(scope, "/"), upstream)
+	p, err := serveBrowser(ctx, upstream, transport.CloseIdleConnections, ttl, viewer, false)
+	if err != nil {
+		transport.CloseIdleConnections()
+	}
+	return p, err
+}
+
+func serveBrowser(ctx context.Context, handler http.Handler, cleanup func(), ttl time.Duration, viewer, windows bool) (*Proxy, error) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		return nil, err
+	}
+	host := listener.Addr().String()
+	origin := "http://" + host
+	scope := "/" + rand.Text() + "/"
+	token := bootstrapToken{value: rand.Text()}
+	session := rand.Text()
+	bootstrap := scope + "bootstrap"
+	query := url.Values{
+		"autoconnect":   {"1"},
+		"enable_webrtc": {"false"},
+		"path":          {strings.TrimPrefix(scope, "/") + "websockify"},
+	}
+	entry := scope + "?" + query.Encode()
+	if windows {
+		entry = scope
+	}
+	expires := time.Now().Add(ttl)
+
+	scoped := http.StripPrefix(strings.TrimSuffix(scope, "/"), handler)
 	server := &http.Server{
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       30 * time.Second,
@@ -106,7 +116,11 @@ func startWithPolicy(ctx context.Context, dial func(context.Context) (net.Conn, 
 			w.Header().Set("Referrer-Policy", "no-referrer")
 			w.Header().Set("X-Frame-Options", "DENY")
 			w.Header().Set("Permissions-Policy", "clipboard-read=(), clipboard-write=()")
-			if viewer {
+			if windows {
+				w.Header().Set("Content-Security-Policy", fmt.Sprintf(
+					"default-src 'none'; connect-src 'self' ws://%s; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", host))
+				w.Header().Set("X-Content-Type-Options", "nosniff")
+			} else if viewer {
 				w.Header().Add("Content-Security-Policy", fmt.Sprintf(
 					"default-src 'self'; connect-src 'self' ws://%s; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-same-origin", host))
 			}
@@ -163,7 +177,7 @@ func startWithPolicy(ctx context.Context, dial func(context.Context) (net.Conn, 
 			<-stopped
 		}
 		connections.closeActive()
-		transport.CloseIdleConnections()
+		cleanup()
 	}()
 	return p, nil
 }

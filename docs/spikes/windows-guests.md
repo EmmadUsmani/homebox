@@ -185,7 +185,13 @@ pinned SSH session 345 seconds after QEMU started. The app's relay
 accepted the same trusted pin. PowerShell 5.1.26100.7462, Git
 2.56.1.windows.1, Secure Boot and TPM readiness passed. Windows doctor
 passed public HTTPS, the host and LAN canaries, the gateway-only default
-route and private gateway denial.
+route and private gateway denial. The native service returned over the
+same app pin 40 seconds after an in-guest restart.
+
+The integrated `box desktop --no-open` viewer rendered 1280 × 800 pixels
+in 279 ms through the authenticated loopback proxy. Keyboard input
+changed the framebuffer in 64 ms, and reloading reconnected in 109 ms.
+The Desktop tab uses that same viewer and SSH path.
 
 The Windows 11 test needs the official English x64 ISO at
 `~/.homebox/iso/Win11_26H2_English_x64.iso`. The Windows profile currently
