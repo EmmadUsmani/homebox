@@ -37,13 +37,15 @@ func imageCommand(service Application, version string) *cobra.Command {
 		}},
 	)
 	var profile string
+	var diskGiB int
 	rebuild := &cobra.Command{
 		Use: "rebuild", Short: "Build a signed-out base image from a guest profile", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return service.RebuildImage(cmd.Context(), profile, version)
+			return service.RebuildImage(cmd.Context(), profile, version, diskGiB)
 		},
 	}
 	rebuild.Flags().StringVar(&profile, "profile", "", "Guest profile (default ubuntu)")
+	rebuild.Flags().IntVar(&diskGiB, "disk", 0, "macOS checkpoint disk size in GiB (default 50)")
 	command.AddCommand(rebuild)
 	var sourceHome string
 	copyCommand := &cobra.Command{

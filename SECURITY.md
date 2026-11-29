@@ -94,8 +94,12 @@ virtual gateway, so the loopback canaries use TCP and UDP.
 The opt-in [iOS smoke test](smoke/ios/README.md) sends the Xcode application
 bundle and one locally installed Simulator runtime over pinned SSH. Host
 accounts, keychains and home directory contents are outside the transfer.
-macOS guests use a fresh installer because their
-[clone identity reset](docs/spikes/macos-guests.md#base-images) is still open.
+The macOS checkpoint is captured after Lima prepares the IPSW installer
+disk and before the guest first boots. The clone receives independent disk
+and VZ auxiliary storage files and Lima generates its machine identifier.
+Guest first boot creates the account, password and SSH host keys. Box pins
+the new keys after confined bootstrap. The validation guest boots a copy
+under normal confinement and never becomes the published image.
 
 ### The VM and the Linux host
 

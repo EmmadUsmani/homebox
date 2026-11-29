@@ -80,7 +80,7 @@ func (d *Driver) Create(ctx context.Context, spec vm.Spec) error {
 	if err != nil {
 		return fmt.Errorf("render Lima config for %q: %w", spec.Name, err)
 	}
-	if spec.ImageDisk != "" {
+	if spec.ImageDisk != "" || spec.MacCheckpoint != nil {
 		return d.createFromImage(ctx, spec, data)
 	}
 	dir, err := os.MkdirTemp("", "homebox-lima-")

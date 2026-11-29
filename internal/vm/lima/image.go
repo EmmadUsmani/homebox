@@ -61,7 +61,7 @@ func limaArch(arch string) string {
 // Stage the disk before publishing the config. Lima's create command would
 // prepare a second disk even though start can initialize the VM from this one.
 func (d *Driver) createFromImage(ctx context.Context, spec vm.Spec, config []byte) error {
-	if d.ImageBackend() == "vz" && len(spec.ImageFirmware) == 0 {
+	if d.ImageBackend() == "vz" && spec.MacCheckpoint == nil && len(spec.ImageFirmware) == 0 {
 		return fmt.Errorf("saved image is missing its VZ EFI variables")
 	}
 	result, err := d.run(ctx, nil, "--version")
@@ -81,15 +81,25 @@ func (d *Driver) createFromImage(ctx context.Context, spec vm.Spec, config []byt
 	}
 	defer os.RemoveAll(staged)
 	disk := filepath.Join(staged, "disk")
-	if err := diskcopy.File(ctx, spec.ImageDisk, disk); err != nil {
-		return err
-	}
-	if d.ImageBackend() == "qemu" {
+	switch {
+	case spec.MacCheckpoint != nil:
+		if err := stageMacCheckpoint(ctx, *spec.MacCheckpoint, staged); err != nil {
+			return err
+		}
+	case d.ImageBackend() == "qemu":
+		if err := diskcopy.File(ctx, spec.ImageDisk, disk); err != nil {
+			return err
+		}
 		if _, err := diskcopy.StandaloneQCOW2(disk); err != nil {
 			return err
 		}
-	} else if err := os.WriteFile(filepath.Join(staged, "vz-efi"), spec.ImageFirmware, 0600); err != nil {
-		return err
+	default:
+		if err := diskcopy.File(ctx, spec.ImageDisk, disk); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(staged, "vz-efi"), spec.ImageFirmware, 0600); err != nil {
+			return err
+		}
 	}
 	if err := os.WriteFile(filepath.Join(staged, "lima.yaml"), config, 0600); err != nil {
 		return err

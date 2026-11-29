@@ -49,7 +49,10 @@ macOS Sequoia guest and connect over pinned SSH:
 ./box doctor mac
 ```
 
-The first creation downloads Apple's roughly 16 GiB restore image. Start,
+Build a local installer checkpoint with `box image rebuild --profile macos`.
+Later macOS guests clone it when it matches the profile and exact requested disk size.
+Without a matching checkpoint, or with `--force-provision`, creation uses
+Apple's roughly 16 GiB restore image. Start,
 stop and remove macOS guests through `box`. The profile provides a macOS
 admin environment with noninteractive sudo. The Ubuntu tooling,
 saved-image workflows and `box desktop --install` are Ubuntu features.
@@ -140,7 +143,7 @@ running `box repin` so the driver can authenticate the guest.
 | `box host init [--lan/--no-lan] [--authorized-key FILE] [--ssh-include]` | Checks Lima, sets LAN publishing, adds laptop keys or installs the local SSH Include |
 | `box new NAME [--profile ubuntu\|macos] [--cpus 4] [--memory 8] [--disk 50] [--force-provision] [--nested-virt]` | Creates and starts a VM, using the profile base image when supported |
 | `box new NAME --image IMAGE [--cpus N] [--memory GiB] [--disk GiB]` | Creates a VM from a saved disk with fresh identity and ports |
-| `box image rebuild [--profile P]` | Rebuilds the signed-out Ubuntu profile base image locally |
+| `box image rebuild [--profile P] [--disk GiB]` | Rebuilds the Ubuntu profile base or the macOS installer checkpoint locally |
 | `box image save NAME IMAGE` | Saves a stopped VM's disk as a local image |
 | `box image ls` / `box image rm IMAGE` | Lists or removes local images |
 | `box image copy IMAGE --from-home DIR` | Copies a saved image from a trusted local state directory |
