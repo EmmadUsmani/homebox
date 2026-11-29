@@ -184,3 +184,10 @@ Windows install and Linux container smoke exhausted swap. The targeted
 confinement, Lima and isolation tests passed after merging main, and
 the Darwin arm64 CLI cross-build passed. A macOS guest boot was not run
 on this host.
+
+The Linux desktop timeout did not recur when the workloads ran
+sequentially. A clean Ubuntu full run on main (`7f9bd8c28ec0`) passed
+with 22 passes and two skips. The wrapper branch (`f41738517acd`)
+passed all ten checks in `scripts/test.sh full --area desktop`,
+including the native file choosers. The combined production Windows
+branch still needs its own full-tier run.
