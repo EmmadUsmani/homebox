@@ -289,6 +289,19 @@ download. The disposable clone passed 60 doctor checks with the expected
 Lima local ICMP skip. The existing bootstrap and confinement scripts
 worked with this release.
 
+The Xcode 27.2 archive (build 27B52) passed the code-signature check and
+produced read-only APFS media in 166 seconds. With an empty runtime
+cache, Xcode downloaded and registered the iOS 27.2 arm64 runtimes from
+Apple while signed out. The guest download and registration step took
+372 seconds. Xcode 27 exports runtimes as
+[`.exportedBundle` directories](https://developer.apple.com/documentation/xcode-release-notes/xcode-26_4-release-notes).
+
+An exported standard iOS 27.2 runtime (build 24B8117) transferred over
+pinned SSH and imported in 45 seconds. With the checkpoint, Xcode media
+and runtime cached, `box new` took 180 seconds. The iPhone 16 Simulator
+finished booting 235 seconds after starting that command, and the
+[iOS smoke test](../../smoke/ios/README.md) rendered the SwiftUI fixture.
+
 ## Screen Sharing over pinned SSH
 
 A fresh macOS 15.6.1 guest with four vCPUs, 8 GiB RAM and a 45 GiB disk
