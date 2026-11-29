@@ -87,8 +87,9 @@ configuration disk.
 
 The [macOS profile](../../README.md#macos-guests-on-apple-silicon) uses stock
 Lima and keeps its user-mode NIC for inbound SSH under Seatbelt. The guest
-uses the socket NIC for egress. The initial profile targets macOS Sequoia
-15.6.1 because the installed Xcode 16.2 supports macOS 15.x. See
+uses the socket NIC for egress. The initial profile used macOS Sequoia
+15.6.1 because the installed Xcode 16.2 supported macOS 15.x. The current profile pins
+macOS 27.2 for Xcode 27.2. See
 [Apple's Xcode system requirements](https://developer.apple.com/xcode/system-requirements/).
 
 - Lima's `hdiutil makehybrid` exited successfully but built an ISO full of
@@ -169,12 +170,10 @@ Comparisons kept digests in memory and printed only whether they differed.
 The known-location credential check found no agent or GitHub CLI login
 files, extra SSH keys or non-login user keychains on those boots.
 
-The checkpoint experiment bypassed the image store. The Linux image
-format carries EFI variables. A Mac checkpoint needs the hardware
-model, installer auxiliary storage and a way to guarantee capture before
-any account is created. Until Homebox can create and validate such an
-artifact or safely reseal a provisioned Mac disk, `box image rebuild
---profile macos` remains refused. See
+The checkpoint experiment used scratch files. Homebox now stages the
+installer disk, hardware model and auxiliary storage together and verifies
+a confined clone before publishing the checkpoint. See the [macOS image
+recipe](../../images/base-macos/README.md) and
 [Lima's Mac platform setup](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/vz/vm_darwin_arm64.go).
 
 ### Xcode and iOS Simulator in a base
@@ -280,6 +279,28 @@ this test machine.
 > SSH host keys or tokens.
 > VMs retain the same confinement, egress rules and no-host-directory-mount
 > configuration as installer-provisioned guests.
+
+## macOS 27.2 verification
+
+On 2026-11-28, the macOS 27.2 restore image (build 26B123) produced an
+80 GiB pre-first-boot checkpoint on an Apple silicon Mac running
+macOS 27.2.1. Rebuild and validation took 859 seconds including the restore
+download. The disposable clone passed 60 doctor checks with the expected
+Lima local ICMP skip. The existing bootstrap and confinement scripts
+worked with this release.
+
+The Xcode 27.2 archive (build 27B52) passed the code-signature check and
+produced read-only APFS media in 166 seconds. With an empty runtime
+cache, Xcode downloaded and registered the iOS 27.2 arm64 runtimes from
+Apple while signed out. The guest download and registration step took
+372 seconds. Xcode 27 exports runtimes as
+[`.exportedBundle` directories](https://developer.apple.com/documentation/xcode-release-notes/xcode-26_4-release-notes).
+
+An exported standard iOS 27.2 runtime (build 24B8117) transferred over
+pinned SSH and imported in 45 seconds. With the checkpoint, Xcode media
+and runtime cached, `box new` took 180 seconds. The iPhone 16 Simulator
+finished booting 235 seconds after starting that command, and the
+[iOS smoke test](../../smoke/ios/README.md) rendered the SwiftUI fixture.
 
 ## Screen Sharing over pinned SSH
 

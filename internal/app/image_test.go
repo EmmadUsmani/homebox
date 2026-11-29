@@ -52,7 +52,7 @@ func TestNewFromImage(t *testing.T) {
 	if spec.DiskGiB != source.DiskGiB || spec.User != source.User || spec.ImageDisk == "" || spec.SSHPort == source.SSHPort {
 		t.Fatalf("clone spec = %+v; source = %+v", spec, source)
 	}
-	if !isolation.Running("clone") || len(ssh.calls) != 0 {
+	if !isolation.Running("clone") || len(ssh.calls) != 1 || !strings.Contains(ssh.calls[0], "/etc/homebox-github.gitconfig") {
 		t.Fatalf("isolation ran = %t; guest provisioning calls = %v", isolation.Running("clone"), ssh.calls)
 	}
 	if err := service.RemoveImage("saved"); err != nil {

@@ -296,15 +296,24 @@ async function runSuite(options) {
                 const useImage = !ios && (tier === "change" ? !selected.guest : explicitImage);
                 let provisionArgs = freshVM;
                 if (ios) {
-                    const version = env.SMOKE_IOS_XCODE_VERSION || "16.2";
+                    const version = env.SMOKE_IOS_XCODE_VERSION || "27.2";
                     if (!/^[0-9]{1,3}\.[0-9]{1,3}(\.[0-9]{1,3})?$/.test(version)) {
                         throw new Error("SMOKE_IOS_XCODE_VERSION must be a release version");
                     }
-                    const source = env.SMOKE_IOS_XCODE_SOURCE || "/Applications/Xcode.app";
-                    if (env.SMOKE_IOS_RUNTIME) {
+                    const sourceCache = path.join(process.env.HOMEBOX_HOME || path.join(os.homedir(), ".homebox"),
+                        "cache", "xcode", version);
+                    const source = path.resolve(env.SMOKE_IOS_XCODE_SOURCE || path.join(sourceCache, "Xcode.xip"));
+                    if (!fs.statSync(source, { throwIfNoEntry: false })) {
+                        throw new Error(`Xcode source missing at ${source}`);
+                    }
+                    const bundle = path.join(sourceCache, "iOS.exportedBundle");
+                    const runtime = env.SMOKE_IOS_RUNTIME || (fs.existsSync(bundle) ? bundle : path.join(sourceCache, "iOS.dmg"));
+                    if (env.SMOKE_IOS_RUNTIME || fs.existsSync(runtime)) {
                         const cache = path.join(env.HOMEBOX_HOME, "cache", "xcode", version);
                         fs.mkdirSync(cache, { recursive: true, mode: 0o700 });
-                        fs.copyFileSync(env.SMOKE_IOS_RUNTIME, path.join(cache, "iOS.dmg"), fs.constants.COPYFILE_FICLONE);
+                        const isBundle = fs.statSync(runtime).isDirectory();
+                        const target = path.join(cache, isBundle ? "iOS.exportedBundle" : "iOS.dmg");
+                        fs.cpSync(runtime, target, { recursive: isBundle, mode: fs.constants.COPYFILE_FICLONE });
                     }
                     if (!await box("macos-base", "image", "rebuild", "--profile", "macos", "--disk", "80")) {
                         throw new Error("macOS checkpoint rebuild failed");
