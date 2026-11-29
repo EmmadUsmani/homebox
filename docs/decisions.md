@@ -29,7 +29,7 @@ decided by the lead's worker overnight under the owner's autonomy grant).
 The earlier [spike](spikes/macos-guests.md) kept macOS guests experimental
 because Lima's SSH forward needs its built-in NIC. Keep that NIC for inbound
 SSH under Seatbelt and use the confined socket gateway for egress. The initial
-profile pins macOS 15.6.1 so it can run the locally available Xcode 16.2.
+profile pinned macOS 15.6.1 so it could run Xcode 16.2.
 Limit the extra host-side access to the packaged agent, the exact ISO tool
 and metadata on the APFS Data mount point.
 
@@ -52,6 +52,12 @@ Capture the installer state so each clone creates its own account, password
 and SSH host keys. Keep the optional signed Xcode payload on separate read-only
 media and register a matching Simulator runtime inside the guest while signed
 out. See the [approved design](plan.md#images).
+
+**Move the macOS profile to Golden Gate 27.2** (lead, 2026-11-28).
+It matches the current Apple silicon host and supports Xcode 27.2 from the
+signed archive. Keep one maintained macOS profile so the restore image,
+bootstrap and Simulator path have one verification target. The Sequoia
+spike remains a record of its earlier results.
 
 ### Linux host confinement
 
@@ -499,3 +505,15 @@ subscription sign-in. The [phase 3 credential proxy](plan.md#phases) carries a
 subscription login only after a test shows the client still bills the
 subscription through it. Otherwise that client keeps its subscription login
 inside each VM, as [agent logins](agent-logins.md) describes.
+
+## GitHub credential proxy policy
+
+The owner approved the lead's proposals on 2026-11-28. A separately confined
+Git object verifier checks incoming commit ancestry before the proxy forwards
+a push. GitHub compare alone cannot see commits first introduced by that push.
+
+The proxy enforces policy on direct requests. Workflow file additions and
+modifications, workflow dispatch and reruns, and repository dispatch are
+blocked by default. Each VM can opt in to those operations. Existing GitHub
+automation runs with its own permissions outside the proxy. See the
+[credential proxy design](credential-proxy.md).

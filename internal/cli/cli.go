@@ -24,6 +24,7 @@ type Application interface {
 	DesktopInstall(context.Context, string) error
 	Desktop(context.Context, string, bool, func(string) error) error
 	New(context.Context, app.NewOptions) error
+	ConfigureGitHub(context.Context, string, bool, bool) error
 	RebuildImage(context.Context, string, string, int) error
 	SaveImage(context.Context, string, string, string) error
 	ListImages() ([]state.Image, error)
@@ -78,6 +79,7 @@ func newCommand(service Application, version string, isTerminal func(io.Reader) 
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.AddCommand(
 		newBoxCommand(service, version),
+		githubCommand(service),
 		imageCommand(service, version),
 		resizeCommand(service),
 		hostCommand(service),
@@ -125,6 +127,8 @@ func newBoxCommand(service Application, version string) *cobra.Command {
 		options.Name = name
 		return service.New(ctx, options)
 	})
+	cmd.Flags().BoolVar(&options.GitHub, "github", false, "Enable the host GitHub credential proxy")
+	cmd.Flags().BoolVar(&options.GitHubWorkflows, "allow-workflows", false, "Allow GitHub workflow changes and dispatches")
 	cmd.Flags().BoolVar(&options.ForceProvision, "force-provision", false, "Run full provisioning and bypass the profile base image")
 	cmd.Flags().BoolVar(&options.NestedVirt, "nested-virt", false, "Expose hardware virtualization to the guest (Linux QEMU/KVM only)")
 	cmd.Flags().StringVar(&options.XcodeVersion, "xcode", "", "Set up this Xcode version and an iOS Simulator runtime in a macOS guest")
