@@ -9,7 +9,7 @@ support is planned.
 | Host | Guest | Isolation controls |
 | --- | --- | --- |
 | Apple silicon macOS | Ubuntu | [Seatbelt and VZ](#the-vm-and-the-macos-host), [Ubuntu browser processes](#browser-processes-inside-the-ubuntu-guest) |
-| Apple silicon macOS | macOS Sequoia | [Seatbelt and VZ](#the-vm-and-the-macos-host), [macOS profile bootstrap and egress](#macos-guest-profile) |
+| Apple silicon macOS | macOS 27.2 | [Seatbelt and VZ](#the-vm-and-the-macos-host), [macOS profile bootstrap and egress](#macos-guest-profile) |
 | x86-64 Ubuntu Linux | Ubuntu | [Landlock, seccomp and QEMU/KVM](#the-vm-and-the-linux-host), [Ubuntu browser processes](#browser-processes-inside-the-ubuntu-guest) |
 
 The [network boundary](#the-vm-and-the-network) and [pinned laptop SSH](#your-laptop-and-the-vm)

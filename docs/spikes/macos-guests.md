@@ -280,6 +280,15 @@ this test machine.
 > VMs retain the same confinement, egress rules and no-host-directory-mount
 > configuration as installer-provisioned guests.
 
+## macOS 27.2 verification
+
+On 2026-11-28, the macOS 27.2 restore image (build 26B123) produced an
+80 GiB pre-first-boot checkpoint on an Apple silicon Mac running
+macOS 27.2.1. Rebuild and validation took 859 seconds including the restore
+download. The disposable clone passed 60 doctor checks with the expected
+Lima local ICMP skip. The existing bootstrap and confinement scripts
+worked with this release.
+
 ## Screen Sharing over pinned SSH
 
 A fresh macOS 15.6.1 guest with four vCPUs, 8 GiB RAM and a 45 GiB disk
