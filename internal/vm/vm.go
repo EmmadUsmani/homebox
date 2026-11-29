@@ -68,6 +68,8 @@ type Spec struct {
 	NestedVirt     bool
 
 	ImageDisk     string // a local, driver-native disk to copy into the new VM
+	ReadOnlyMedia string // trusted host-built virtual media
+	MacCheckpoint *MacCheckpoint
 	ImageFirmware []byte // EFI boot variables saved with ImageDisk
 
 	// DNS, when set, replaces the guest's resolvers (e.g. a host-side resolver
@@ -77,6 +79,11 @@ type Spec struct {
 	// Instance.HostAddress. Set it only when host confinement limits which
 	// loopback ports the VM can reach (box allows just its proxy and DNS).
 	HostGateway bool
+}
+
+// MacCheckpoint is an installed but never booted macOS disk and its VZ platform state.
+type MacCheckpoint struct {
+	Disk, HardwareModel, AuxiliaryStorage string
 }
 
 // Endpoint is how to reach a VM's sshd from the host.

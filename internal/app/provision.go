@@ -28,7 +28,10 @@ var (
 
 // NewOptions overrides the default profile or VM size.
 type NewOptions struct {
+	checkpoint     *vm.MacCheckpoint
 	ForceProvision bool
+	XcodeVersion   string
+	XcodeSource    string
 	Version        string
 	Name           string
 	Profile        string
@@ -153,7 +156,7 @@ func (s *Service) newBox(ctx context.Context, options NewOptions, profile guest.
 		return err
 	}
 	baseImage := false
-	if !options.ForceProvision && options.Image == "" {
+	if !options.ForceProvision && options.Image == "" && options.checkpoint == nil {
 		options.Image, err = s.profileBase(ctx, options, profile, username)
 		if err != nil {
 			return err
@@ -166,7 +169,7 @@ func (s *Service) newBox(ctx context.Context, options NewOptions, profile guest.
 	}
 	box := state.Box{
 		Name: options.Name, Image: options.Image, BaseImage: baseImage, ImageBuild: build, Profile: options.Profile, Driver: s.Driver.Name(), Index: index,
-		CPUs: options.CPUs, MemoryGiB: options.MemoryGiB, NestedVirt: options.NestedVirt,
+		CPUs: options.CPUs, MemoryGiB: options.MemoryGiB, NestedVirt: options.NestedVirt, XcodeVersion: options.XcodeVersion,
 		DiskGiB: options.DiskGiB, User: username, SSHPort: state.SSHPort(index),
 		Forwards: state.DefaultForwards(index, host.LAN && !build), CreatedAt: time.Now().UTC(),
 	}
@@ -176,10 +179,13 @@ func (s *Service) newBox(ctx context.Context, options NewOptions, profile guest.
 	if err := s.Store.RequireFreeSpace(); err != nil {
 		return err
 	}
+	if err := s.prepareXcode(ctx, options, profile); err != nil {
+		return err
+	}
 	if err := s.Store.Save(box); err != nil {
 		return err
 	}
-	return s.provision(ctx, box, profile, !build)
+	return s.provision(ctx, box, profile, !build, options.checkpoint)
 }
 
 func (s *Service) resolveNewOptions(options *NewOptions) error {
@@ -237,11 +243,11 @@ func (s *Service) Provision(ctx context.Context, name string) error {
 		if err != nil {
 			return err
 		}
-		return s.provision(ctx, box, profile, false)
+		return s.provision(ctx, box, profile, false, nil)
 	})
 }
 
-func (s *Service) provision(ctx context.Context, box state.Box, profile guest.Profile, markAutostart bool) (err error) {
+func (s *Service) provision(ctx context.Context, box state.Box, profile guest.Profile, markAutostart bool, checkpoint *vm.MacCheckpoint) (err error) {
 	defer func() {
 		if err != nil {
 			err = &ProvisionError{Name: box.Name, Err: err}
@@ -286,10 +292,42 @@ func (s *Service) provision(ctx context.Context, box state.Box, profile guest.Pr
 	}
 	worker := *s
 	worker.Progress = &logFramer{emit: log.line}
-	return worker.runProvision(ctx, box, profile, setStep, log, markAutostart)
+	return worker.runProvision(ctx, box, profile, setStep, log, markAutostart, checkpoint)
 }
 
-func (s *Service) runProvision(ctx context.Context, box state.Box, profile guest.Profile, setStep func(string) error, log *provisionLog, markAutostart bool) error {
+func (s *Service) provisionSpec(box state.Box, profile guest.Profile) (vm.Spec, error) {
+	spec := vm.Spec{
+		Name: box.Name, NestedVirt: box.NestedVirt, Images: profile.Images, CPUs: box.CPUs, MemoryGiB: box.MemoryGiB,
+		GuestOS: profile.OS, DiskGiB: box.DiskGiB, User: box.User, SSHPort: state.DriverSSHPort(box.Index),
+		Forwards: box.Forwards, DNS: []string{"127.0.0.1"},
+	}
+	if profile.BootScript != "" {
+		script, err := s.Profiles.ReadScript(profile.BootScript)
+		if err != nil {
+			return vm.Spec{}, err
+		}
+		spec.BootScript = string(script)
+		spec.BootParameters = map[string]string{
+			"HOMEBOX_GATEWAY_IP": vmnet.GatewayIP,
+			"HOMEBOX_SOCKET_MAC": vmnet.GuestMAC(),
+		}
+	}
+	if box.XcodeVersion != "" {
+		media, err := s.xcodeMedia(box.XcodeVersion)
+		if err != nil {
+			return vm.Spec{}, err
+		}
+		script, err := s.Profiles.ReadScript("macos/xcode-mount.sh")
+		if err != nil {
+			return vm.Spec{}, err
+		}
+		spec.BootScript += "\n" + string(script)
+		spec.ReadOnlyMedia = media
+	}
+	return spec, nil
+}
+
+func (s *Service) runProvision(ctx context.Context, box state.Box, profile guest.Profile, setStep func(string) error, log *provisionLog, markAutostart bool, checkpoint *vm.MacCheckpoint) error {
 	restoringImage := box.Image != "" && !box.Provisioned
 	instance, err := s.Driver.Get(ctx, box.Name)
 	if errors.Is(err, vm.ErrNotFound) {
@@ -306,29 +344,20 @@ func (s *Service) runProvision(ctx context.Context, box state.Box, profile guest
 			if err := s.checkImageCompatibility(image); err != nil {
 				return err
 			}
-			imageDisk, imageFirmware = path, image.Firmware
+			if image.MacCheckpoint {
+				files := state.CheckpointFiles(path)
+				checkpoint = &files
+			} else {
+				imageDisk, imageFirmware = path, image.Firmware
+			}
 		}
 		s.progress("Creating %s", box.Name)
-		var bootScript []byte
-		var bootParameters map[string]string
-		if profile.BootScript != "" {
-			bootScript, err = s.Profiles.ReadScript(profile.BootScript)
-			if err != nil {
-				return err
-			}
-			bootParameters = map[string]string{
-				"HOMEBOX_GATEWAY_IP": vmnet.GatewayIP,
-				"HOMEBOX_SOCKET_MAC": vmnet.GuestMAC(),
-			}
+		spec, specErr := s.provisionSpec(box, profile)
+		if specErr != nil {
+			return specErr
 		}
-		if err := s.Driver.Create(ctx, vm.Spec{
-			Name: box.Name, NestedVirt: box.NestedVirt, ImageDisk: imageDisk, ImageFirmware: imageFirmware, Images: profile.Images, CPUs: box.CPUs, MemoryGiB: box.MemoryGiB,
-			GuestOS: profile.OS, BootScript: string(bootScript), BootParameters: bootParameters,
-			DiskGiB: box.DiskGiB, User: box.User, SSHPort: state.DriverSSHPort(box.Index),
-			Forwards: box.Forwards,
-			// Keep the built-in host resolver unused until the guest configures public DNS.
-			DNS: []string{"127.0.0.1"},
-		}); err != nil {
+		spec.ImageDisk, spec.ImageFirmware, spec.MacCheckpoint = imageDisk, imageFirmware, checkpoint
+		if err := s.Driver.Create(ctx, spec); err != nil {
 			return err
 		}
 		instance, err = s.Driver.Get(ctx, box.Name)
@@ -352,7 +381,7 @@ func (s *Service) runProvision(ctx context.Context, box state.Box, profile guest
 	if err := s.start(ctx, &box, instance); err != nil {
 		return err
 	}
-	if restoringImage {
+	if restoringImage && profile.OS != vm.DarwinGuest {
 		// PID 1 and journald start before cloud-init replaces the machine ID.
 		if err := setStep("image-identity"); err != nil {
 			return err
@@ -384,7 +413,7 @@ func (s *Service) runProvision(ctx context.Context, box state.Box, profile guest
 		"HOMEBOX_GATEWAY_SUBNET": vmnet.Subnet,
 	}
 	steps := profile.Steps
-	if restoringImage {
+	if restoringImage && profile.OS != vm.DarwinGuest {
 		steps = nil
 		if box.BaseImage {
 			steps = profile.ImageUpdate
@@ -401,6 +430,14 @@ func (s *Service) runProvision(ctx context.Context, box state.Box, profile guest
 		}
 		if err := log.runScript(ctx, s.GuestSSH, endpoint, script, env, step.Root); err != nil {
 			return fmt.Errorf("step %q: %w", step.Name, err)
+		}
+	}
+	if box.XcodeVersion != "" && !box.Provisioned {
+		if err := setStep("xcode"); err != nil {
+			return err
+		}
+		if err := s.installXcode(ctx, box.XcodeVersion, endpoint, log); err != nil {
+			return err
 		}
 	}
 	now := time.Now().UTC()

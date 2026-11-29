@@ -19,6 +19,7 @@ type stubApp struct {
 	newOptions     app.NewOptions
 	rebuildProfile string
 	rebuildVersion string
+	rebuildDisk    int
 	hostOptions    app.HostInitOptions
 	portOptions    app.PortOptions
 	logOptions     app.LogOptions
@@ -35,8 +36,8 @@ func (s *stubApp) New(_ context.Context, options app.NewOptions) error {
 	return nil
 }
 
-func (s *stubApp) RebuildImage(_ context.Context, profile, version string) error {
-	s.rebuildProfile, s.rebuildVersion = profile, version
+func (s *stubApp) RebuildImage(_ context.Context, profile, version string, diskGiB int) error {
+	s.rebuildProfile, s.rebuildVersion, s.rebuildDisk = profile, version, diskGiB
 	return nil
 }
 
@@ -175,6 +176,10 @@ func TestImageRebuildProfile(t *testing.T) {
 	_, _, err := execute(t, service, false, "", "image", "rebuild", "--profile", "ubuntu")
 	if err != nil || service.rebuildProfile != "ubuntu" || service.rebuildVersion != "v0.0.1-test" {
 		t.Fatalf("image rebuild profile = %q, version = %q, error = %v", service.rebuildProfile, service.rebuildVersion, err)
+	}
+	_, _, err = execute(t, service, false, "", "image", "rebuild", "--profile", "macos", "--disk", "80")
+	if err != nil || service.rebuildProfile != "macos" || service.rebuildDisk != 80 {
+		t.Fatalf("macOS image rebuild profile = %q, disk = %d, error = %v", service.rebuildProfile, service.rebuildDisk, err)
 	}
 }
 

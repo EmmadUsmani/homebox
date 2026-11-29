@@ -294,12 +294,28 @@ async function runSuite(options) {
             if (ready && !interrupted) {
                 if (tier === "change" && selected.guest) console.log("Guest profile changed. Provisioning a fresh VM.");
                 const useImage = !ios && (tier === "change" ? !selected.guest : explicitImage);
-                const provisionArgs = ios
-                    ? ["--profile", "macos", "--cpus", "4", "--memory", "8", "--disk", "80", "--force-provision"]
-                    : freshVM;
+                let provisionArgs = freshVM;
+                if (ios) {
+                    const version = env.SMOKE_IOS_XCODE_VERSION || "16.2";
+                    if (!/^[0-9]{1,3}\.[0-9]{1,3}(\.[0-9]{1,3})?$/.test(version)) {
+                        throw new Error("SMOKE_IOS_XCODE_VERSION must be a release version");
+                    }
+                    const source = env.SMOKE_IOS_XCODE_SOURCE || "/Applications/Xcode.app";
+                    if (env.SMOKE_IOS_RUNTIME) {
+                        const cache = path.join(env.HOMEBOX_HOME, "cache", "xcode", version);
+                        fs.mkdirSync(cache, { recursive: true, mode: 0o700 });
+                        fs.copyFileSync(env.SMOKE_IOS_RUNTIME, path.join(cache, "iOS.dmg"), fs.constants.COPYFILE_FICLONE);
+                    }
+                    if (!await box("macos-base", "image", "rebuild", "--profile", "macos", "--disk", "80")) {
+                        throw new Error("macOS checkpoint rebuild failed");
+                    }
+                    provisionArgs = ["--profile", "macos", "--cpus", "4", "--memory", "8", "--disk", "80",
+                        "--xcode", version, "--xcode-source", source];
+                }
                 const imageArgs = useImage ? await smokeImage() : provisionArgs;
                 if (!interrupted) {
-                    if (imageArgs === provisionArgs) imageSource = ios ? "fresh macOS" : "fresh";
+                    if (imageArgs === provisionArgs) imageSource = ios ? "macOS checkpoint + Xcode" : "fresh";
+                    if (ios) console.log(`box new started at epoch ${Math.floor(Date.now() / 1000)}`);
                     vmAttempted = true;
                     booted = await box("vm", "new", vm, ...imageArgs);
                 }

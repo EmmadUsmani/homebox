@@ -106,6 +106,15 @@ func (c Client) Run(ctx context.Context, ep vm.Endpoint, argv ...string) (execx.
 	return c.run(ctx, ep, argv, nil, nil, nil)
 }
 
+// Upload streams bytes to a command in the guest over pinned SSH.
+func (c Client) Upload(ctx context.Context, ep vm.Endpoint, argv []string, input io.Reader, stdout, stderr io.Writer) error {
+	if ep.KnownHosts == "" {
+		return fmt.Errorf("upload requires pinned SSH host keys")
+	}
+	_, err := c.run(ctx, ep, argv, input, stdout, stderr)
+	return err
+}
+
 // Stream runs a remote command without a terminal or unbounded output capture.
 func (c Client) Stream(ctx context.Context, ep vm.Endpoint, argv []string, stdout, stderr io.Writer) error {
 	if ep.KnownHosts == "" {

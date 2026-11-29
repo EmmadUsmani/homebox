@@ -14,7 +14,8 @@ type qemuConfig struct {
 }
 
 type vmOptions struct {
-	QEMU *qemuConfig `yaml:"qemu,omitempty" json:"qemu"`
+	VZ   map[string]string `yaml:"vz,omitempty" json:"vz,omitempty"`
+	QEMU *qemuConfig       `yaml:"qemu,omitempty" json:"qemu"`
 }
 
 type config struct {
@@ -152,7 +153,10 @@ func renderHostConfig(spec vm.Spec, goos, goarch string) ([]byte, error) {
 	if goos == "linux" && goarch == "amd64" {
 		settings.VMOpts = &vmOptions{QEMU: &qemuConfig{CPUType: map[string]string{"x86_64": qemuCPUType(spec.NestedVirt)}}}
 	}
-	if spec.ImageDisk != "" {
+	if (spec.MacCheckpoint != nil || spec.ReadOnlyMedia != "") && spec.GuestOS != vm.DarwinGuest {
+		return nil, fmt.Errorf("macOS checkpoints and toolchain media require a macOS guest")
+	}
+	if spec.ImageDisk != "" && spec.GuestOS != vm.DarwinGuest {
 		identity := rand.Text()
 		settings.Provision = []provisionConfig{{Mode: "boot", Script: imageBootScript(identity, spec.User)}}
 		settings.Probes = []probeConfig{{
@@ -165,6 +169,7 @@ func renderHostConfig(spec vm.Spec, goos, goarch string) ([]byte, error) {
 			return nil, fmt.Errorf("macOS guests require VZ, a restore image and a bootstrap script")
 		}
 		settings.OS = vm.DarwinGuest
+		settings.VMOpts = &vmOptions{VZ: map[string]string{"diskImageFormat": "raw"}}
 		settings.MinimumLima = "2.3.0"
 		settings.Video = map[string]string{"display": "default"}
 		settings.OSOpts = map[string]map[string]bool{vm.DarwinGuest: {"suppressFirstLoginSetup": true}}
@@ -173,8 +178,11 @@ func renderHostConfig(spec vm.Spec, goos, goarch string) ([]byte, error) {
 		settings.Provision = []provisionConfig{{Mode: "system", Script: spec.BootScript}}
 		settings.Probes = []probeConfig{{
 			Mode: "readiness", Description: "the macOS socket network is configured for this boot",
-			Script: "#!/bin/sh\nset -eu\niid=$(sed -n 's/^LIMA_CIDATA_IID=//p' /Volumes/cidata/lima.env)\n[ -n \"$iid\" ] && [ \"$(cat /var/run/homebox-network-ready)\" = \"$iid\" ]",
+			Script: "#!/bin/sh\nset -eu\niid=$(sed -n 's/^LIMA_CIDATA_IID=//p' /Volumes/cidata/lima.env)\ntest -n \"$iid\"\n[ \"$(cat /var/run/homebox-network-ready)\" = \"$iid\" ]",
 		}}
+		if spec.ReadOnlyMedia != "" {
+			settings.Probes[0].Script += "\n" + `mount | awk 'index($0, " on /Volumes/HomeboxXcode (") && /read-only/ { ok = 1 } END { exit !ok }'`
+		}
 	}
 	if goos == "linux" {
 		settings.Param = map[string]string{"internal_netplanOptional": "true"}

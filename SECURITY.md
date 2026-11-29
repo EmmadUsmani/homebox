@@ -91,11 +91,20 @@ The guest configuration ISO is read-only.
 and the router through both NICs. Lima can answer ICMP locally at its own
 virtual gateway, so the loopback canaries use TCP and UDP.
 
-The opt-in [iOS smoke test](smoke/ios/README.md) sends the Xcode application
-bundle and one locally installed Simulator runtime over pinned SSH. Host
-accounts, keychains and home directory contents are outside the transfer.
-macOS guests use a fresh installer because their
-[clone identity reset](docs/spikes/macos-guests.md#base-images) is still open.
+The optional Xcode layer verifies the app's Apple code signature and bundle
+identifier on the host before building APFS media. Lima VZ exposes the media
+as read-only USB storage. The media contains only the verified app bundle,
+and a local Simulator runtime is transferred over pinned SSH for
+CoreSimulator to register on the guest disk. Homebox builds the APFS media
+from the verified host source and never mounts a guest-written disk for
+Xcode setup. First-launch setup and downloads run signed out in the guest.
+Host accounts, keychains and home-directory contents stay on the host.
+The macOS checkpoint is captured after Lima prepares the IPSW installer
+disk and before the guest first boots. The clone receives independent disk
+and VZ auxiliary storage files and Lima generates its machine identifier.
+Guest first boot creates the account, password and SSH host keys. Box pins
+the new keys after confined bootstrap. The validation guest boots a copy
+under normal confinement and never becomes the published image.
 
 ### The VM and the Linux host
 
