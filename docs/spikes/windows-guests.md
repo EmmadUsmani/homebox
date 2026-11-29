@@ -192,16 +192,16 @@ same app pin 40 seconds after an in-guest restart. A guest-scheduled
 HTTPS probe recorded denial after the gateway exited. The verifier read
 the result through the pinned relay once the gateway returned.
 
-A clean opt-in smoke run took 398.4 seconds from `box new` through app
-pinning, including ISO staging. Lima reported startup complete 352
-seconds after QEMU started. The full Windows smoke area passed 10 checks
-in 447.2 seconds.
+Two clean opt-in runs took 398.4 and 399.0 seconds from `box new`
+through app pinning, including ISO staging. In the first run, Lima
+reported startup complete 352 seconds after QEMU started. The refreshed
+Windows smoke area passed 10 checks in 448.1 seconds.
 
 The integrated `box desktop --no-open` viewer rendered 1280 × 800 pixels
 in 279 ms through the authenticated loopback proxy. Keyboard input
 changed the framebuffer in 64 ms, and reloading reconnected in 109 ms.
 The native Ubuntu Desktop tab used that same viewer and SSH path and
-painted the Windows desktop 5.9 seconds after Connect.
+painted the Windows desktop 5.9–6.1 seconds after Connect.
 
 The Windows 11 test needs the official English x64 ISO at
 `~/.homebox/iso/Win11_26H2_English_x64.iso`. The Windows profile currently
@@ -221,5 +221,12 @@ The Linux desktop timeout did not recur when the workloads ran
 sequentially. A clean Ubuntu full run on main (`7f9bd8c28ec0`) passed
 with 22 passes and two skips. The wrapper branch (`f41738517acd`)
 passed all ten checks in `scripts/test.sh full --area desktop`,
-including the native file choosers. The combined production Windows
-branch still needs its own full-tier run.
+including the native file choosers.
+
+The first production full run encountered a stale AT-SPI node after the
+Linux guest was deleted. The verifier fix retries transient read errors
+within its existing deadline. Its standalone Ubuntu change and scoped
+desktop runs passed. The refreshed Windows stack (`aec54048195e`) passed
+the Ubuntu change tier with 19 passes and the full tier with 22 passes
+and two skips. The macOS arm64 CLI cross-build passed. The Mac host
+change tier is pending.

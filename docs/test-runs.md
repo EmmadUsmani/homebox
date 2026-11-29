@@ -223,3 +223,7 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-29T02:21:24.890Z | 7944417d4e27 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | doctor | PASS | 11/0/0 | 343.8s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
 | 2026-11-29T02:48:33.134Z | 9abcd3b14a0e | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 10/0/0 | 447.2s | fresh |
 | 2026-11-29T02:53:03.180Z | 9abcd3b14a0e | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | PASS | 19/0/0 | 253.4s | fresh |
+| 2026-11-29T03:31:51.604Z | 9abcd3b14a0e | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e, desktop | FAIL | 21/1/2 | 2328.4s | fresh |
+| 2026-11-29T03:52:15.440Z | aec54048195e | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 10/0/0 | 448.1s | fresh |
+| 2026-11-29T03:56:45.044Z | aec54048195e | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | PASS | 19/0/0 | 251.7s | fresh |
+| 2026-11-29T04:34:40.191Z | aec54048195e | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e, desktop | PASS | 22/0/2 | 2275.1s | fresh |
