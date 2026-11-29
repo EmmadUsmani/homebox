@@ -44,16 +44,16 @@ With Lima 2.3.0 and its packaged Darwin guest agent installed, create a
 macOS Sequoia guest and connect over pinned SSH:
 
 ```sh
-./box new mac --profile macos --disk 55
+./box new mac --profile macos
 ./box ssh mac
 ./box doctor mac
 ```
 
 Build a local installer checkpoint with `box image rebuild --profile macos`.
-Later macOS guests clone it when it matches the profile and exact requested disk size.
+Later macOS guests clone it when the profile and requested disk size match.
 Without a matching checkpoint, or with `--force-provision`, creation uses
-Apple's roughly 16 GiB restore image. Start,
-stop and remove macOS guests through `box`. The profile provides a macOS
+Apple's roughly 16 GiB restore image. Start, stop and remove macOS guests
+through `box`. The profile provides a macOS
 admin environment with noninteractive sudo. The Ubuntu tooling,
 saved-image workflows and `box desktop --install` are Ubuntu features.
 See the [macOS guest security model](SECURITY.md#macos-guest-profile).
@@ -71,7 +71,8 @@ Omit `--xcode-source` to reuse the local media or build it from the archive
 at `~/.homebox/cache/xcode/16.2/Xcode.xip`. An installed `.app` such as
 `/Applications/Xcode.app` also works as a stopgap. Put a matching iOS runtime
 image at `~/.homebox/cache/xcode/16.2/iOS.dmg` to transfer it over pinned SSH.
-Otherwise the guest downloads the runtime while signed out. See the
+Without a cached runtime, the guest downloads it while signed out. Set
+`HOMEBOX_HOME` to use a different state directory. See the
 [iOS Simulator smoke test](smoke/ios/README.md).
 
 ## Quick start on Ubuntu Linux
