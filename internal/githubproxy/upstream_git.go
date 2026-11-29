@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"slices"
@@ -74,14 +75,21 @@ func (v *PackVerifier) fetchBase(ctx context.Context, repo string, updates []Ref
 		wants = append(wants, head)
 	}
 	for _, update := range updates {
-		if update.Old == zeroOID {
-			continue
-		}
-		if refs[update.Ref] != update.Old {
+		if update.Old != zeroOID && refs[update.Ref] != update.Old {
 			return nil, "", errAncestry
 		}
-		if !slices.Contains(wants, update.Old) {
-			wants = append(wants, update.Old)
+	}
+	// send-pack can omit objects reachable from any advertised branch or tag,
+	// including the parent of a new branch based on a non-default branch.
+	for _, ref := range slices.Sorted(maps.Keys(refs)) {
+		if !strings.HasPrefix(ref, "refs/heads/") && !strings.HasPrefix(ref, "refs/tags/") {
+			continue
+		}
+		if oid := refs[ref]; !slices.Contains(wants, oid) {
+			if len(wants) == 256 {
+				return nil, "", errGitVerification
+			}
+			wants = append(wants, oid)
 		}
 	}
 	if len(wants) == 0 {

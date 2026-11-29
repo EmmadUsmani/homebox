@@ -51,7 +51,7 @@ func TestVerifyGitObjects(t *testing.T) {
 	run(root, "", "init", "-b", "main", source)
 	write("README.md", strings.Repeat("repeated text for a thin delta\n", 8000))
 	old := commit("initial")
-	basePack := run(source, old+"\n", "pack-objects", "--stdout", "--revs")
+
 	run(root, "", "clone", "--bare", source, cache)
 	write("README.md", strings.Repeat("repeated text for a thin delta\n", 8000)+"new text\n")
 	newOID := commit("fast-forward")
@@ -61,6 +61,8 @@ func TestVerifyGitObjects(t *testing.T) {
 	}
 	write(".github/workflows/ci.yml", "name: CI\n")
 	workflowOID := commit("add workflow")
+	basePack := run(source, newOID+"\n", "pack-objects", "--stdout", "--revs")
+	workflowThinPack := run(source, workflowOID+"\n^"+newOID+"\n", "pack-objects", "--stdout", "--revs", "--thin")
 	workflowPack := run(source, workflowOID+"\n^"+old+"\n", "pack-objects", "--stdout", "--revs", "--thin")
 	run(source, "", "checkout", "--orphan", "rewrite")
 	write("README.md", "unrelated history\n")
@@ -98,11 +100,11 @@ func TestVerifyGitObjects(t *testing.T) {
 		})
 	}
 	t.Run("upstream and worker round trip", func(t *testing.T) {
-		testGitWorkerRoundTrip(t, root, git, old, newOID, basePack, pack)
+		testGitWorkerRoundTrip(t, root, git, old, newOID, workflowOID, basePack, workflowThinPack)
 	})
 }
 
-func testGitWorkerRoundTrip(t *testing.T, root, git, old, newOID string, basePack, pushPack []byte) {
+func testGitWorkerRoundTrip(t *testing.T, root, git, old, topic, workflowOID string, basePack, pushPack []byte) {
 	t.Helper()
 	const repo = "owner/repo"
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -114,10 +116,10 @@ func testGitWorkerRoundTrip(t *testing.T, root, git, old, newOID string, basePac
 		case "/owner/repo.git/info/refs":
 			io.WriteString(w, packet("# service=git-upload-pack\n")+"0000"+
 				packet(old+" HEAD\x00symref=HEAD:refs/heads/main\n")+
-				packet(old+" refs/heads/main\n")+"0000")
+				packet(old+" refs/heads/main\n")+packet(topic+" refs/heads/topic\n")+"0000")
 		case "/owner/repo.git/git-upload-pack":
 			body, _ := io.ReadAll(r.Body)
-			if string(body) != packet("want "+old+"\n")+"0000"+packet("done\n") {
+			if string(body) != packet("want "+old+"\n")+packet("want "+topic+"\n")+"0000"+packet("done\n") {
 				t.Errorf("unexpected Git negotiation body %q", body)
 			}
 			io.WriteString(w, packet("NAK\n"))
@@ -143,8 +145,8 @@ func testGitWorkerRoundTrip(t *testing.T, root, git, old, newOID string, basePac
 	}()
 	verifier := &PackVerifier{Transport: fakeTransport{base}, Token: "worker-test-credential", Worker: client}
 	err := verifier.Verify(context.Background(), repo,
-		[]RefUpdate{{Old: old, New: newOID, Ref: "refs/heads/main"}}, pushPack, false)
-	if err != nil {
-		t.Fatal(err)
+		[]RefUpdate{{Old: zeroOID, New: workflowOID, Ref: "refs/heads/new-topic"}}, pushPack, false)
+	if err != errWorkflow {
+		t.Fatalf("workflow change based on a non-default branch: %v", err)
 	}
 }

@@ -103,7 +103,10 @@ would fail open on an unproved update.
 
 The owner approved a separately confined verifier on 2026-11-28, following
 the lead's proposal. Use Git plumbing on a temporary bare cache for the repository, populated
-through the proxy's confined egress. Quarantine incoming objects, use
+through the proxy's confined egress. Include advertised branch and tag tips so
+a thin pack can refer to objects from a non-default branch. Repositories with
+more than 256 distinct advertised tips or packs beyond the configured limits
+fail closed. Quarantine incoming objects, use
 `git index-pack --fix-thin --strict`, and prove each existing branch update
 with `git merge-base --is-ancestor`. Use Seatbelt on macOS and Landlock and
 seccomp on Linux. The verifier has no network or credentials and writes only
