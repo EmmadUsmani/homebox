@@ -177,6 +177,10 @@ func TestImageRebuildProfile(t *testing.T) {
 	if err != nil || service.rebuildProfile != "ubuntu" || service.rebuildVersion != "v0.0.1-test" {
 		t.Fatalf("image rebuild profile = %q, version = %q, error = %v", service.rebuildProfile, service.rebuildVersion, err)
 	}
+	_, _, err = execute(t, service, false, "", "image", "rebuild", "--profile", "macos", "--disk", "80")
+	if err != nil || service.rebuildProfile != "macos" || service.rebuildDisk != 80 {
+		t.Fatalf("macOS image rebuild profile = %q, disk = %d, error = %v", service.rebuildProfile, service.rebuildDisk, err)
+	}
 }
 
 func TestSSHAndPorts(t *testing.T) {
