@@ -169,11 +169,21 @@ to guest loopback. It opened no host listener. TightVNC generated its
 password during the first guest boot. The guest disk, answer media and
 test identities were disposable and were removed after testing.
 
-The `box` profile and desktop viewer integration are pending. The
-Windows profile needs a Lima path for the custom answer media, trusted
-serial enrollment before Lima's first SSH connection, and a persistent
-OpenSSH service that survives reboot. The viewer needs to reuse box's
-authenticated desktop proxy for the guest's RFB stream.
+A follow-up test ran the bundled OpenSSH Windows service with an
+explicit Administrators/SYSTEM ACL on its host key. The service accepted
+the pinned key at first boot. With ordinary automatic startup it did
+not return after a reboot. With a SYSTEM startup task waiting for the
+private NIC's IPv4 address to become preferred, the service accepted
+pinned SSH after 336.7 seconds from installation start and again 64.6
+seconds after reboot. The verifier checked the Windows boot timestamp
+and confirmed that the service was running after the restart.
+
+Lima validated the candidate Windows configuration and created a
+stopped instance from the checksum-verified Server ISO. The `box`
+profile still needs to use custom answer media through Lima and
+enroll the trusted host key before Lima's first SSH connection. The
+viewer needs to reuse box's authenticated desktop proxy for the
+guest's RFB stream.
 
 The wrapper's Ubuntu change tier passed with the doctor run. The
 default full suite did not pass. End-to-end and the standalone desktop
