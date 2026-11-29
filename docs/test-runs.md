@@ -227,3 +227,5 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-29T03:52:15.440Z | aec54048195e | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 10/0/0 | 448.1s | fresh |
 | 2026-11-29T03:56:45.044Z | aec54048195e | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | PASS | 19/0/0 | 251.7s | fresh |
 | 2026-11-29T04:34:40.191Z | aec54048195e | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e, desktop | PASS | 22/0/2 | 2275.1s | fresh |
+| 2026-11-29T03:38:56.480Z | 93ffbb28c3f8 | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | desktop | PASS | 10/0/0 | 421.3s | GUI profile base |
+| 2026-11-29T03:44:47.322Z | 93ffbb28c3f8 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | desktop | PASS | 16/0/0 | 350.8s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
