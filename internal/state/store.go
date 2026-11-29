@@ -20,6 +20,7 @@ type Box struct {
 	Image           string           `json:"image,omitempty"`
 	BaseImage       bool             `json:"base_image,omitempty"`
 	Autostart       bool             `json:"autostart,omitempty"`
+	XcodeVersion    string           `json:"xcode_version,omitempty"`
 	ImageBuild      bool             `json:"image_build,omitempty"`
 	Profile         string           `json:"profile"`
 	Driver          string           `json:"driver"`

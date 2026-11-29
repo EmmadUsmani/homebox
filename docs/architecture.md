@@ -275,6 +275,9 @@ The local [macOS installer checkpoint](images-and-sleep.md#images) stages
 the patched disk, hardware model and auxiliary storage from Lima's offline
 create step. The normal confined boot path validates a disposable clone
 before the image store exchanges its staged and published directories.
+The optional Xcode layer uses `cache/xcode/VERSION` in the same store.
+Lima attaches a per-instance copy as read-only VZ media and guest bootstrap
+mounts that volume before reporting readiness.
 
 ## Networking and isolation (Linux)
 

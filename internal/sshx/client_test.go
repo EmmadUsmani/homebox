@@ -177,3 +177,22 @@ func TestRunScriptCleansCapturedStderr(t *testing.T) {
 		t.Fatalf("script error = %v", err)
 	}
 }
+
+func TestUploadUsesPinnedSSH(t *testing.T) {
+	fake := &execx.Fake{}
+	client := Client{Runner: fake}
+	input := strings.NewReader("runtime bytes")
+	argv := []string{"sh", "-c", "cat >runtime.dmg"}
+	if err := client.Upload(t.Context(), endpoint, argv, input, io.Discard, io.Discard); err == nil || len(fake.Calls) != 0 {
+		t.Fatalf("upload accepted unpinned SSH: %v", err)
+	}
+	ep := endpoint
+	ep.KnownHosts = "test-pins"
+	if err := client.Upload(t.Context(), ep, argv, input, io.Discard, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	call := fake.Calls[0]
+	if call.Stdin != input || !slices.Contains(call.Args, "StrictHostKeyChecking=yes") {
+		t.Fatalf("upload did not pass input through pinned SSH: %+v", call)
+	}
+}

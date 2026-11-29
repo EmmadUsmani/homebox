@@ -44,22 +44,36 @@ With Lima 2.3.0 and its packaged Darwin guest agent installed, create a
 macOS Sequoia guest and connect over pinned SSH:
 
 ```sh
-./box new mac --profile macos --disk 55
+./box new mac --profile macos
 ./box ssh mac
 ./box doctor mac
 ```
 
 Build a local installer checkpoint with `box image rebuild --profile macos`.
-Later macOS guests clone it when it matches the profile and exact requested disk size.
+Later macOS guests clone it when the profile and requested disk size match.
 Without a matching checkpoint, or with `--force-provision`, creation uses
-Apple's roughly 16 GiB restore image. Start,
-stop and remove macOS guests through `box`. The profile provides a macOS
+Apple's roughly 16 GiB restore image. Start, stop and remove macOS guests
+through `box`. The profile provides a macOS
 admin environment with noninteractive sudo. The Ubuntu tooling,
 saved-image workflows and `box desktop --install` are Ubuntu features.
 See the [macOS guest security model](SECURITY.md#macos-guest-profile).
 
-For iOS development, the [iOS Simulator smoke test](smoke/ios/README.md)
-stages a local Xcode and runtime on an 80 GiB macOS guest.
+For iOS development, add signed Xcode and the Simulator runtime on first
+provisioning. This opt-in accepts the Xcode license inside the guest.
+
+```sh
+box image rebuild --profile macos --disk 80
+box new ios --profile macos --disk 80 --xcode 16.2 --xcode-source /path/to/Xcode_16.2.xip
+box ssh ios -- 'DEVELOPER_DIR=/Volumes/HomeboxXcode/Xcode.app/Contents/Developer xcrun simctl list runtimes'
+```
+
+Omit `--xcode-source` to reuse the local media or build it from the archive
+at `~/.homebox/cache/xcode/16.2/Xcode.xip`. An installed `.app` such as
+`/Applications/Xcode.app` also works as a stopgap. Put a matching iOS runtime
+image at `~/.homebox/cache/xcode/16.2/iOS.dmg` to transfer it over pinned SSH.
+Without a cached runtime, the guest downloads it while signed out. Set
+`HOMEBOX_HOME` to use a different state directory. See the
+[iOS Simulator smoke test](smoke/ios/README.md).
 
 ## Quick start on Ubuntu Linux
 
@@ -141,7 +155,7 @@ running `box repin` so the driver can authenticate the guest.
 | Command | Does |
 |---|---|
 | `box host init [--lan/--no-lan] [--authorized-key FILE] [--ssh-include]` | Checks Lima, sets LAN publishing, adds laptop keys or installs the local SSH Include |
-| `box new NAME [--profile ubuntu\|macos] [--cpus 4] [--memory 8] [--disk 50] [--force-provision] [--nested-virt]` | Creates and starts a VM, using the profile base image when supported |
+| `box new NAME [--profile ubuntu\|macos] [--cpus 4] [--memory 8] [--disk 50] [--force-provision] [--nested-virt] [--xcode VERSION] [--xcode-source PATH]` | Creates and starts a VM, using the profile base image when supported |
 | `box new NAME --image IMAGE [--cpus N] [--memory GiB] [--disk GiB]` | Creates a VM from a saved disk with fresh identity and ports |
 | `box image rebuild [--profile P] [--disk GiB]` | Rebuilds the Ubuntu profile base or the macOS installer checkpoint locally |
 | `box image save NAME IMAGE` | Saves a stopped VM's disk as a local image |

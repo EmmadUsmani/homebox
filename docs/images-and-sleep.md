@@ -84,7 +84,13 @@ VM disks locally from source.
   --disk GiB` to build the size you intend to use. An absent or stale
   checkpoint, a different disk size or `--force-provision` uses
   the IPSW installer. See the [build recipe](../images/base-macos/README.md).
-- **Storage:** images contain disk data including logins, tokens, installed
+- **Optional Xcode layer:** `box new --profile macos --xcode VERSION` uses
+  read-only APFS media built from an Apple-signed bundle. The
+  [Xcode cache setup](../README.md#macos-guests-on-apple-silicon) describes
+  archive and runtime paths. Media is cached by Xcode version and copied
+  into each VM's Lima directory. First-launch setup and runtime registration
+  are per guest.
+- **Saved VM storage:** images contain disk data including logins, tokens, installed
   packages and settings. Save and export print a warning. Removing an image
   leaves its existing VMs and any exported files in place.
 
