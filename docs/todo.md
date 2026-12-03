@@ -12,6 +12,7 @@ Changes to the [approved design](plan.md) require the owner's approval.
   Screen Sharing.app is a VNC client. A Linux guest would need a standard VNC server over pinned SSH (KasmVNC isn't one). Windows guests will use a VNC server in the guest over the same pinned SSH path.
 - **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
 - **Box-in-box.** [Nested KVM and Homebox development worked inside an Ubuntu guest](spikes/box-in-box.md). Make doctor validate the outer endpoints when the inner guest has the same uplink IPv4 addresses, so default base-image provisioning can pass.
+- **USB passthrough on Ubuntu hosts.** Spike a USB stick, then an Android phone, through `homebox-qemu`, including `fastboot` re-enumeration. Then build it per the [draft plan](usb-passthrough.md), once the owner approves its `plan.md` wording.
 - **Ubuntu NVMe migration.** The owner deferred moving homebox data to the [NVMe drive](host-setup-linux.md#diagnose-slow-vm-storage).
 
 ## Cross-machine checks

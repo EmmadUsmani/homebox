@@ -517,3 +517,15 @@ modifications, workflow dispatch and reruns, and repository dispatch are
 blocked by default. Each VM can opt in to those operations. Existing GitHub
 automation runs with its own permissions outside the proxy. See the
 [credential proxy design](credential-proxy.md).
+
+## USB passthrough
+
+**Plan USB device passthrough for Linux hosts** (owner, 2026-12-03). The owner
+wants to develop against physical USB devices from inside a VM, such as
+installing apps on or flashing an Android phone. It will be an opt-in exception
+per VM and per USB port, through QEMU's `usb-host` device and `homebox-qemu`,
+with Landlock limited to the attached device nodes. macOS hosts are excluded
+because Apple's Virtualization framework offers no generic USB passthrough.
+Wireless `adb` was turned down because it needs LAN access from the VM. The
+`docs/plan.md` wording in the [draft plan](usb-passthrough.md) still needs the
+owner's approval, and a spike comes first.
