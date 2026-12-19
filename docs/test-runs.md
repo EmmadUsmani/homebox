@@ -239,3 +239,5 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-19T21:13:11.238Z | 8a4a901a2768 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | desktop | PASS | 17/0/0 | 157.5s | base-ubuntu test image store (disk SHA-256 f511cb5b3eb40a44b8d986931bfe59eb92618a9a04eefd2723288d530edae29d) |
 | 2026-12-19T21:36:16.190Z | 8b7af299c141 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/1 | 12.4s | — |
 | 2026-12-19T21:36:16.190Z | 8b7af299c141 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/1 | 12.4s | — |
+| 2026-12-19T23:42:04.418Z | 1117a651dd6e | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.4s | — |
+| 2026-12-19T23:42:04.418Z | 1117a651dd6e | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.4s | — |
