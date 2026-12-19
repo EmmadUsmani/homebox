@@ -551,3 +551,5 @@ on the laptop. The owner often uses the laptop for other things and doesn't
 always have the Mac mini. On the Ubuntu host, prefer the disposable X11 display
 the Linux verifiers already use, so nothing appears on the physical monitor. On
 the Macs, leave out the `desktop` test area unless the owner asks for a Mac run.
+The owner accepted that desktop behaviour specific to macOS then goes
+unverified until a Mac run is requested.
