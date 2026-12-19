@@ -104,6 +104,49 @@ The separate IOMMUFD backend would need its own review of `/dev/iommu`,
 the exact `/dev/vfio/devices/vfioX` nodes, and its ioctl and pinning
 requirements. [Linux IOMMUFD interface](https://docs.kernel.org/userspace-api/iommufd.html)
 
+## Host display options
+
+Discussed with the owner on 2026-12-19. Passthrough gives one OS the whole
+RTX group (GPU and HDMI audio) at a time. The host can't keep using the
+card while a VM has it, and a GeForce card can't be split between them.
+
+| Approach | Host display while the VM runs | Host gaming when no VM runs | Switching | Changes to the PC |
+|---|---|---|---|---|
+| **Single-GPU passthrough** (owner's preference) | Dark. Use the host over SSH | Full performance on the RTX output | Scripted: stop the display manager, unload the NVIDIA modules, bind `vfio-pci`, start the VM. Reverse on stop. Each switch ends the host desktop session | None |
+| Two cables (RTX and motherboard to two monitor inputs) | Desktop restarts on the Intel UHD 770 output; switch the monitor input | Full performance on the RTX output | The same script, plus a monitor input change | A second cable |
+| Intel graphics as primary display | Desktop stays on the Intel output | Through PRIME render offload: frames copy to the Intel output, costing some frame rate and latency, usually without G-Sync | Bind and unbind the RTX without logging out | Cable move and a UEFI primary-display change |
+| Shared virtual GPU (virtio-gpu with Venus or virgl) | Normal; host and VM share the RTX | Unaffected | None | None, but the VM gets graphics only and no CUDA |
+
+NVIDIA's own GPU sharing for VMs, [NVIDIA vGPU](https://docs.nvidia.com/vgpu/),
+and [Multi-Instance GPU](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/)
+need supported data-centre or workstation cards and licences, not GeForce. SR-IOV
+is the general PCI standard underneath such sharing. Containers can share CUDA
+with the host through the NVIDIA Container Toolkit, but they share the host
+kernel and don't meet the [isolation rule](../plan.md#isolation-and-networking).
+
+### Single-GPU passthrough
+
+It needs no cable, firmware or boot changes, and the observed boot already
+groups devices with the IOMMU active. Trade-offs:
+
+- Every switch ends the host desktop session, so unsaved host work is lost.
+  Switching takes seconds, not a reboot.
+- Unbinding fails if anything still holds the card: the compositor,
+  `nvidia-persistenced`, Xwayland, Steam or a CUDA process. The switch has to
+  stop these first and report what's still holding the card.
+- The host has no display while the VM runs. Recovery goes over SSH from the
+  laptop, so the host's SSH server must stay reachable on the LAN.
+- The RTX's HDMI audio goes to the VM too, so monitor speakers go quiet on the
+  host.
+- Only one GPU VM runs at a time.
+- Unbinding and rebinding drivers needs root. Box stays unprivileged, so this
+  needs a small reviewed root helper (for example one fixed script allowed by
+  a sudoers rule). The helper accepts only the RTX group's two functions.
+- Card reset between runs is untested. A card that needs a host reboot to
+  recover fails the lifecycle check in step 4 below.
+- The guest needs NVIDIA's driver and CUDA. The emulated display stays the VM
+  console, and the RTX outputs stay unused unless the guest drives them.
+
 ## Owner steps for a hardware session
 
 Perform steps 1–3 at the machine. Continue with step 4 once the confined

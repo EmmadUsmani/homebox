@@ -529,3 +529,11 @@ because Apple's Virtualization framework offers no generic USB passthrough.
 Wireless `adb` was turned down because it needs LAN access from the VM. The
 `docs/plan.md` wording in the [draft plan](usb-passthrough.md) still needs the
 owner's approval, and a spike comes first.
+
+## GPU passthrough host display
+
+**Prefer single-GPU passthrough** (owner, 2026-12-19). The monitor stays on
+the RTX 3080 Ti, and the host gives the card to the GPU VM only while it runs,
+with the host display dark meanwhile. This keeps full host gaming performance
+and needs no cable or UEFI changes. The two-cable and Intel-primary options
+remain documented in the [spike](spikes/gpu-passthrough.md#host-display-options).
