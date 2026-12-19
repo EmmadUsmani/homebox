@@ -12,8 +12,6 @@ const tiers = ["change", "batch", "full"];
 const root = process.env.HOMEBOX_TEST_CHECKOUT || path.resolve(__dirname, "..");
 const history = path.join(root, "docs/test-runs.md");
 
-process.chdir(root);
-
 function capture(command, args, options = {}) {
     return spawnSync(command, args, { encoding: "utf8", ...options });
 }
@@ -59,6 +57,12 @@ function smokeAreas() {
         fs.existsSync(path.join(smoke, area, "test.sh")));
 }
 
+function desktopMode({ areas, tier }, desktopTouched, platform = process.platform) {
+    if (areas.length) return areas.includes("desktop") ? "run" : "";
+    if (tier !== "full" && !desktopTouched) return "";
+    return platform === "darwin" ? "skip" : "run";
+}
+
 function selection(options) {
     const available = smokeAreas();
     const allowed = [...available, "doctor", "e2e", "desktop"];
@@ -84,7 +88,7 @@ function selection(options) {
         smoke, runtimeMatch, guest,
         doctor: areas.length ? areas.includes("doctor") : tier !== "change" || ["cmd/", "internal/"].some(touched),
         e2e: areas.length ? areas.includes("e2e") : tier !== "change" || touched("e2e/"),
-        desktop: areas.length ? areas.includes("desktop") : tier === "full" || touched("desktop/"),
+        desktop: desktopMode(options, touched("desktop/")),
         scoped: areas.length > 0 || Boolean(match),
     };
 }
@@ -113,7 +117,7 @@ async function runSuite(options) {
     const freshVM = [...vmSize, "--disk", disk, "--force-provision"];
     const explicitImage = Boolean(options.image || options.imageHome || options.imageFile);
     const level = tier === "full" ? "full" : "quick";
-    const areas = [...selected.smoke, ...["doctor", "e2e", "desktop"].filter(area => selected[area])];
+    const areas = [...selected.smoke, ...["doctor", "e2e", "desktop"].filter(area => selected[area] && selected[area] !== "skip")];
     const revision = git("rev-parse", "--short=12", "HEAD").trim();
     const dirty = git("status", "--porcelain", "--", ".", ":(exclude)docs/test-runs.md").length > 0;
     const started = Date.now();
@@ -219,17 +223,20 @@ async function runSuite(options) {
     console.log(`Selected ${tier} (${level} smoke): ${areas.join(", ") || "static checks only"}`);
 
     try {
-        if ((selected.e2e || selected.doctor || selected.smoke.length || selected.desktop) &&
+        if ((selected.e2e || selected.doctor || selected.smoke.length || selected.desktop === "run") &&
             (!Number.isInteger(index) || index < 1 || index > 99)) {
             throw new Error("HOMEBOX_TEST_INDEX must be an integer from 1 to 99");
         }
-        if (selected.desktop && process.platform === "darwin") requireDesktopClosed();
+        if (selected.desktop === "run" && process.platform === "darwin") requireDesktopClosed();
         await step("gofmt", async log =>
             await command("gofmt", ["-l", "."], env, log) && fs.statSync(log).size === 0);
         await run("vet", "go", ["vet", "./..."]);
         await run("unit", "go", ["test", "./..."], { ...env, HOMEBOX_E2E: "0" });
         if (process.platform !== "win32" && fs.existsSync(path.join(root, "factory/run.test.js"))) {
             await run("factory", process.execPath, ["--test", "factory/run.test.js"]);
+        }
+        if (fs.existsSync(path.join(root, "scripts/test-runner.test.js"))) {
+            await run("test-runner", process.execPath, ["--test", "scripts/test-runner.test.js"]);
         }
         await run("doc-links", process.execPath, ["scripts/check-doc-links.js"]);
         await step("shellcheck", async log => {
@@ -245,7 +252,10 @@ async function runSuite(options) {
         if (selected.e2e) {
             await run("e2e", "go", ["test", "-v", "-count=1", "-timeout=45m", "./e2e/..."], { ...env, HOMEBOX_E2E: "1", HOMEBOX_E2E_INDEX: String(index) });
         }
-        if (selected.desktop) {
+        if (selected.desktop === "skip") {
+            report("desktop", "SKIP", "0.0s", "run desktop checks on the Ubuntu host");
+        }
+        if (selected.desktop === "run") {
             const built = await run("desktop-build", "node", ["desktop/scripts/build.js"]);
             if (built && !interrupted && process.platform === "darwin") {
                 const permission = capture("swift", ["-e", "import ApplicationServices; print(AXIsProcessTrusted())"]);
@@ -553,7 +563,12 @@ async function main(args) {
     await runSuite(parse(args));
 }
 
-main(process.argv.slice(2)).catch(error => {
-    console.error(error.message);
-    process.exitCode = process.env.HOMEBOX_TEST_CHECKOUT ? 125 : 2;
-});
+module.exports = { desktopMode };
+
+if (require.main === module) {
+    process.chdir(root);
+    main(process.argv.slice(2)).catch(error => {
+        console.error(error.message);
+        process.exitCode = process.env.HOMEBOX_TEST_CHECKOUT ? 125 : 2;
+    });
+}

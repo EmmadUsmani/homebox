@@ -1,4 +1,4 @@
-"""Drive the built GTK app through AT-SPI and save XWayland window captures."""
+"""Drive the built GTK app through AT-SPI and save X11 window captures."""
 
 import ctypes
 import json
@@ -102,7 +102,8 @@ def x11_window(pid, title):
 
 
 def screenshot(pid, title, path):
-    # Capture the app window alone, even if other windows are on the desktop.
+    # AT-SPI can expose a new view before WebKit paints it on X11.
+    time.sleep(0.2)
     _, window = x11_window(pid, title)
     pixbuf = Gdk.pixbuf_get_from_window(window, 0, 0, window.get_width(), window.get_height())
     if not pixbuf:
@@ -164,9 +165,13 @@ def verify_vm(pid, output, vm, binary, created=False):
                               capture_output=True, text=True, timeout=5)
 
     def check_terminal(marker):
-        press(window, "Open terminal")
-        terminal = named(window, "Terminal input")
         keyboard = Keyboard(pid)
+        open_terminal = named(window, "Open terminal", "button")
+        if not Atspi.Component.grab_focus(open_terminal):
+            raise RuntimeError("Failed to focus Open terminal")
+        # Activate through X11 so opening the terminal doesn't block an AT-SPI action reply.
+        keyboard.key("Return")
+        terminal = named(window, "Terminal input")
         Atspi.Component.grab_focus(terminal)
         keyboard.type("touch " + marker)
         keyboard.key("Return")
