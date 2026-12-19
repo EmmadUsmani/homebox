@@ -436,16 +436,18 @@ See the [spike report](docs/spikes/wails-desktop.md) for the build background an
 ## Testing
 
 Run the tiers locally on a supported macOS or Ubuntu host with Lima, Go,
-Node.js and ShellCheck installed. On macOS, desktop checks also need the Xcode command
-line tools and a signed-in macOS session with Accessibility and Screen
-Recording permissions. On macOS, close any running copy of the checkout’s desktop build
-before starting the suite. Keep the verifier window in front while it sends
-keyboard or mouse input. To run on the Mac mini, open the checkout there and
-run the command locally.
+Node.js and ShellCheck installed. Run desktop development and regression
+checks on the Ubuntu desktop with the
+[disposable Xvfb setup](docs/host-setup-linux.md#install-desktop-build-dependencies).
+On macOS, the runner reports `SKIP` when it automatically selects the desktop
+area. An explicit `--area desktop` still runs the macOS desktop checks. That run
+requires the Xcode command line tools and a signed-in session with Accessibility
+and Screen Recording permissions. Close any running copy of the checkout's
+desktop build first and keep the verifier window in front while it sends input.
 
 - **Change**, before merging, targets ten minutes. Runs gofmt, Go vet and
-  unit tests, the offline agent factory tests, relative Markdown link checks,
-  and ShellCheck. It selects smoke areas from changes since the
+  unit tests, test runner checks, offline agent factory tests, relative Markdown
+  link checks, and ShellCheck. It selects smoke areas from changes since the
   merge base with `origin/main`, including staged, unstaged and untracked
   files. Guest changes select OS checks and two checks for provisioned
   runtimes. CLI and core changes select `box doctor`. Desktop changes build
@@ -469,6 +471,8 @@ X11 display and the host browser. Use an amd64 QEMU smoke image for saved-image 
 scripts/test.sh change
 scripts/test.sh change --base HEAD~1
 scripts/test.sh batch --area os
+scripts/test.sh change --area desktop  # Ubuntu
+scripts/test.sh full --area desktop    # Ubuntu
 SMOKE_IOS=1 scripts/test.sh change --area ios
 scripts/test.sh full --area containers --match distroless
 scripts/test.sh full --area gui --match 'GTK|Qt'

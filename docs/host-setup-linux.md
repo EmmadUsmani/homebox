@@ -202,33 +202,37 @@ on an existing Ubuntu 26.04 setup, then check their versions.
 pkg-config --modversion gtk4 webkitgtk-6.0 x11
 ```
 
-For the build and launcher, see [Desktop app](../README.md#desktop-app).
-To drive the built app and capture its windows in a graphical Ubuntu session,
-run the following from the repository root. The runner uses Xwayland,
-`x11-utils`, `python3-gi`, `gir1.2-atspi-2.0` and `gir1.2-gtk-3.0`.
+Build and drive the app from the repository root on the Ubuntu desktop.
+The verifier launches the built executable with disposable Homebox, SSH and
+XDG state, drives it through AT-SPI and X11, and writes PNG captures to the
+evidence directory. D-Bus and Xvfb give the run its own session and display.
 
 ```sh
-node desktop/scripts/verify-linux.js PATH_TO_EVIDENCE
+node desktop/scripts/build.js
+evidence="$PWD/.smoke-results/desktop-manual"
+dbus-run-session -- xvfb-run -a node desktop/scripts/verify-linux.js "$evidence/app"
 ```
 
-Run the native isolation fixture on a disposable X11 display. It sets that
-display's clipboard and uses XTest for a real click.
+Run the native viewer isolation fixture in its own session and display. It
+sets that display's clipboard and uses XTest for a real click.
 
 ```sh
-xvfb-run -a node desktop/scripts/verify-desktop-isolation-linux.js PATH_TO_EVIDENCE --replace-clipboard
+dbus-run-session -- xvfb-run -a node desktop/scripts/verify-desktop-isolation-linux.js \
+  "$evidence/viewer" --replace-clipboard
 ```
 
 The fixture uses `xvfb`, `xauth` and `libxtst6` in addition to the desktop
 build dependencies.
 
-For VM-backed GUI verification, use a disposable running VM and an Xvfb
-display for reliable keyboard events. Pass the app executable and the VM name. The runner replaces
-`homebox-linux-fixture.txt` in the guest's home directory.
+For VM-backed GUI verification, use a disposable running VM and pass the app
+executable and the VM name. The verifier replaces `homebox-linux-fixture.txt`
+in the guest's home directory.
 
 ```sh
-box ssh NAME -- 'printf "linux editor fixture\n" > "$HOME/homebox-linux-fixture.txt"'
-box desktop NAME --install
-HOMEBOX_HOME=PATH_TO_TEST_STATE xvfb-run -a node desktop/scripts/verify-linux.js \
+box=desktop/dist/homebox-linux/box
+HOMEBOX_HOME=PATH_TO_TEST_STATE "$box" ssh NAME -- 'printf "linux editor fixture\n" > "$HOME/homebox-linux-fixture.txt"'
+HOMEBOX_HOME=PATH_TO_TEST_STATE "$box" desktop NAME --install
+HOMEBOX_HOME=PATH_TO_TEST_STATE dbus-run-session -- xvfb-run -a node desktop/scripts/verify-linux.js \
   PATH_TO_EVIDENCE desktop/dist/homebox-linux/homebox NAME
 ```
 
