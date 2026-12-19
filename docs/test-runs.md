@@ -232,3 +232,5 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-11-29T04:41:30.316Z | 049d7f6580ce | no | Mac14,10 | 27.2.1 | change | partial | doctor | PASS | 11/0/0 | 271.9s | fresh |
 | 2026-12-03T18:25:03.958Z | 26f9c473540e | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 22.2s | — |
 | 2026-12-19T17:50:33.885Z | 90d617e3634a | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 17.8s | — |
+| 2026-12-19T19:43:44.708Z | 0e6279d7e49b | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.0s | — |
+| 2026-12-19T19:43:44.708Z | 0e6279d7e49b | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.0s | — |
