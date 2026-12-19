@@ -135,7 +135,8 @@ groups devices with the IOMMU active. Trade-offs:
   `nvidia-persistenced`, Xwayland, Steam or a CUDA process. The switch has to
   stop these first and report what's still holding the card.
 - The host has no display while the VM runs. Recovery goes over SSH from the
-  laptop, so the host's SSH server must stay reachable on the LAN.
+  laptop, so the [host SSH server](../host-setup-linux.md#reach-the-host-without-a-monitor)
+  must stay reachable on the LAN.
 - The RTX's HDMI audio goes to the VM too, so monitor speakers go quiet on the
   host.
 - Only one GPU VM runs at a time.
@@ -148,6 +149,9 @@ groups devices with the IOMMU active. Trade-offs:
   console, and the RTX outputs stay unused unless the guest drives them.
 
 ## Owner steps for a hardware session
+
+Steps 1–3 below are for the Intel-display route. The owner's chosen
+single-GPU route skips them and runs step 4; see the [plan](../gpu-passthrough.md#steps).
 
 Perform steps 1–3 at the machine. Continue with step 4 once the confined
 box prototype is ready.

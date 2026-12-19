@@ -289,3 +289,24 @@ already-completed job again, or `box autostart run` to restore marked VMs
 directly. `box autostart off` disables starts on future boots. It leaves
 account-wide lingering settings in place for other services. A reboot with
 nobody logged in still needs an owner-attended check.
+
+## Reach the host without a monitor
+
+Box sets up SSH into guests only. To use the Ubuntu host itself from a laptop,
+for example while [GPU passthrough](gpu-passthrough.md) has the display, set up
+SSH into the host as ordinary host configuration. It is not part of box and
+not set up yet on the owner's host.
+
+The recommended setup is OpenSSH on the LAN with key-only logins:
+
+1. On the host, install the server: `sudo apt install openssh-server`.
+2. Add the laptop's public key to `~/.ssh/authorized_keys` on the host.
+3. In a drop-in such as `/etc/ssh/sshd_config.d/50-key-only.conf`, set
+   `PasswordAuthentication no` and `KbdInteractiveAuthentication no`, then
+   check with `sudo sshd -t` and restart with `sudo systemctl restart ssh`.
+4. On the laptop, add a `Host` entry for the host and confirm a login works
+   with the desktop logged out.
+
+Keep the host's address and name out of this repository. Tailscale SSH is an
+alternative for off-LAN access, but it doesn't help when Tailscale itself is
+down.

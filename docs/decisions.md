@@ -537,3 +537,8 @@ the RTX 3080 Ti, and the host gives the card to the GPU VM only while it runs,
 with the host display dark meanwhile. This keeps full host gaming performance
 and needs no cable or UEFI changes. The two-cable and Intel-primary options
 remain documented in the [spike](spikes/gpu-passthrough.md#host-display-options).
+
+**Host SSH first, then the GPU work; tabled for now** (owner, 2026-12-19). The
+owner agreed the [GPU passthrough plan](gpu-passthrough.md) and tabled it. SSH
+into the Ubuntu host, set up outside box, comes first so the host can be used
+and recovered without a monitor while the GPU VM has the display.
