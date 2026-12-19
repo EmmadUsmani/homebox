@@ -165,9 +165,13 @@ def verify_vm(pid, output, vm, binary, created=False):
                               capture_output=True, text=True, timeout=5)
 
     def check_terminal(marker):
-        press(window, "Open terminal")
-        terminal = named(window, "Terminal input")
         keyboard = Keyboard(pid)
+        open_terminal = named(window, "Open terminal", "button")
+        if not Atspi.Component.grab_focus(open_terminal):
+            raise RuntimeError("Failed to focus Open terminal")
+        # Activate through X11 so opening the terminal doesn't block an AT-SPI action reply.
+        keyboard.key("Return")
+        terminal = named(window, "Terminal input")
         Atspi.Component.grab_focus(terminal)
         keyboard.type("touch " + marker)
         keyboard.key("Return")
