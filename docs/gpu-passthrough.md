@@ -31,15 +31,15 @@ Ubuntu doesn't restore the previous windows.
 ## Steps
 
 1. **SSH into the host (prerequisite, outside homebox).** With the screen dark,
-   the host is used and recovered over SSH from the laptop. Homebox only sets
-   up SSH into guests, and today there is no SSH into the Ubuntu host itself.
-   Set it up as host configuration, described in
-   [host SSH](host-setup-linux.md#reach-the-host-without-a-monitor). This is
-   useful on its own: a headless host keeps working without a monitor.
+   the owner uses and recovers the host over SSH from the laptop. This is the
+   owner's own developer convenience, not part of homebox: box only sets up SSH
+   into guests and never relies on host SSH. The owner uses
+   [Tailscale SSH](host-setup-linux.md#reach-the-host-without-a-monitor),
+   which also keeps a headless host usable without a monitor.
 2. **Read-only host check.** Before building anything, record:
    - whether T3 Code's server on the host stops with the desktop session (if it
-     does, agents lose the host until the owner logs back in, and host SSH
-     becomes the agents' path too);
+     does, agents lose the host until the owner logs back in, unless the
+     owner lets them use host SSH);
    - which processes hold the RTX (`nvidia-smi`, the compositor, Xwayland,
      `nvidia-persistenced`, Steam);
    - whether a VM started from a desktop terminal survives stopping the
@@ -47,7 +47,8 @@ Ubuntu doesn't restore the previous windows.
 3. **Root helper.** Box stays unprivileged. One fixed, reviewed script,
    allowed by a single sudoers rule, does the switch and accepts only the RTX
    group's two functions (`0000:01:00.0` GPU and `0000:01:00.1` audio).
-   - **To the VM:** refuse unless host SSH answers, stop the display manager,
+   - **To the VM:** require confirmation that the host is reachable without its display
+     (box doesn't check how), stop the display manager,
      stop `nvidia-persistenced`, report and refuse if anything still holds the
      card, unload the NVIDIA modules, bind both functions to `vfio-pci`.
    - **Back to the host:** unbind from `vfio-pci`, reload the NVIDIA modules,
@@ -86,7 +87,5 @@ when the code lands.
 
 ## Open
 
-- How the host SSH is reached: OpenSSH with key-only logins on the LAN
-  (recommended, since it works when Tailscale is down) or Tailscale SSH.
 - Whether the card resets cleanly (untested).
 - The flag and command names, decided when step 4 is built.

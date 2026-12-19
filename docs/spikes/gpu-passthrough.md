@@ -134,9 +134,9 @@ groups devices with the IOMMU active. Trade-offs:
 - Unbinding fails if anything still holds the card: the compositor,
   `nvidia-persistenced`, Xwayland, Steam or a CUDA process. The switch has to
   stop these first and report what's still holding the card.
-- The host has no display while the VM runs. Recovery goes over SSH from the
-  laptop, so the [host SSH server](../host-setup-linux.md#reach-the-host-without-a-monitor)
-  must stay reachable on the LAN.
+- The host has no display while the VM runs. Recovery needs another way in from
+  the laptop, such as the owner's [Tailscale SSH](../host-setup-linux.md#reach-the-host-without-a-monitor),
+  which is outside homebox.
 - The RTX's HDMI audio goes to the VM too, so monitor speakers go quiet on the
   host.
 - Only one GPU VM runs at a time.

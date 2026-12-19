@@ -296,21 +296,43 @@ nobody logged in still needs an owner-attended check.
 
 ## Reach the host without a monitor
 
-Box sets up SSH into guests only. To use the Ubuntu host itself from a laptop,
-for example while [GPU passthrough](gpu-passthrough.md) has the display, set up
-SSH into the host as ordinary host configuration. It is not part of box and
-not set up yet on the owner's host.
+This is a convenience for the owner as a developer, not part of homebox. Box
+doesn't need it, homebox development doesn't need it, and box never sets it up
+or reads it. Box only sets up SSH into guests. The owner uses SSH into the
+Ubuntu host itself from the laptop so the host stays usable with no monitor,
+for example while [GPU passthrough](gpu-passthrough.md) has the display.
 
-The recommended setup is OpenSSH on the LAN with key-only logins:
+The owner uses Tailscale SSH (owner, 2026-12-19), because Tailscale already
+runs on the laptop and the host. On the host, Tailscale runs as a system
+service, so it keeps running when the desktop session ends.
 
-1. On the host, install the server: `sudo apt install openssh-server`.
-2. Add the laptop's public key to `~/.ssh/authorized_keys` on the host.
-3. In a drop-in such as `/etc/ssh/sshd_config.d/50-key-only.conf`, set
-   `PasswordAuthentication no` and `KbdInteractiveAuthentication no`, then
-   check with `sudo sshd -t` and restart with `sudo systemctl restart ssh`.
-4. On the laptop, add a `Host` entry for the host and confirm a login works
-   with the desktop logged out.
+1. On the host, check Tailscale is up with `tailscale status`, then turn on
+   Tailscale SSH with `sudo tailscale set --ssh`.
+2. In the Tailscale admin console, under **Machines**, open the host's menu
+   and choose **Disable key expiry**. An expired key while the display is off
+   leaves no way in without a monitor.
+3. Under **Access controls**, make sure the policy file has an `ssh` rule that
+   lets your devices reach your own machines, for example:
 
-Keep the host's address and name out of this repository. Tailscale SSH is an
-alternative for off-LAN access, but it doesn't help when Tailscale itself is
-down.
+   ```json
+   "ssh": [
+     {
+       "action": "accept",
+       "src": ["autogroup:member"],
+       "dst": ["autogroup:self"],
+       "users": ["autogroup:nonroot"]
+     }
+   ]
+   ```
+
+   With `"action": "check"` instead, Tailscale asks you to sign in again in a
+   browser every 12 hours by default.
+4. On the laptop, run `tailscale status` to find the host's Tailscale name,
+   then `ssh USER@NAME`. Optionally add a `Host` alias in `~/.ssh/config`.
+5. Confirm a login still works with the host's desktop logged out.
+
+Keep the host's address and name out of this repository. OpenSSH with
+key-only logins on the LAN is an optional fallback for when Tailscale is down.
+Tailscale SSH only takes port 22 on the Tailscale address, so both can run.
+See the [Tailscale SSH docs](https://tailscale.com/docs/features/tailscale-ssh)
+and [key expiry](https://tailscale.com/docs/features/access-control/key-expiry).

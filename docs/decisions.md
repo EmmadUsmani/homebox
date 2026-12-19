@@ -543,6 +543,13 @@ owner agreed the [GPU passthrough plan](gpu-passthrough.md) and tabled it. SSH
 into the Ubuntu host, set up outside box, comes first so the host can be used
 and recovered without a monitor while the GPU VM has the display.
 
+**Tailscale SSH into the Ubuntu host** (owner, 2026-12-19). Host SSH is the
+owner's developer convenience, not part of homebox. Tailscale SSH is simpler
+than OpenSSH because Tailscale already runs on the laptop and the host, and it
+needs no keys. Losing Tailscale also breaks the owner's T3 Code access, so
+OpenSSH's independence from Tailscale adds little. OpenSSH on the LAN stays an
+optional fallback. See [host SSH](host-setup-linux.md#reach-the-host-without-a-monitor).
+
 ## Where the desktop app runs for development and tests
 
 **Run the desktop app on the Ubuntu host** (owner, 2026-12-19). Development,
