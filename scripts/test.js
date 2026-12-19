@@ -117,7 +117,7 @@ async function runSuite(options) {
     const freshVM = [...vmSize, "--disk", disk, "--force-provision"];
     const explicitImage = Boolean(options.image || options.imageHome || options.imageFile);
     const level = tier === "full" ? "full" : "quick";
-    const areas = [...selected.smoke, ...["doctor", "e2e", "desktop"].filter(area => selected[area])];
+    const areas = [...selected.smoke, ...["doctor", "e2e", "desktop"].filter(area => selected[area] && selected[area] !== "skip")];
     const revision = git("rev-parse", "--short=12", "HEAD").trim();
     const dirty = git("status", "--porcelain", "--", ".", ":(exclude)docs/test-runs.md").length > 0;
     const started = Date.now();
