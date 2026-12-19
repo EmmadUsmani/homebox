@@ -234,3 +234,6 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-19T17:50:33.885Z | 90d617e3634a | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 17.8s | — |
 | 2026-12-19T19:43:44.708Z | 0e6279d7e49b | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.0s | — |
 | 2026-12-19T19:43:44.708Z | 0e6279d7e49b | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 6/0/0 | 13.0s | — |
+| 2026-12-19T21:03:33.833Z | 8e71a3e3e7b1 | yes | MS-7D31 | Ubuntu 26.04.1 LTS | change | partial | desktop | PASS | 17/0/0 | 139.1s | base-ubuntu test image store (disk SHA-256 f511cb5b3eb40a44b8d986931bfe59eb92618a9a04eefd2723288d530edae29d) |
+| 2026-12-19T21:10:26.644Z | 8a4a901a2768 | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | desktop | PASS | 11/0/0 | 406.3s | GUI profile base |
+| 2026-12-19T21:13:11.238Z | 8a4a901a2768 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | desktop | PASS | 17/0/0 | 157.5s | base-ubuntu test image store (disk SHA-256 f511cb5b3eb40a44b8d986931bfe59eb92618a9a04eefd2723288d530edae29d) |
