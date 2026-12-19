@@ -92,6 +92,10 @@ Ubuntu host (see [Linux host setup](docs/host-setup-linux.md)).
   `scripts/test.sh bisect` to find the change, then fix it or revert it.
 - New behaviour gets a smoke check or a Go test in the same change, so the
   tiers keep covering it.
+- Run, develop and test the desktop app on the Ubuntu host, not on the
+  laptop (owner, 2026-12-19; see [decisions](docs/decisions.md#where-the-desktop-app-runs-for-development-and-tests)).
+  On the Macs, leave the `desktop` area out of test runs unless the owner asks
+  for a Mac run.
 
 ## VM images
 

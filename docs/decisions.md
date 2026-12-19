@@ -542,3 +542,12 @@ remain documented in the [spike](spikes/gpu-passthrough.md#host-display-options)
 owner agreed the [GPU passthrough plan](gpu-passthrough.md) and tabled it. SSH
 into the Ubuntu host, set up outside box, comes first so the host can be used
 and recovered without a monitor while the GPU VM has the display.
+
+## Where the desktop app runs for development and tests
+
+**Run the desktop app on the Ubuntu host** (owner, 2026-12-19). Development,
+regression tests and footage of the desktop app happen on the Ubuntu host, not
+on the laptop. The owner often uses the laptop for other things and doesn't
+always have the Mac mini. On the Ubuntu host, prefer the disposable X11 display
+the Linux verifiers already use, so nothing appears on the physical monitor. On
+the Macs, leave out the `desktop` test area unless the owner asks for a Mac run.
