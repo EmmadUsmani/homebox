@@ -550,6 +550,16 @@ needs no keys. Losing Tailscale also breaks the owner's T3 Code access, so
 OpenSSH's independence from Tailscale adds little. OpenSSH on the LAN stays an
 optional fallback. See [host SSH](host-setup-linux.md#reach-the-host-without-a-monitor).
 
+## Agents may SSH into the Ubuntu host
+
+**Coding agents may use host SSH for project work** (owner, 2026-12-19). In
+the owner's words: "When we're working on this project you are authorized to
+SSH into the Ubuntu host if we need to do anything in the host to set things
+up." This covers any coding agent, not only Claude Code. It saves handing host
+steps to the owner. Host SSH stays outside homebox. Agents on the laptop can
+therefore reach a shell on the host, which the owner accepted. See the
+[agent rules](../AGENTS.md#ubuntu-host-access).
+
 ## Where the desktop app runs for development and tests
 
 **Run the desktop app on the Ubuntu host** (owner, 2026-12-19). Development,

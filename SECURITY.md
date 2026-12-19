@@ -437,6 +437,15 @@ whatever your tailnet's access rules let it reach, including your other devices.
 Restrict the VM with tailnet access rules (for example, a tag that can accept
 connections but not open them) before turning it on.
 
+Never sign a VM in to Tailscale as yourself. A VM signed in with your account
+counts as one of your devices. Tailscale's default policy lets all devices
+reach each other on every port, and its default SSH rule lets your devices SSH
+into your own machines. A VM signed in as you could then reach the host's
+services and SSH into the host, undoing the isolation above. Join a VM with a
+tagged auth key instead. Tagged devices aren't covered by rules for your own
+devices. Give the tag its own access rules, and no SSH rule that lets it open
+connections to your machines.
+
 ## Not covered
 
 - **A bug in the hypervisor** that lets a guest escape Apple's Virtualization

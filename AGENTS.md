@@ -105,6 +105,28 @@ plus `images/NAME/README.md` (see [images/](images)). An image without its
 build script isn't done. Never save an image with signed-in agents, tokens or
 private keys other than the VM's own host keys.
 
+## Ubuntu host access
+
+The owner's Ubuntu host accepts [Tailscale SSH](docs/host-setup-linux.md#reach-the-host-without-a-monitor)
+from the owner's devices. It's the owner's own convenience, not part of
+homebox.
+
+- Any coding agent working on this project (Claude Code, Codex, Gemini or
+  another) may SSH into the Ubuntu host whenever host work needs it, such as
+  setup or checks, instead of handing the steps to the owner (owner,
+  2026-12-19; see [decisions](docs/decisions.md#agents-may-ssh-into-the-ubuntu-host)).
+  The T3 linked environment stays available too.
+- Find the host's Tailscale name with `tailscale status`. Never commit it or
+  the host's addresses.
+- `sudo` on the host asks for the owner's password. Ask the owner for it
+  privately when needed, and never write it to a file or log.
+- The other rules still apply. Changes to the host's SSH, Tailscale or
+  firewall settings, and destructive or irreversible changes, need the
+  owner's word first.
+- Never give a VM a way into host SSH: no host keys, Tailscale logins or
+  forwarded SSH agents in a guest. See
+  [Tailscale inside the VM](SECURITY.md#tailscale-inside-the-vm).
+
 ## Hard rules
 
 - This repository is public. Never commit secrets, tokens, keys, or details of

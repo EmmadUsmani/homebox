@@ -35,11 +35,12 @@ Ubuntu doesn't restore the previous windows.
    owner's own developer convenience, not part of homebox: box only sets up SSH
    into guests and never relies on host SSH. The owner uses
    [Tailscale SSH](host-setup-linux.md#reach-the-host-without-a-monitor),
-   which also keeps a headless host usable without a monitor.
+   which also keeps a headless host usable without a monitor. Done on
+   2026-12-19.
 2. **Read-only host check.** Before building anything, record:
    - whether T3 Code's server on the host stops with the desktop session (if it
-     does, agents lose the host until the owner logs back in, unless the
-     owner lets them use host SSH);
+     does, agents lose the host until the owner logs back in, apart from
+     host SSH, which agents may use);
    - which processes hold the RTX (`nvidia-smi`, the compositor, Xwayland,
      `nvidia-persistenced`, Steam);
    - whether a VM started from a desktop terminal survives stopping the

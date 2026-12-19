@@ -303,7 +303,9 @@ Ubuntu host itself from the laptop so the host stays usable with no monitor,
 for example while [GPU passthrough](gpu-passthrough.md) has the display.
 
 The owner uses Tailscale SSH (owner, 2026-12-19), because Tailscale already
-runs on the laptop and the host. On the host, Tailscale runs as a system
+runs on the laptop and the host. It was set up on the owner's host the same
+day. Coding agents working on homebox may use it for host work (see the
+[agent rules](../AGENTS.md#ubuntu-host-access)). On the host, Tailscale runs as a system
 service, so it keeps running when the desktop session ends.
 
 1. On the host, check Tailscale is up with `tailscale status`, then turn on
