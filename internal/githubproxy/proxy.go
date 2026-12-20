@@ -6,11 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"golang.org/x/time/rate"
 	"io"
 	"log/slog"
 	"net/http"
 	"strings"
+
+	"golang.org/x/time/rate"
 )
 
 const (
@@ -73,7 +74,7 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 	}
 
 	target := r.URL.RequestURI()
-	if authority == GitHost {
+	if op == Discovery || op == UploadPack || op == ReceivePack {
 		parts := strings.SplitN(r.URL.Path[1:], "/", 3)
 		target = "/" + parts[0] + "/" + strings.TrimSuffix(parts[1], ".git") + ".git/" + parts[2]
 		if r.URL.RawQuery != "" {
@@ -98,12 +99,11 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 	case API:
 		upstream.Header.Set("Content-Type", "application/json")
 	}
-	if authority == GitHost {
-		upstream.SetBasicAuth("x-access-token", p.Token)
-	} else {
-		upstream.Header.Set("Authorization", "Bearer "+p.Token)
+	response, err := p.roundTrip(upstream, op)
+	if errors.Is(err, errReleaseNotFound) {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return http.StatusNotFound, op
 	}
-	response, err := p.Transport.RoundTrip(upstream)
 	if err != nil {
 		http.Error(w, "GitHub upstream unavailable", http.StatusBadGateway)
 		return http.StatusBadGateway, op
@@ -113,18 +113,47 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		http.Error(w, "GitHub upstream redirect refused", http.StatusBadGateway)
 		return http.StatusBadGateway, op
 	}
-	for _, key := range []string{"Content-Type", "Content-Encoding", "Link", "X-OAuth-Scopes", "X-Accepted-OAuth-Scopes", "Retry-After", "X-RateLimit-Remaining", "X-RateLimit-Reset"} {
+	headers := []string{"Content-Type", "Content-Encoding"}
+	switch op {
+	case Archive, ReleaseFile, ReleaseAsset:
+		headers = append(headers, "Content-Disposition")
+	default:
+		headers = append(headers, "Link", "X-OAuth-Scopes", "X-Accepted-OAuth-Scopes", "Retry-After", "X-RateLimit-Remaining", "X-RateLimit-Reset")
+	}
+	for _, key := range headers {
 		for _, value := range response.Header.Values(key) {
 			w.Header().Add(key, value)
 		}
 	}
 	w.WriteHeader(response.StatusCode)
-	io.Copy(w, response.Body)
+	if _, err := io.Copy(w, response.Body); err != nil {
+		// Headers are committed. A normal return would mark a truncated stream complete.
+		panic(http.ErrAbortHandler)
+	}
 	return response.StatusCode, op
+}
+
+func (p Proxy) authenticatedRequest(req *http.Request) (*http.Response, error) {
+	if req.URL.Scheme != "https" || req.URL.User != nil {
+		return nil, denied
+	}
+	switch req.URL.Host {
+	case GitHost:
+		req.SetBasicAuth("x-access-token", p.Token)
+	case APIHost:
+		req.Header.Set("Authorization", "Bearer "+p.Token)
+	default:
+		return nil, denied
+	}
+	return p.Transport.RoundTrip(req)
 }
 
 func (p Proxy) authorize(r *http.Request, op Operation, body []byte) ([]byte, error) {
 	switch op {
+	case Archive, ReleaseFile, ReleaseAsset:
+		if len(body) != 0 {
+			return nil, denied
+		}
 	case API:
 		if r.URL.Path == "/graphql" {
 			// Forward the same JSON interpretation that was checked locally.

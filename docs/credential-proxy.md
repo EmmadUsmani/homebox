@@ -21,12 +21,12 @@ opens no additional listener.
 
 Upstream requests use fixed GitHub authorities, IPv4 addresses checked against
 the gateway egress policy at dial time, and normal public TLS verification.
-Resolve the upstream names independently of guest DNS. Bind credentials to the
-exact upstream authority. The upstream client must avoid ambient proxies and
-automatic redirects. Upstream redirects and cross-host authenticated downloads or uploads are
-outside the initial proxy policy. Omit
-credential-bearing responses and reject ambiguous request targets, encodings,
-and headers before building a fresh upstream request.
+Resolve the upstream names independently of guest DNS. Try Quad9 first and
+Cloudflare if the first lookup yields no reachable allowed IPv4 address. Bound
+both attempts and check the resolver and each connection destination against
+egress policy. Bind credentials to the exact upstream authority. The upstream
+client avoids ambient proxies and automatic redirects. Reject ambiguous request
+targets, encodings, and headers before building a fresh upstream request.
 
 Box generates a per-host homebox CA. Its key lives in the owner-only box state
 with mode `0600`. Box signs short-lived leaves for the two GitHub names and
@@ -67,8 +67,9 @@ HTTPS credential helper. Clients use the usual GitHub URLs. Curl and agents that
 use the OS trust store can use the same paths and placeholder. Clients with
 an independent trust store need the public CA configured in that store. Git via
 SSH and clients using external identity flows operate with their own credentials.
-The proxied GitHub web hostname serves Smart HTTP Git requests. Browser pages
-and release asset transfers are outside the initial route allowlist.
+The proxied GitHub web hostname serves Smart HTTP Git and the read-only
+download routes below. Browser pages and uploads to asset storage are outside
+the allowlist.
 
 ## Request policy
 
@@ -92,6 +93,19 @@ that were validated.
   repository protection settings. Treat credential minting and revocation as
   outside the allowlist. Review authenticated download and log endpoints for
   credential-bearing data before enabling them.
+- **Downloads.** Allow GET for API release asset IDs, ZIP and tarball archive
+  endpoints, and their canonical `github.com` download paths. For a
+  `/releases/download/TAG/FILE` URL, look up the release by tag with the GitHub
+  API, match the exact asset name, and request its numeric ID as binary data.
+  GitHub's private web release download expects a browser session. For a
+  binary release asset or archive, follow at most one HTTPS 302 to the
+  [allowlisted GitHub delivery path](../internal/githubproxy/download.go).
+  Archive redirects must match the requested repository and format. Fetch
+  the bytes with a new request without the host token, guest headers or
+  cookies. Stream the file back through the original response, keeping the
+  signed URL, redirect headers and delivery errors on the host. If the
+  upstream stream fails after headers have been sent, abort the response so
+  the client can detect an incomplete file.
 - **GraphQL.** Parse the document and require exactly one operation. Check
   mutation field names independently of aliases, and refuse top-level
   mutation fragments. Allow reviewed mutation fields only. Reject unknown mutations and credential
@@ -164,6 +178,9 @@ including a check that rejected requests never reach the upstream server.
 In a disposable VM, exercise `gh auth status`, `gh repo view`,
 `git ls-remote`, clone, push to main, create and push a branch, and open a PR
 against a private test repository. Verify the same refusals from the VM.
+Compare private release downloads via `gh release download` and
+`/releases/download/TAG/FILE` against the uploaded fixture. Check ZIP and
+tar.gz archives from the web routes and REST archive endpoints.
 For leak testing, use the [smoke scanner](../smoke/github/README.md) to search
 guest environment, files and readable process memory for a SHA-256
 fingerprint. The scanner never receives the real host token. Inspect credential-delivery arguments,

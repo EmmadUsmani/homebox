@@ -251,3 +251,5 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-20T02:58:08.377Z | 90740b261e17 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 11.4s | — |
 | 2026-12-20T02:35:26.708Z | f06d67bc49eb | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 165.3s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-20T03:12:53.982Z | f06d67bc49eb | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/3 | 2247.2s | fresh |
+| 2026-12-20T02:27:33.705Z | eda6e5381d79 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 170.0s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T03:09:01.768Z | eda6e5381d79 | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/3 | 2488.0s | fresh |
