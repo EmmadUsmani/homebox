@@ -46,6 +46,11 @@ gateway attachment and delivers the credential at launch. See the
 A token file would require an extra long-lived copy and a separate rotation
 procedure.
 
+The [dedicated macOS account pilot](spikes/macos-vm-user.md#ownership-and-control-path)
+uses a signed-out gateway. Any future credential handoff across host accounts
+needs a reviewed path that keeps the owner's login files and CA signing key
+outside the worker account.
+
 ## Guest opt-in
 
 Proposed host commands are `box new NAME --github` and

@@ -293,6 +293,8 @@ egress and doctor passed.
    paths include the dyld caches and exclude the APFS Data volume alias.
    [Doctor](../internal/doctor/sandbox_darwin.go) probes the installed
    profiles against host files and the notification service.
+   The [dedicated account spike](spikes/macos-vm-user.md) traces the ownership,
+   launch domain and client changes a second host-side boundary would need.
 3. Guests use the second NIC for IPv4 egress and contact public DNS
    resolvers directly. Ubuntu provisioning removes the old proxy settings,
    redirects and Docker resolver override. The built-in NIC remains
