@@ -77,6 +77,11 @@ func install(r Rules, profile string, qemu bool) error {
 	}
 	if r.Daemon {
 		files = append(files, fileRule{r.HostPIDFile, readFile})
+		if r.CodexCredentials != "" {
+			if err := addVerifiedRule(fd, r.CodexCredentials, readTree|writeTree, unix.S_IFDIR); err != nil {
+				return fmt.Errorf("confine Codex credential store: %w", err)
+			}
+		}
 	} else {
 		files = append(files, fileRule{"/usr/bin/qemu-system-x86_64", execute},
 			fileRule{"/usr/share/qemu", readTree}, fileRule{"/usr/share/OVMF", readTree},

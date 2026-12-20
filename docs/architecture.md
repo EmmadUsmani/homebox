@@ -439,6 +439,17 @@ uses the systemd user manager with lingering. GPU passthrough remains a
 [spike](spikes/gpu-passthrough.md). The gateway's IPv4, NAT reflection and
 existing-flow limits apply here as well.
 
+## Experimental agent credential proxies
+
+[`internal/agentproxy`](../internal/agentproxy) owns the Claude Code and Codex
+request policies and Codex refresh. [`internal/proxytls`](../internal/proxytls)
+issues separate agent and GitHub leaves from their respective host CAs.
+The existing per-VM gateway routes opted-in synthetic destinations to the
+agent handlers. GitHub, the agent handlers and the Codex broker use the
+[same bounded DNS fallback](../internal/vmnet/proxy.go) after checking
+their own upstream allowlists. See the [credential proxy design](credential-proxy.md#experimental-agent-proxies)
+for guest wrappers and host state.
+
 ## GitHub credential proxy
 
 [`internal/githubproxy`](../internal/githubproxy) owns TLS material, request

@@ -276,6 +276,8 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-20T02:44:00.205Z | aae0c973fc83 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.6s | — |
 | 2026-12-20T02:52:21.797Z | 4f3b3fce8246 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.6s | — |
 | 2026-12-20T02:58:08.377Z | 90740b261e17 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 11.4s | — |
+| 2026-12-20T02:35:26.708Z | f06d67bc49eb | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 165.3s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T03:12:53.982Z | f06d67bc49eb | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/3 | 2247.2s | fresh |
 | 2026-12-20T02:27:33.705Z | eda6e5381d79 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 170.0s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-20T03:09:01.768Z | eda6e5381d79 | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/3 | 2488.0s | fresh |
 | 2026-12-20T03:15:38.051Z | 314138e66e6d | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
@@ -306,3 +308,9 @@ the same private test directory.
 | 2026-12-20T04:48:18.729Z | b4f866145d76 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 175.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-20T04:53:56.082Z | 3d379d7749d6 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/0 | 309.9s | fresh |
 | 2026-12-20T04:53:56.082Z | 3d379d7749d6 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/0 | 309.9s | fresh |
+| 2026-12-20T03:37:00.301Z | 5b035ab1f93d | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 174.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T03:41:21.294Z | 5b035ab1f93d | no | Mac14,10 | 27.2.1 | full | partial | android, containers, native, newsdigest, os, runtimes, services, doctor, e2e | FAIL | 7/2/0 | 246.7s | — |
+| 2026-12-20T04:35:00.817Z | 5b035ab1f93d | no | Mac14,10 | 27.2.1 | full | partial | android, containers, native, newsdigest, os, runtimes, services, doctor, e2e | FAIL | 16/2/2 | 1695.5s | fresh |
+| 2026-12-20T05:00:41.256Z | 5b035ab1f93d | no | Mac14,10 | 27.2.1 | full | partial | android, containers, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 18/0/2 | 1486.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T05:06:50.382Z | c6f24098b049 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T05:42:58.578Z | c6f24098b049 | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/3 | 2165.1s | fresh |

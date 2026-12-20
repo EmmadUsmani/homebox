@@ -3,10 +3,8 @@
 Phase 3 starts with GitHub on macOS and Linux hosts. Opted-in VMs can use the
 host's GitHub identity through a policy enforced on the host. The GitHub
 credential stays outside the guest. The
-[phase 3 exit check](plan.md#phases) also covers Claude Code and Codex, which
-each need a separate [subscription-billing test](decisions.md#agent-billing).
-The [agent billing spike](spikes/agent-proxy-billing.md) records the local
-client evidence and the remaining live checks.
+[phase 3 exit check](plan.md#phases) also covers the independent
+[Claude Code and Codex opt-ins](#experimental-agent-proxies).
 
 ## Routing and trust
 
@@ -186,3 +184,58 @@ guest environment, files and readable process memory for a SHA-256
 fingerprint. The scanner never receives the real host token. Inspect credential-delivery arguments,
 logs and image inputs on the host. Record the scope of the guest scan and
 the boundaries observed in the live run. Run the change and full test tiers.
+
+## Experimental agent proxies
+
+Claude Code and Codex have independent Ubuntu VM opt-ins. Use
+`box new NAME --claude` or `box new NAME --codex`, or use
+`box claude on NAME` and `box codex on NAME` while the VM is stopped.
+The guest commands `box-claude` and `box-codex` use separate client state
+under `~/.local/state/homebox-claude` and `~/.local/state/homebox-codex`.
+Native sign-in remains the default. The guest wrappers use public
+placeholders and a public CA scoped to those clients.
+
+Both clients passed the [owner-only billing pilot](spikes/agent-proxy-billing.md#owner-only-gateway-pilot).
+Claude Code completed six requests with no change in the owner's paid
+credit balance. Codex completed 14 follow-up prompts before the weekly
+meter rose, with no change in credits. Other sessions share the meters.
+The proxy does not cap spend or disable paid overflow.
+
+On the host, use an owner-only `~/.homebox/agent-credentials/` directory
+with mode `0700`. Set up the host sign-ins before opting in:
+
+- Claude Code uses a dedicated `claude setup-token` credential at
+  `claude-oauth-token`, a regular file with mode `0600`. Box reads it
+  into memory and passes it to the gateway on a private inherited descriptor.
+  The one-year setup token has no refresh grant. Rotate it on the host and
+  restart opted-in VMs when it expires.
+- Codex uses the dedicated `codex/` directory with mode `0700`. Sign in
+  with `CODEX_HOME=~/.homebox/agent-credentials/codex`, file credential
+  storage and `forced_login_method = "chatgpt"`. `auth.json` must have
+  mode `0600`. Stop Codex-enabled VMs before signing into that directory
+  again. A confined host broker locks across homebox refreshes, sends the
+  refresh to the exact OpenAI OAuth authority and atomically replaces
+  `auth.json`. The gateway receives the access token and account ID over
+  its inherited socket. Only the broker accesses the sign-in directory.
+
+The TCP 443 listeners exist inside the gateway's network stack at reserved
+documentation addresses. The guest commands use the gateway's TLS names.
+The proxy checks both SNI and HTTP authority. Its upstream client uses host
+egress policy, the [same DNS fallback as GitHub](#routing-and-trust)
+and verified public TLS for fixed providers. Claude allows only
+`POST /v1/messages` and `POST /v1/messages/count_tokens`. Codex allows
+model discovery and HTTP Responses inference. OAuth routes, redirects and
+WebSocket upgrades are refused. Only reviewed headers and numeric usage
+fields return to the guest. The model stream carries the provider's normal
+output. An upstream read failure aborts the guest response so clients can
+detect an incomplete stream. API keys are outside the proxy.
+
+Guest root can use the placeholder to make allowed requests against the
+opted-in account. Those requests can consume its usage allowance. Paid
+overflow settings belong to the provider account. Confirm quota and paid
+overflow before a live billing test.
+
+Use the matching `off` command while stopped to disable the listener and
+remove managed guest launchers and trust on the next boot. Saved images
+still carry the guest disk. A clone reconciles inherited proxy settings
+against its own host opt-in before use.

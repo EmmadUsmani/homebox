@@ -1,27 +1,27 @@
 # Agent proxy billing spike
 
-The December 2026 Mac probe verified how the installed clients send synthetic
-credentials. **Neither client has passed the live subscription billing test.**
-There was no provider traffic, account login, API key, or subscription spend.
-The [billing decision](../decisions.md#agent-billing) still applies.
+Both clients passed their [owner-only billing checks](#owner-only-gateway-pilot)
+on 2026-12-19. The Mac pilot used real subscription sign-ins through the
+gateway. The separate loopback probe used only synthetic credentials and
+made no provider requests. The [subscription-only rule](../decisions.md#agent-billing)
+applies to both clients.
 
 ## Claude Code
 
-**Verdict: hold.** Anthropic documents passing an existing Claude OAuth login
-through an LLM gateway. Its legal guidance also prohibits third-party
+**Owner-observed billing check passed.** Anthropic documents passing
+an existing Claude OAuth login through an LLM gateway. Its legal guidance also prohibits third-party
 developers from collecting, storing, or intermediating Claude credentials and
 from routing consumer-plan requests on behalf of their users. The documented
-pass-through keeps the real login in the client. Ask Anthropic whether a
-single-owner homebox installation may hold that login on the host and
-substitute it for a guest placeholder. Keep native per-VM sign-in until the
-scope is confirmed and a live billing test passes.
+pass-through keeps the real login in the client. The
+[owner accepted the terms risk](../decisions.md#claude-code-and-codex-credential-proxies)
+for this personal setup. The billing check establishes no vendor approval.
 [Gateway billing](https://code.claude.com/docs/en/llm-gateway#subscriptions-and-gateways)
 · [Authentication policy](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use)
 
 - **Model requests.** The native model host is `api.anthropic.com`. Claude Code
   sends a Claude login in `Authorization: Bearer …` and includes an OAuth
-  capability in `anthropic-beta`. Preserve both that capability and
-  `anthropic-version` if Anthropic confirms support for host substitution.
+  capability in `anthropic-beta`. The gateway forwards that header and
+  `anthropic-version` when it supplies the host login.
   Claude Code 2.1.332, with a fake `CLAUDE_CODE_OAUTH_TOKEN` and a loopback
   `ANTHROPIC_BASE_URL`, sent the placeholder on `POST /v1/messages` with the
   OAuth capability and without an `x-api-key` header.
@@ -39,11 +39,10 @@ scope is confirmed and a live billing test passes.
   upstream account. A base URL alone preserves the client's Claude login.
   [Authentication and precedence](https://code.claude.com/docs/en/authentication)
   · [Gateway billing](https://code.claude.com/docs/en/llm-gateway#subscriptions-and-gateways)
-- **Live billing evidence.** If Anthropic confirms the design, compare the
-  direct and proxied runs in Claude Settings → Usage and Claude Code
-  `/usage`. Record the plan window percentages before and after the paired
-  runs and confirm no usage credits were consumed. Record sanitized unified
-  rate-limit response fields if present and correlate them with the plan
+- **Live billing evidence.** Compare Claude Settings → Usage before and
+  after the gateway run. Use Claude Code `/usage` where available. Record
+  plan percentages and whether usage credits changed. Correlate sanitized
+  rate-limit response fields, when present, with the plan
   windows. No stable public contract for those response fields was established
   here. Local status shows the selected login. The test fixture proves that
   the client can select OAuth even with a fake credential.
@@ -53,11 +52,9 @@ scope is confirmed and a live billing test passes.
 
 ## Codex
 
-**Verdict: conditional.** Test Codex first. Start with the CLI's documented
-custom Responses provider using ChatGPT auth and an explicit host gateway
-URL. The loopback probe verified this client path over HTTP. It still needs a
-live billing run, TLS transport verification and a guest credential leak
-check. OpenAI documents a separate Sign in with ChatGPT preview for
+**Weekly plan check passed.** The installed CLI used a custom HTTP
+Responses provider with ChatGPT authentication through the TLS gateway.
+OpenAI documents a separate Sign in with ChatGPT preview for
 open-source applications if a distributed homebox integration needs its own
 OAuth client. Confirm eligibility and registration before adopting that
 route. OpenAI's consumer terms prohibit credential sharing and circumventing
@@ -111,8 +108,9 @@ the account's limits and use only the owner's authorized session.
 
 ## Live acceptance check
 
-1. Verify the test account has included quota and paid overflow is disabled
-   or unavailable. Use a dedicated disposable sign-in and an owner-only host
+1. Verify included quota and check paid overflow before sending a prompt.
+   Prefer disabled overflow. If the owner approves a metered check with
+   overflow available, stop on credit changes or limit warnings. Use a dedicated disposable sign-in and an owner-only host
    store. Keep API credentials absent and fail closed on missing OAuth,
    wrong authority or disallowed routes. Use the same model and small prompt
    for the direct and gateway runs.
@@ -128,8 +126,44 @@ the account's limits and use only the owner's authorized session.
    exchanges, browser sessions and token responses on the host. Follow the
    [credential proxy verification](../credential-proxy.md#verification) for
    leak checks and refusal tests.
-4. Clean up the dedicated state and revoke the test credential with the
-   provider. Do not sign out existing sessions to clean up a test session.
+4. Remove the disposable VM and scratch state. Leave owner-managed sign-ins
+   in place. Revoke disposable credentials only with the owner’s approval.
+
+## Owner-only gateway pilot
+
+On 2026-12-19 a disposable Ubuntu VM on a Mac used dedicated host
+subscription sign-ins. The owner authorized the following checks with
+included quota available. Claude had paid overflow enabled and Codex did
+not report its automatic reload setting. The pilot therefore tracked
+credits explicitly. Neither check guarantees that future requests stay
+within a plan's allowance.
+
+**Claude Code passed the owner-observed check.** The setup token received
+HTTP 403 from the usage endpoint. The owner compared Claude Settings →
+Usage before and after six proxied prompts instead. All six returned HTTP
+200 and the CLI exited successfully each time. A local JavaScript answer
+check did not match, so that answer's correctness is unknown. There were
+no retries or limit warnings. The balance and spent field stayed unchanged
+with usage credits enabled. Session usage rose by one percentage point
+and weekly usage stayed flat. Other sessions also used the account, so
+the unchanged credit balance was the deciding observation.
+
+**Codex passed the weekly plan check.** Codex 0.172.0 answered a small
+prompt directly and through the gateway. The initial rounded meter did
+not move. The confined broker rotated the access and refresh tokens,
+persisted the updated sign-in and served guest model discovery after
+renewal. A follow-up batch used GPT-6.2 Sol for all 14 proxied prompts.
+The host checked `account/rateLimits/read` before the batch and after each
+reply. The 10,080-minute meter first rose by one percentage point after
+prompt 14, ending the run. The balance remained zero and the credit flags
+did not change. The account-wide meter supports subscription usage but
+cannot isolate this batch from other clients.
+
+Both clients required the scoped CA. The gateway refused OAuth routes,
+missing placeholders and incorrect authorities. Bounded unprivileged
+scans found no host credential matches in sampled guest files, process
+environments or readable client memory. The VM and scratch state were
+removed. The owner retained both dedicated sign-ins.
 
 ## Reproduce the local check
 

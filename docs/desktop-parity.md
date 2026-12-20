@@ -18,6 +18,7 @@ exercises the local VM workflow in the full tier.
 | `new --nested-virt` | Enable nested virtualization in New VM, with status in Overview | Done for Ubuntu on supported Linux QEMU/KVM hosts |
 | `new --xcode / --xcode-source` | CLI | Opt-in macOS Xcode layer |
 | `new --github / --allow-workflows` and `github on / off` | CLI | [GitHub credential proxy](credential-proxy.md) configuration |
+| `new --claude / --codex` and `claude on / off`, `codex on / off` | CLI | [Experimental agent proxies](credential-proxy.md#experimental-agent-proxies) |
 | `new --force-provision` | Provision from scratch in New VM | Done |
 | `new --image` | Choose a compatible local saved image in New VM | Done |
 | `image ls` | Compatible saved images appear in the New VM picker | Creation picker only |

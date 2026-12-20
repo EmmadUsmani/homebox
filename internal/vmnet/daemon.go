@@ -59,10 +59,15 @@ func Run(ctx context.Context, config Config) (err error) {
 	if ctx.Err() != nil {
 		return nil
 	}
-	var gitHub map[netip.Addr]*gitHubListener
+	proxies := make(map[netip.Addr]*proxyListener)
 	if config.GitHub {
-		gitHub, err = loadGitHub(ctx, logger, hostEgress())
+		proxies, err = loadGitHub(ctx, logger, hostEgress())
 		if err != nil {
+			return err
+		}
+	}
+	if config.AgentProxy {
+		if err := loadAgents(ctx, config, logger, proxies); err != nil {
 			return err
 		}
 	}
@@ -72,7 +77,7 @@ func Run(ctx context.Context, config Config) (err error) {
 	logger.Info("VM network daemon ready")
 	results := make(chan error, 2)
 	go func() {
-		err := serveGatewayWithGitHub(ctx, listener, logger, gitHub)
+		err := serveGatewayWithProxies(ctx, listener, logger, proxies)
 		if ctx.Err() != nil || errors.Is(err, io.EOF) {
 			err = nil
 		}

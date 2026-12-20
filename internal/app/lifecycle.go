@@ -69,6 +69,11 @@ func (s *Service) startRecorded(ctx context.Context, name string, markedOnly boo
 			return err
 		}
 	}
+	if box.AgentProxyConfigured {
+		if err := s.configureAgentGuest(ctx, box, endpoint); err != nil {
+			return err
+		}
+	}
 	return s.authorizeLaptopKeys(ctx, name, endpoint)
 }
 

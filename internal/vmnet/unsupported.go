@@ -27,10 +27,12 @@ type GitHubLaunch struct {
 	AllowWorkflows   bool
 }
 
-func SpawnGitHub(string, []string, Config, string, *GitHubLaunch) (int, error) {
-	return 0, errUnsupported
-}
-
 func RunGitWorker(string, string) error {
 	return errUnsupported
 }
+
+func SpawnProxies(string, []string, Config, string, *GitHubLaunch, *AgentLaunch) (int, error) {
+	return 0, errUnsupported
+}
+
+func RunCodexBroker(string) error { return errUnsupported }

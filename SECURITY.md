@@ -415,7 +415,8 @@ permissions. Its owner-file checks guard the supervisor's normal publication
 path. The guest user can bypass them. Use a dedicated VM and scope its Git
 and provider credentials to the work you intend to authorize.
 
-- Log Claude Code and Codex in yourself, inside the VM. Those logins live there.
+- By default, sign in to Claude Code and Codex inside each VM. Those logins
+  live there.
 - On opted-in Ubuntu VMs, the [GitHub proxy](docs/credential-proxy.md) injects
   the host login after enforcing its policy. Only the public proxy CA and a
   placeholder are installed in the VM. The listener exists only inside the
@@ -424,6 +425,18 @@ and provider credentials to the work you intend to authorize.
   the host token or returning signed redirect URLs to the guest. Incoming Git
   objects are handled by a separate offline
   verifier. A compromised gateway can expose its own credential.
+- The [experimental agent proxies](docs/credential-proxy.md#experimental-agent-proxies)
+  install a public CA and placeholders for separate guest wrappers. Each
+  listener accepts only reviewed model routes for its exact TLS name.
+  Both upstream resolvers and all returned addresses used for connections
+  must pass the gateway egress policy. A guest with access can consume
+  subscription quota and any paid overflow enabled on the account.
+  Claude's token arrives over a private launch descriptor. The confined
+  Codex credential broker can read and update its dedicated host sign-in
+  directory. The gateway receives only the access token and account ID
+  through an inherited socket. The broker keeps refresh credentials and
+  OAuth responses off that channel. A compromised gateway can expose the
+  access token and ask the broker to refresh it.
 - Explicitly saved images carry the guest disk, including any logins.
   Managed profile bases start from a fresh cloud image.
 

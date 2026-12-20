@@ -596,13 +596,19 @@ owner decided to go ahead: homebox is a personal project that isn't sold or
 promoted, the token stays on a machine the owner owns and is never uploaded
 to a server, and that is close to signing in to the unmodified Claude Code
 client with the owner's own subscription. In their words: "I think we can go
-through with it. I think that's completely okay." The live billing check still
-has to pass before a proxied login replaces the per-VM sign-in, and the
-[subscription-only rule](#agent-billing) still holds.
+through with it. I think that's completely okay." The [subscription-only rule](#agent-billing)
+still holds.
 
 **Run the Codex live pilot** (owner, 2026-12-19): "Codex possible with live
 tests first. Yeah we can go through with this." The owner signs in for tests
 in the lead's chat, not in a worker's prompt.
+
+**Keep the agent proxies behind separate experimental opt-ins**
+(implementation, 2026-12-19). The guest wrappers use dedicated client
+profiles, so native sign-in remains available. Both clients passed the
+[owner-only billing checks](spikes/agent-proxy-billing.md#owner-only-gateway-pilot).
+A confined broker owns Codex renewal and persistence. The guest-facing
+gateway has no file access to the Codex sign-in store.
 
 **USB passthrough wording added to the design** (owner, 2026-12-19). The owner
 approved the two `docs/plan.md` additions from the [USB passthrough plan](usb-passthrough.md):

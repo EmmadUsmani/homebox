@@ -106,6 +106,10 @@ func (h *Host) Up(ctx context.Context, box state.Box, instance vm.Instance) (app
 	if err != nil {
 		return app.Session{}, err
 	}
+	agents, err := h.agentLaunch(home, box)
+	if err != nil {
+		return app.Session{}, err
+	}
 	daemonWrap, err := confine.Prepare(confine.Rules{
 		Daemon: true, RuntimeDir: dir, Executable: executable,
 		GatewaySocket: daemon.Socket, HostPIDFile: daemon.HostPIDFile,
@@ -119,15 +123,14 @@ func (h *Host) Up(ctx context.Context, box state.Box, instance vm.Instance) (app
 		return app.Session{}, fmt.Errorf("stop old network daemon: %w", err)
 	}
 	daemonArgs := append(daemonWrap[1:], executable, DaemonCommand)
+	var github *vmnet.GitHubLaunch
 	if box.GitHub && !box.ImageBuild {
-		launch, launchErr := h.githubLaunch(ctx, box)
-		if launchErr != nil {
-			return app.Session{}, launchErr
+		github, err = h.githubLaunch(ctx, box)
+		if err != nil {
+			return app.Session{}, err
 		}
-		_, err = vmnet.SpawnGitHub(daemonWrap[0], daemonArgs, daemon, executable, launch)
-	} else {
-		_, err = vmnet.Spawn(daemonWrap[0], daemonArgs, daemon)
 	}
+	_, err = vmnet.SpawnProxies(daemonWrap[0], daemonArgs, daemon, executable, github, agents)
 	if err != nil {
 		return app.Session{}, fmt.Errorf("start network daemon (log: %s): %w", daemon.LogFile, err)
 	}

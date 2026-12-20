@@ -28,6 +28,8 @@ var (
 
 // NewOptions overrides the default profile or VM size.
 type NewOptions struct {
+	ClaudeProxy     bool
+	CodexProxy      bool
 	checkpoint      *vm.MacCheckpoint
 	GitHub          bool
 	GitHubWorkflows bool
@@ -156,6 +158,9 @@ func (s *Service) New(ctx context.Context, options NewOptions) error {
 		if profile.OS == vm.DarwinGuest && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64" || options.Image != "") {
 			return errors.New("macOS guests require an Apple silicon Mac and an installer image")
 		}
+		if (options.ClaudeProxy || options.CodexProxy) && options.Profile != guest.DefaultProfile {
+			return errors.New("agent proxies require the Ubuntu profile")
+		}
 		if options.GitHub && options.Profile != guest.DefaultProfile {
 			return errors.New("--github requires the Ubuntu profile")
 		}
@@ -194,7 +199,9 @@ func (s *Service) newBox(ctx context.Context, options NewOptions, profile guest.
 		return err
 	}
 	box := state.Box{
-		GitHub: options.GitHub, GitHubWorkflows: options.GitHubWorkflows,
+		ClaudeProxy: options.ClaudeProxy, CodexProxy: options.CodexProxy,
+		AgentProxyConfigured: options.ClaudeProxy || options.CodexProxy || options.Image != "" && !baseImage && options.Profile == guest.DefaultProfile,
+		GitHub:               options.GitHub, GitHubWorkflows: options.GitHubWorkflows,
 		GitHubConfigured: options.GitHub || options.Image != "" && !baseImage && profile.OS != vm.DarwinGuest,
 		Name:             options.Name, Image: options.Image, BaseImage: baseImage, ImageBuild: build, Profile: options.Profile, Driver: s.Driver.Name(), Index: index,
 		CPUs: options.CPUs, MemoryGiB: options.MemoryGiB, NestedVirt: options.NestedVirt, XcodeVersion: options.XcodeVersion,
@@ -477,6 +484,14 @@ func (s *Service) runProvision(ctx context.Context, box state.Box, profile guest
 			return err
 		}
 		if err := s.configureGitHubGuest(ctx, box, endpoint); err != nil {
+			return err
+		}
+	}
+	if box.AgentProxyConfigured && !box.ImageBuild {
+		if err := setStep("agent-proxy"); err != nil {
+			return err
+		}
+		if err := s.configureAgentGuest(ctx, box, endpoint); err != nil {
 			return err
 		}
 	}
