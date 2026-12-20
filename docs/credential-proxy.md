@@ -39,9 +39,12 @@ Prefer the existing host `gh auth token --hostname github.com` login. The
 unconfined box launcher obtains the token at start and delivers it over an
 inherited private descriptor to the opted-in gateway. Keep it out of arguments,
 the gateway environment, logs, state files, and the guest. Missing or expired
-credentials fail closed. Restart the opted-in gateway to adopt a rotated host
-credential. A token file would require an extra long-lived copy and a separate
-rotation procedure.
+credentials fail closed. Stop and start the opted-in VM through box to recover
+from a gateway exit or adopt a rotated host credential. Box creates a fresh
+gateway attachment and delivers the credential at launch. See the
+[gateway socket recovery decision](decisions.md#gateway-socket-recovery).
+A token file would require an extra long-lived copy and a separate rotation
+procedure.
 
 ## Guest opt-in
 
