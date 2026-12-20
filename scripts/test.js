@@ -106,6 +106,10 @@ async function runSuite(options) {
     if (windows && (options.areas.length !== 1 || options.image || options.imageHome || options.imageFile)) {
         throw new Error("--area windows requires its own fresh Windows guest; run it alone without image flags");
     }
+    const windowsProfile = process.env.SMOKE_WINDOWS_PROFILE || "windows";
+    if (windows && !["windows", "windows-11"].includes(windowsProfile)) {
+        throw new Error("SMOKE_WINDOWS_PROFILE must be windows or windows-11");
+    }
     const windowsEnabled = windows && process.env.SMOKE_WINDOWS === "1" &&
         process.platform === "linux" && process.arch === "x64";
     const nestedAndroid = process.platform === "linux" && selected.smoke.includes("android") &&
@@ -133,7 +137,8 @@ async function runSuite(options) {
     let activeVerifier;
     let interrupted;
     let vmAttempted = false;
-    const vm = process.env.HOMEBOX_TEST_VM_NAME ?? "settingsvm";
+    const vm = process.env.HOMEBOX_TEST_VM_NAME ??
+        (windows && windowsProfile === "windows-11" ? "demo-win11" : "settingsvm");
     const index = Number(process.env.HOMEBOX_TEST_INDEX || 70);
     let imageSource = "—";
     const env = { ...process.env };
@@ -342,7 +347,10 @@ async function runSuite(options) {
                     provisionArgs = ["--profile", "macos", "--cpus", "4", "--memory", "8", "--disk", "80",
                         "--xcode", version, "--xcode-source", source];
                 }
-                if (windows) provisionArgs = ["--profile", "windows", "--cpus", "2", "--memory", "4", "--disk", "64"];
+                if (windows) {
+                    const cpus = windowsProfile === "windows-11" && os.availableParallelism() >= 4 ? "4" : "2";
+                    provisionArgs = ["--profile", windowsProfile, "--cpus", cpus, "--memory", "4", "--disk", "64"];
+                }
                 const imageArgs = useImage ? await smokeImage() : provisionArgs;
                 if (!interrupted) {
                     if (imageArgs === provisionArgs) imageSource = ios ? "macOS checkpoint + Xcode" : "fresh";

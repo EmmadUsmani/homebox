@@ -149,9 +149,16 @@ under normal confinement and never becomes the published image.
   using Windows DPAPI in a directory restricted to Administrators and
   SYSTEM. The viewer reads it over pinned SSH and serves it only to the
   authenticated, same-origin browser session. The viewer bridges RFB
-  through the existing loopback proxy. Windows guest provisioning
+  through the existing loopback proxy. For Other hosts, the client
+  verifies the exported SSH pin before selecting the Windows viewer
+  from the server identification in that session. Windows guest provisioning
   and end-to-end isolation are tracked in the
   [spike report](docs/spikes/windows-guests.md).
+  When the Windows OpenSSH service is absent, provisioning blocks inbound
+  TCP 22 while installing the Microsoft Win32-OpenSSH MSI, which requires
+  a pinned digest and a valid Authenticode signature. Provisioning removes
+  the temporary block after configuring the restricted listener and its
+  ingress rule.
 - **SSH** publishes through the gateway daemon. The daemon matches the
   Unix SSH peer's kernel pidfd to the QEMU launcher identity and watches
   the process for exit. Lima's own SSH forward stays on IPv4 loopback.

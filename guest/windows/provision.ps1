@@ -12,7 +12,24 @@ Get-NetRoute -InterfaceIndex $gateway.ifIndex -AddressFamily IPv4 -DestinationPr
 New-NetIPAddress -InterfaceIndex $gateway.ifIndex -IPAddress '@@GUEST_ADDRESS@@' -PrefixLength 24 -DefaultGateway '@@GATEWAY_ADDRESS@@' | Out-Null
 Set-DnsClientServerAddress -InterfaceIndex $gateway.ifIndex -ServerAddresses @(@@DNS@@)
 
-$sshd = Get-Service sshd
+# Install Microsoft's pinned Win32-OpenSSH package when the OS lacks sshd.
+$sshd = Get-Service sshd -ErrorAction SilentlyContinue
+if (!$sshd) {
+    New-NetFirewallRule -Name Homebox-SSH-Setup -DisplayName Homebox-SSH-Setup -Direction Inbound -Action Block -Protocol TCP -LocalPort 22 | Out-Null
+    $installer = Join-Path $env:TEMP 'homebox-openssh.msi'
+    try {
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -OutFile $installer -Uri 'https://github.com/PowerShell/Win32-OpenSSH/releases/download/10.4.0.0p1-Preview/OpenSSH-Win64-v10.4.0.0.msi'
+        if ((Get-FileHash $installer).Hash -ne '788d8643464a01eb63640a2fd746f9ed23d106b5a901a35f88dc8cd40e446ac9') { throw 'OpenSSH MSI digest mismatch' }
+        if ((Get-AuthenticodeSignature $installer).Status -ne 'Valid') { throw 'OpenSSH MSI signature validation failed' }
+        $options = @('/i', ('"{0}"' -f $installer), '/quiet', '/norestart', 'ADDLOCAL=Server')
+        $result = Start-Process msiexec.exe -ArgumentList $options -Wait -PassThru
+        if ($result.ExitCode -ne 0) { throw "OpenSSH install returned $($result.ExitCode)" }
+    } finally {
+        Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
+    }
+    $sshd = Get-Service sshd
+}
 if ($sshd.Status -eq 'Running') { Stop-Service sshd }
 Set-Service sshd -StartupType Manual
 $sshRoot = Join-Path $env:ProgramData 'ssh'
@@ -44,6 +61,8 @@ AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys
 New-ItemProperty -Path 'HKLM:\SOFTWARE\OpenSSH' -Name DefaultShell -Value "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -PropertyType String -Force | Out-Null
 Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue | Disable-NetFirewallRule
 New-NetFirewallRule -Name Homebox-SSH -DisplayName Homebox-SSH -Direction Inbound -Action Allow -Protocol TCP -LocalPort 22 -InterfaceAlias $ingress.Name -LocalAddress '@@INGRESS_ADDRESS@@' | Out-Null
+
+Get-NetFirewallRule -Name Homebox-SSH-Setup -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 
 $serviceBoot = Join-Path $sshRoot 'homebox-start-sshd.ps1'
 @'

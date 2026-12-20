@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/EmmadUsmani/homebox/internal/displayproxy"
+	"github.com/EmmadUsmani/homebox/internal/guest"
 	"github.com/EmmadUsmani/homebox/internal/state"
 	"github.com/EmmadUsmani/homebox/internal/vm"
 )
@@ -123,7 +124,7 @@ func (s *Service) validatePorts(box state.Box) error {
 	}
 	guests := map[int]bool{22: true}
 	for _, forward := range box.Forwards {
-		if forward.GuestPort == displayproxy.GuestPort || box.Profile == "windows" && forward.GuestPort == displayproxy.WindowsGuestPort {
+		if forward.GuestPort == displayproxy.GuestPort || guest.IsWindowsProfile(box.Profile) && forward.GuestPort == displayproxy.WindowsGuestPort {
 			return fmt.Errorf("guest port %d is reserved for the SSH desktop tunnel", forward.GuestPort)
 		}
 		if guests[forward.GuestPort] {

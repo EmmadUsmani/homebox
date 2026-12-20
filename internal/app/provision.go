@@ -134,7 +134,7 @@ func (s *Service) New(ctx context.Context, options NewOptions) error {
 				return err
 			}
 		}
-		if options.Profile == "windows" {
+		if guest.IsWindowsProfile(options.Profile) {
 			options.MemoryGiB = sizeOrDefault(options.MemoryGiB, 4)
 			options.DiskGiB = sizeOrDefault(options.DiskGiB, 64)
 			if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" ||

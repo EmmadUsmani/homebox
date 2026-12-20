@@ -103,11 +103,15 @@ loads the Linux confinement policy. Save and restore use standalone QEMU disks o
 
 ### Windows guests on Ubuntu
 
-The Windows profile uses the Microsoft Windows Server 2025 Desktop
-Experience evaluation on an x86-64 Ubuntu host with KVM, OVMF and swtpm.
+Windows guests require an x86-64 Ubuntu host with KVM, OVMF and swtpm.
+The `windows` profile uses the Windows Server 2025 Desktop Experience
+evaluation. For Windows 11 Pro, download the English (United States)
+x64 26H2 ISO from the [Microsoft download page](https://www.microsoft.com/en-us/software-download/windows11)
+and place it at `~/.homebox/iso/Win11_26H2_English_x64.iso`. Box checks
+the ISO against the profile's pinned SHA-256.
 
 ```sh
-box new win --profile windows --cpus 2 --memory 4 --disk 64
+box new win --profile windows-11 --cpus 2 --memory 4 --disk 64
 box ssh win
 box doctor win
 box desktop win
@@ -121,8 +125,9 @@ fails, run `box desktop win --install` to retry. To set a password for
 Windows desktop sign-in, open an interactive `box ssh win` session and
 run `Set-LocalUser -Name homebox -Password (Read-Host -AsSecureString)`.
 
-Run the isolated Windows smoke with
-`SMOKE_WINDOWS=1 scripts/test.sh full --area windows`. See the
+Run the Windows 11 smoke with
+`SMOKE_WINDOWS=1 SMOKE_WINDOWS_PROFILE=windows-11 scripts/test.sh full --area windows`.
+Leave `SMOKE_WINDOWS_PROFILE` unset to test Server 2025. See the
 [Windows guest spike](docs/spikes/windows-guests.md) for sources and
 measurements.
 
@@ -432,7 +437,9 @@ another SSH alias pinned in `~/.ssh/homebox_known_hosts`. Reachable VMs show
 live guest readings. A changed or missing pin blocks the connection. After an
 intentional rebuild, review and replace the host keys in **Settings** on the
 VM's host or run `box repin NAME` there. Then reinstall the
-laptop SSH config.
+laptop SSH config. For a published Windows guest, select its imported alias
+under **Other hosts**, then choose **Desktop → Connect**. The app reaches
+TightVNC through the guest's pinned SSH connection.
 
 See the [spike report](docs/spikes/wails-desktop.md) for the build background and
 [SECURITY.md](SECURITY.md#linux-guest-viewer) for Linux viewer isolation and limits.

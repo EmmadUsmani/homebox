@@ -27,6 +27,7 @@ type instanceRecord struct {
 	SSHLocalPort int    `json:"sshLocalPort"`
 	Config       struct {
 		OS       string          `json:"os"`
+		Images   []image         `json:"images"`
 		VMOpts   vmOptions       `json:"vmOpts"`
 		Networks []networkConfig `json:"networks"`
 		User     struct {
