@@ -570,3 +570,20 @@ the Linux verifiers already use, so nothing appears on the physical monitor. On
 the Macs, leave out the `desktop` test area unless the owner asks for a Mac run.
 The owner accepted that desktop behaviour specific to macOS then goes
 unverified until a Mac run is requested.
+
+## Claude Code and Codex credential proxies
+
+**Build both proxies; accept the Claude terms risk** (owner, 2026-12-19). The
+[billing spike](spikes/agent-proxy-billing.md) put Claude Code on hold because
+Anthropic's terms forbid developers to intermediate Claude credentials. The
+owner decided to go ahead: homebox is a personal project that isn't sold or
+promoted, the token stays on a machine the owner owns and is never uploaded
+to a server, and that is close to signing in to the unmodified Claude Code
+client with the owner's own subscription. In their words: "I think we can go
+through with it. I think that's completely okay." The live billing check still
+has to pass before a proxied login replaces the per-VM sign-in, and the
+[subscription-only rule](#agent-billing) still holds.
+
+**Run the Codex live pilot** (owner, 2026-12-19): "Codex possible with live
+tests first. Yeah we can go through with this." The owner signs in for tests
+in the lead's chat, not in a worker's prompt.
