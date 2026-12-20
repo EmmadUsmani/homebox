@@ -572,6 +572,11 @@ with `box github off NAME` while it is stopped. The guest uses the usual
 credential on the host and applies the
 [GitHub request policy](docs/credential-proxy.md) to proxy requests.
 
+Fetch private release assets with `gh release download` or a
+`https://github.com/OWNER/REPO/releases/download/TAG/FILE` URL. Repository
+archives work through GitHub's ZIP and tar.gz URLs or
+`gh api repos/OWNER/REPO/zipball` and `gh api repos/OWNER/REPO/tarball`.
+
 Workflow changes and dispatches are disabled by default. Use
 `box github on NAME --allow-workflows` if this VM needs them. Actions may run
 with repository secrets and permissions outside the proxy.

@@ -439,7 +439,9 @@ policy and Git push verification. The host launcher delivers a limited
 certificate and its key, public upstream trust roots, and the host credential
 over an inherited descriptor. The gateway serves two synthetic destinations
 inside netstack and uses the existing public IPv4 egress checks upstream. A
-second inherited channel connects an offline, separately confined Git
+read-only download can use a second upstream request to GitHub's delivery
+hosts. The delivery hosts have no guest-facing listeners. A second inherited
+channel connects an offline, separately confined Git
 verifier. Its verification cache and quarantine are temporary, with caps on
 pack input, inflated object bytes, object count, and runtime. See the
 [design](credential-proxy.md) for the request policy and threat model.

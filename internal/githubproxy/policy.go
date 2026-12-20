@@ -13,8 +13,10 @@ import (
 )
 
 const (
-	GitHost = "github.com"
-	APIHost = "api.github.com"
+	GitHost          = "github.com"
+	APIHost          = "api.github.com"
+	ArchiveHost      = "codeload.github.com"
+	ReleaseAssetHost = "release-assets.githubusercontent.com"
 )
 
 var denied = errors.New("GitHub operation refused by homebox")
@@ -26,6 +28,9 @@ const (
 	Discovery    Operation = "git-discovery"
 	UploadPack   Operation = "git-upload-pack"
 	ReceivePack  Operation = "git-receive-pack"
+	Archive      Operation = "archive"
+	ReleaseAsset Operation = "release-asset"
+	ReleaseFile  Operation = "release-download"
 	apiBodyLimit           = 2 << 20
 )
 
@@ -50,6 +55,7 @@ var routes = []route{
 	{"GET", "/repos/:owner/:repo", false},
 	{"GET", "/repos/:owner/:repo/:collection", false},
 	{"GET", "/repos/:owner/:repo/:collection/:id", false},
+	{"GET", "/repos/:owner/:repo/releases/tags/*", false},
 	{"GET", "/repos/:owner/:repo/contents/*", false},
 	{"GET", "/repos/:owner/:repo/git/ref/*", false},
 	{"GET", "/repos/:owner/:repo/git/matching-refs/*", false},
@@ -89,10 +95,26 @@ func (p Policy) Classify(req *http.Request, authority string) (Operation, error)
 	}
 	switch authority {
 	case GitHost:
+		if req.Method == http.MethodGet && req.URL.RawQuery == "" && len(parts) >= 4 {
+			switch {
+			case parts[2] == "archive" && archiveFormat(parts[len(parts)-1]) != "":
+				return Archive, nil
+			case len(parts) >= 6 && parts[2] == "releases" && parts[3] == "download":
+				return ReleaseFile, nil
+			}
+		}
 		return gitOperation(req, parts)
 	case APIHost:
 		if req.Method == http.MethodPost && req.URL.Path == "/graphql" && req.URL.RawQuery == "" {
 			return API, nil
+		}
+		if req.Method == http.MethodGet && req.URL.RawQuery == "" && len(parts) >= 4 && parts[0] == "repos" {
+			switch {
+			case parts[3] == "zipball" || parts[3] == "tarball":
+				return Archive, nil
+			case len(parts) == 6 && parts[3] == "releases" && parts[4] == "assets" && decimalID.MatchString(parts[5]):
+				return ReleaseAsset, nil
+			}
 		}
 		for _, r := range routes {
 			if req.Method == r.method && (!r.workflows || p.AllowWorkflows) && matches(r.path, parts) {
@@ -102,6 +124,17 @@ func (p Policy) Classify(req *http.Request, authority string) (Operation, error)
 	}
 	return "", denied
 }
+
+func archiveFormat(filename string) string {
+	for _, format := range []string{"zip", "tar.gz"} {
+		if len(filename) > len(format)+1 && strings.HasSuffix(filename, "."+format) {
+			return format
+		}
+	}
+	return ""
+}
+
+var decimalID = regexp.MustCompile(`^[1-9][0-9]*$`)
 
 func gitOperation(req *http.Request, parts []string) (Operation, error) {
 	if len(parts) < 3 || parts[1] == ".git" {

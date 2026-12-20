@@ -20,6 +20,7 @@ func TestPolicy(t *testing.T) {
 		{"GET", "/", false, true},
 		{"POST", "/", false, false},
 		{"GET", "/repos/owner/repo", false, true},
+		{"GET", "/repos/owner/repo/releases/tags/v1.0.0", false, true},
 		{"GET", "/repos/owner/repo/actions/runs/1", false, true},
 		{"GET", "/repos/owner/repo/actions/runs/1/logs", true, false},
 		{"POST", "/user/repos", false, true},

@@ -414,7 +414,10 @@ and provider credentials to the work you intend to authorize.
 - On opted-in Ubuntu VMs, the [GitHub proxy](docs/credential-proxy.md) injects
   the host login after enforcing its policy. Only the public proxy CA and a
   placeholder are installed in the VM. The listener exists only inside the
-  per-VM netstack. Incoming Git objects are handled by a separate offline
+  per-VM netstack. For approved release and archive downloads, the gateway
+  fetches bytes from allowlisted GitHub delivery hosts without forwarding
+  the host token or returning signed redirect URLs to the guest. Incoming Git
+  objects are handled by a separate offline
   verifier. A compromised gateway can expose its own credential.
 - Explicitly saved images carry the guest disk, including any logins.
   Managed profile bases start from a fresh cloud image.
