@@ -187,6 +187,12 @@ func launchQEMU(path string, args []string) error {
 			return err
 		}
 	}
+	env := []string{"PATH=/usr/bin:/bin", "LANG=C.UTF-8", "HOME=" + rules.RuntimeDir}
+	if launching && rules.USBSpike != nil {
+		args = append(args, "-device", "qemu-xhci,id=usb-spike-xhci",
+			"-device", "usb-host,id=usb-spike-phone,bus=usb-spike-xhci.0,hostdevice="+rules.USBSpike.Node)
+		env = append(env, "LD_PRELOAD="+rules.USBSpike.Library)
+	}
 	if err := install(rules, path, true); err != nil {
 		return err
 	}
@@ -195,8 +201,7 @@ func launchQEMU(path string, args []string) error {
 			return fmt.Errorf("publish QEMU launch PID: %w", err)
 		}
 	}
-	return unix.Exec("/usr/bin/qemu-system-x86_64", append([]string{"qemu-system-x86_64"}, args...),
-		[]string{"PATH=/usr/bin:/bin", "LANG=C.UTF-8", "HOME=" + rules.RuntimeDir})
+	return unix.Exec("/usr/bin/qemu-system-x86_64", append([]string{"qemu-system-x86_64"}, args...), env)
 }
 
 func restrictQEMU(args []string, rules Rules) error {
