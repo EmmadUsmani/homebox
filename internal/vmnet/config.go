@@ -11,11 +11,13 @@ import (
 )
 
 const (
-	GitHubGitIP = "192.0.2.10"
-	GitHubAPIIP = "192.0.2.11"
-	GatewayIP   = "10.114.0.1"
-	Subnet      = "10.114.0.0/24"
-	guestMAC    = "\x52\x55\x0a\x72\x00\x15"
+	GitHubGitIP   = "192.0.2.10"
+	GitHubAPIIP   = "192.0.2.11"
+	ClaudeProxyIP = "192.0.2.12"
+	CodexProxyIP  = "192.0.2.13"
+	GatewayIP     = "10.114.0.1"
+	Subnet        = "10.114.0.0/24"
+	guestMAC      = "\x52\x55\x0a\x72\x00\x15"
 )
 
 // GuestMAC returns the MAC configured on the VM's socket NIC.
@@ -32,6 +34,7 @@ type Endpoint struct {
 // Config identifies a VM and its host-side network and runtime files.
 type Config struct {
 	GitHub          bool
+	AgentProxy      bool
 	Name            string
 	Socket          string
 	HostPIDFile     string
@@ -46,6 +49,7 @@ type Config struct {
 func (c Config) Args() []string {
 	return []string{
 		"--github=" + strconv.FormatBool(c.GitHub),
+		"--agent-proxy=" + strconv.FormatBool(c.AgentProxy),
 		"--name=" + c.Name,
 		"--socket=" + c.Socket,
 		"--host-pid-file=" + c.HostPIDFile,
@@ -63,6 +67,7 @@ func ParseArgs(args []string) (Config, error) {
 	var config Config
 	flags := flag.NewFlagSet("_vmnet", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
+	flags.BoolVar(&config.AgentProxy, "agent-proxy", false, "load agent proxy launch descriptor")
 	flags.BoolVar(&config.GitHub, "github", false, "load GitHub proxy launch descriptors")
 	flags.StringVar(&config.Name, "name", "", "VM name")
 	flags.StringVar(&config.Socket, "socket", "", "gateway socket path")

@@ -598,6 +598,12 @@ has to pass before a proxied login replaces the per-VM sign-in, and the
 tests first. Yeah we can go through with this." The owner signs in for tests
 in the lead's chat, not in a worker's prompt.
 
+**Keep the agent proxies behind separate experimental opt-ins**
+(implementation, 2026-12-19). The guest wrappers use dedicated client
+profiles, so the owner can continue using native sign-in while billing is
+unresolved. A confined broker owns Codex renewal and persistence. The
+guest-facing gateway has no file access to the Codex sign-in store.
+
 **USB passthrough wording added to the design** (owner, 2026-12-19). The owner
 approved the two `docs/plan.md` additions from the [USB passthrough plan](usb-passthrough.md):
 a requirements row (later, opt-in per VM and per port) and an isolation bullet

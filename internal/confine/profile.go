@@ -26,21 +26,22 @@ const LinuxSSHGuestAddress = "192.168.5.15"
 const WindowsSSHMAC = "52:54:00:12:34:56"
 
 type Rules struct {
-	RuntimeDir      string
-	Launcher        string
-	Home            string
-	LimaHome        string
-	Executable      string
-	executableAlias string
-	DarwinGuest     bool
-	WindowsGuest    bool
-	Daemon          bool
-	GatewaySocket   string
-	HostPIDFile     string
-	ConnectTCP      []int
-	ConnectUDP      []int
-	BindTCP         []Bind
-	BindUDP         []Bind
+	RuntimeDir       string
+	Launcher         string
+	Home             string
+	LimaHome         string
+	Executable       string
+	executableAlias  string
+	DarwinGuest      bool
+	WindowsGuest     bool
+	Daemon           bool
+	CodexCredentials string
+	GatewaySocket    string
+	HostPIDFile      string
+	ConnectTCP       []int
+	ConnectUDP       []int
+	BindTCP          []Bind
+	BindUDP          []Bind
 }
 
 // Bind permits a TCP listener on loopback or on the LAN.
@@ -168,6 +169,14 @@ func writeFilesAndProcesses(profile *strings.Builder, rules Rules, runtimeDir st
 		fmt.Fprintf(profile, "(allow file-read* (subpath %s) (literal %s))\n", runtimeDir, executable)
 		allowParents(profile, path.Dir(rules.RuntimeDir))
 		allowParents(profile, path.Dir(rules.Executable))
+		if rules.CodexCredentials != "" {
+			dir, err := profilePath(rules.CodexCredentials)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(profile, "(allow file-read* file-write* (subpath %s))\n", dir)
+			allowParents(profile, path.Dir(rules.CodexCredentials))
+		}
 		if rules.HostPIDFile != "" {
 			pidFile, err := profilePath(rules.HostPIDFile)
 			if err != nil {

@@ -164,3 +164,47 @@ guest environment, files and readable process memory for a SHA-256
 fingerprint. The scanner never receives the real host token. Inspect credential-delivery arguments,
 logs and image inputs on the host. Record the scope of the guest scan and
 the boundaries observed in the live run. Run the change and full test tiers.
+
+## Experimental agent proxies
+
+Claude Code and Codex have independent Ubuntu VM opt-ins. Use
+`box new NAME --claude` or `box new NAME --codex`, or use
+`box claude on NAME` and `box codex on NAME` while the VM is stopped.
+The guest commands `box-claude` and `box-codex` use separate client state
+under `~/.local/state/homebox-claude` and `~/.local/state/homebox-codex`.
+Continue using native sign-in until that client's
+[billing acceptance check](spikes/agent-proxy-billing.md#live-acceptance-check)
+passes. The guest commands use public placeholders and a public CA scoped
+to those clients.
+
+On the host, use an owner-only `~/.homebox/agent-credentials/` directory
+with mode `0700`. Set up the host sign-ins before opting in:
+
+- Claude Code uses a dedicated `claude setup-token` credential at
+  `claude-oauth-token`, a regular file with mode `0600`. Box reads it
+  into memory and passes it to the gateway on a private inherited descriptor.
+  The one-year setup token has no refresh grant. Rotate it on the host and
+  restart opted-in VMs when it expires.
+- Codex uses the dedicated `codex/` directory with mode `0700`. Sign in
+  with `CODEX_HOME=~/.homebox/agent-credentials/codex`, file credential
+  storage and `forced_login_method = "chatgpt"`. `auth.json` must have
+  mode `0600`. Stop Codex-enabled VMs before signing into that directory
+  again. A confined host broker locks across homebox refreshes, sends the
+  refresh to the exact OpenAI OAuth authority and atomically replaces
+  `auth.json`. The gateway receives the access token and account ID over
+  its inherited socket. Only the broker accesses the sign-in directory.
+
+The TCP 443 listeners exist inside the gateway's network stack at reserved
+documentation addresses. The guest commands use the gateway's TLS names.
+The proxy checks both SNI and HTTP authority. Its upstream client uses host
+egress policy, fixed providers and verified public TLS. Claude allows only
+`POST /v1/messages` and `POST /v1/messages/count_tokens`. Codex allows
+model discovery and HTTP Responses inference. OAuth routes, redirects and
+WebSocket upgrades are refused. Only reviewed headers and numeric usage
+fields return to the guest. The model stream carries the provider's normal
+output. API keys are outside the proxy.
+
+Use the matching `off` command while stopped to disable the listener and
+remove managed guest launchers and trust on the next boot. Saved images
+still carry the guest disk. A clone reconciles inherited proxy settings
+against its own host opt-in before use.

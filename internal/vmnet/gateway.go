@@ -50,7 +50,7 @@ var (
 	guestAddress   = stackAddress(guestIP)
 )
 
-func serveGatewayWithGitHub(ctx context.Context, listener net.Listener, logger *slog.Logger, github map[netip.Addr]*gitHubListener) error {
+func serveGatewayWithProxies(ctx context.Context, listener net.Listener, logger *slog.Logger, proxies map[netip.Addr]*proxyListener) error {
 	stop := context.AfterFunc(ctx, func() { listener.Close() })
 	defer stop()
 	conn, err := listener.Accept()
@@ -61,14 +61,14 @@ func serveGatewayWithGitHub(ctx context.Context, listener net.Listener, logger *
 	// Only a single attachment can feed this stack.
 	listener.Close()
 	logger.Info("guest network connected")
-	return gatewaySessionWithGitHub(ctx, conn, logger, hostEgress(), github)
+	return gatewaySessionWithProxies(ctx, conn, logger, hostEgress(), proxies)
 }
 
 func gatewaySession(ctx context.Context, conn net.Conn, logger *slog.Logger, upstream gatewayEgress) error {
-	return gatewaySessionWithGitHub(ctx, conn, logger, upstream, nil)
+	return gatewaySessionWithProxies(ctx, conn, logger, upstream, nil)
 }
 
-func gatewaySessionWithGitHub(ctx context.Context, conn net.Conn, logger *slog.Logger, upstream gatewayEgress, github map[netip.Addr]*gitHubListener) error {
+func gatewaySessionWithProxies(ctx context.Context, conn net.Conn, logger *slog.Logger, upstream gatewayEgress, proxies map[netip.Addr]*proxyListener) error {
 	ctx, cancel := context.WithCancel(ctx)
 	link := channel.New(frameQueue, frameMax, gatewayMAC)
 	network := stack.New(stack.Options{
@@ -76,7 +76,7 @@ func gatewaySessionWithGitHub(ctx context.Context, conn net.Conn, logger *slog.L
 		TransportProtocols: []stack.TransportProtocolFactory{tcp.NewProtocol, udp.NewProtocol, icmp.NewProtocol4},
 	})
 	flows := newFlows(ctx, network, logger, upstream)
-	flows.github = github
+	flows.proxies = proxies
 	var workers sync.WaitGroup
 	defer func() {
 		cancel()

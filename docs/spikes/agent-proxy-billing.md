@@ -131,6 +131,23 @@ the account's limits and use only the owner's authorized session.
 4. Clean up the dedicated state and revoke the test credential with the
    provider. Do not sign out existing sessions to clean up a test session.
 
+## Owner-only gateway pilot
+
+The 2026-12-19 Mac pilot used the owner's dedicated subscription sign-ins.
+Codex 0.172.0 answered the same small prompt directly and from a disposable
+Ubuntu guest through the gateway. It used GPT-6.2 Sol. The included weekly
+meter was rounded and did not move during the successful request. The credit
+balance was zero before and after. The usage response did not establish
+whether automatic reload was enabled. Billing attribution remains
+inconclusive. The confined broker rotated both Codex tokens and atomically
+persisted the renewed sign-in. Guest model discovery worked after renewal.
+
+The Claude Code setup token could not read the account usage endpoint
+(HTTP 403). Paid overflow and included allowance could not be checked from
+that sign-in, so the pilot stopped before sending a Claude model request.
+The guest gateway refused the OAuth route for both clients. Continue native
+per-VM sign-in pending the remaining billing checks.
+
 ## Reproduce the local check
 
 Use the installed macOS CLIs and the [loopback probe](../../spikes/agent-proxy/probe.js).

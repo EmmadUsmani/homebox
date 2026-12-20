@@ -38,6 +38,13 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) == 3 && os.Args[1] == vmnet.CodexBrokerCommand {
+		if err := vmnet.RunCodexBroker(os.Args[2]); err != nil {
+			fmt.Fprintln(os.Stderr, "Codex credential broker:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	// The per-VM network daemon is box re-executing itself; it needs none of
 	// the service wiring below.
 	if len(os.Args) > 1 && os.Args[1] == isolation.DaemonCommand {

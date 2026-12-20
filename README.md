@@ -564,6 +564,18 @@ Workflow changes and dispatches are disabled by default. Use
 `box github on NAME --allow-workflows` if this VM needs them. Actions may run
 with repository secrets and permissions outside the proxy.
 
+## Experimental Claude Code and Codex proxies
+
+Ubuntu VMs can opt into a host-managed subscription login with
+`box new NAME --claude` and/or `--codex`. For a stopped VM, use
+`box claude on NAME` or `box codex on NAME`, then start it. Use
+`box-claude` or `box-codex` in the guest. To remove access, stop the VM,
+run the matching `off` command, and start it again.
+
+Keep using native per-VM sign-in until the
+[subscription billing checks](docs/credential-proxy.md#experimental-agent-proxies)
+pass. The proxies use dedicated host sign-ins and separate guest profiles.
+
 ## Development
 
 ```sh

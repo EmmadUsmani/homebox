@@ -24,6 +24,7 @@ type Application interface {
 	DesktopInstall(context.Context, string) error
 	Desktop(context.Context, string, bool, func(string) error) error
 	New(context.Context, app.NewOptions) error
+	ConfigureAgentProxy(context.Context, string, string, bool) error
 	ConfigureGitHub(context.Context, string, bool, bool) error
 	RebuildImage(context.Context, string, string, int) error
 	SaveImage(context.Context, string, string, string) error
@@ -80,6 +81,8 @@ func newCommand(service Application, version string, isTerminal func(io.Reader) 
 	root.AddCommand(
 		newBoxCommand(service, version),
 		githubCommand(service),
+		agentProxyCommand(service, "claude", "Claude Code"),
+		agentProxyCommand(service, "codex", "Codex"),
 		imageCommand(service, version),
 		resizeCommand(service),
 		hostCommand(service),
@@ -127,6 +130,8 @@ func newBoxCommand(service Application, version string) *cobra.Command {
 		options.Name = name
 		return service.New(ctx, options)
 	})
+	cmd.Flags().BoolVar(&options.ClaudeProxy, "claude", false, "Enable the experimental host Claude Code credential proxy")
+	cmd.Flags().BoolVar(&options.CodexProxy, "codex", false, "Enable the experimental host Codex credential proxy")
 	cmd.Flags().BoolVar(&options.GitHub, "github", false, "Enable the host GitHub credential proxy")
 	cmd.Flags().BoolVar(&options.GitHubWorkflows, "allow-workflows", false, "Allow GitHub workflow changes and dispatches")
 	cmd.Flags().BoolVar(&options.ForceProvision, "force-provision", false, "Run full provisioning and bypass the profile base image")

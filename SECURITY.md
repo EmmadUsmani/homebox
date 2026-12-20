@@ -406,6 +406,15 @@ and provider credentials to the work you intend to authorize.
   placeholder are installed in the VM. The listener exists only inside the
   per-VM netstack. Incoming Git objects are handled by a separate offline
   verifier. A compromised gateway can expose its own credential.
+- The [experimental agent proxies](docs/credential-proxy.md#experimental-agent-proxies)
+  install a public CA and placeholders for separate guest wrappers. Each
+  listener accepts only reviewed model routes for its exact TLS name.
+  Claude's token arrives over a private launch descriptor. The confined
+  Codex credential broker can read and update its dedicated host sign-in
+  directory. The gateway receives only the access token and account ID
+  through an inherited socket. The broker keeps refresh credentials and
+  OAuth responses off that channel. A compromised gateway can expose the
+  access token and ask the broker to refresh it.
 - Explicitly saved images carry the guest disk, including any logins.
   Managed profile bases start from a fresh cloud image.
 

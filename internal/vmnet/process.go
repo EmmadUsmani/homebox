@@ -22,15 +22,15 @@ const (
 
 // Spawn starts exe in a new session with args followed by config.Args().
 func Spawn(exe string, args []string, config Config) (int, error) {
-	return spawn(exe, args, config, "", nil)
+	return spawn(exe, args, config, "", nil, nil)
 }
 
-func SpawnGitHub(exe string, args []string, config Config, executable string, launch *GitHubLaunch) (int, error) {
-	config.GitHub = true
-	return spawn(exe, args, config, executable, launch)
+func SpawnProxies(exe string, args []string, config Config, executable string, github *GitHubLaunch, agents *AgentLaunch) (int, error) {
+	config.GitHub, config.AgentProxy = github != nil, agents != nil
+	return spawn(exe, args, config, executable, github, agents)
 }
 
-func spawn(exe string, args []string, config Config, executable string, launch *GitHubLaunch) (int, error) {
+func spawn(exe string, args []string, config Config, executable string, launch *GitHubLaunch, agents *AgentLaunch) (int, error) {
 	if err := config.validate(); err != nil {
 		return 0, err
 	}
@@ -53,6 +53,13 @@ func spawn(exe string, args []string, config Config, executable string, launch *
 	command.Stderr = file
 	if launch != nil {
 		closeFiles, err := startGitHub(config, executable, launch, command)
+		if err != nil {
+			return 0, err
+		}
+		defer closeFiles()
+	}
+	if agents != nil {
+		closeFiles, err := startAgents(config, executable, command, agents)
 		if err != nil {
 			return 0, err
 		}

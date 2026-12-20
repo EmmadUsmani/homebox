@@ -26,7 +26,7 @@ type GitHubLaunch struct {
 	AllowWorkflows   bool
 }
 
-func loadGitHub(ctx context.Context, logger *slog.Logger, egress gatewayEgress) (map[netip.Addr]*gitHubListener, error) {
+func loadGitHub(ctx context.Context, logger *slog.Logger, egress gatewayEgress) (map[netip.Addr]*proxyListener, error) {
 	secret := os.NewFile(3, "GitHub launch data")
 	defer secret.Close()
 	var launch GitHubLaunch
@@ -68,10 +68,10 @@ func loadGitHub(ctx context.Context, logger *slog.Logger, egress gatewayEgress) 
 		Verifier: &githubproxy.PackVerifier{Transport: transport, Token: launch.Token, Worker: worker},
 	}
 	slots := make(chan struct{}, 4)
-	listeners := make(map[netip.Addr]*gitHubListener, 2)
+	listeners := make(map[netip.Addr]*proxyListener, 2)
 	for address, host := range map[string]string{GitHubGitIP: githubproxy.GitHost, GitHubAPIIP: githubproxy.APIHost} {
 		listenCtx, stop := context.WithCancel(ctx)
-		listener := &gitHubListener{ctx: listenCtx, stop: stop, connections: make(chan net.Conn)}
+		listener := &proxyListener{ctx: listenCtx, stop: stop, connections: make(chan net.Conn)}
 		handler := proxy.Handler(host)
 		server := &http.Server{
 			BaseContext:       func(net.Listener) context.Context { return ctx },
@@ -143,13 +143,13 @@ func githubTransport(egress gatewayEgress, roots *x509.CertPool) *http.Transport
 	}
 }
 
-type gitHubListener struct {
+type proxyListener struct {
 	ctx         context.Context
 	stop        context.CancelFunc
 	connections chan net.Conn
 }
 
-func (l *gitHubListener) Accept() (net.Conn, error) {
+func (l *proxyListener) Accept() (net.Conn, error) {
 	select {
 	case c := <-l.connections:
 		return c, nil
@@ -158,15 +158,15 @@ func (l *gitHubListener) Accept() (net.Conn, error) {
 	}
 }
 
-func (l *gitHubListener) Close() error   { l.stop(); return nil }
-func (l *gitHubListener) Addr() net.Addr { return &net.TCPAddr{Port: 443} }
+func (l *proxyListener) Close() error   { l.stop(); return nil }
+func (l *proxyListener) Addr() net.Addr { return &net.TCPAddr{Port: 443} }
 
-type routedGitHubConn struct {
+type routedProxyConn struct {
 	net.Conn
 	done chan struct{}
 }
 
-func (c *routedGitHubConn) Close() error {
+func (c *routedProxyConn) Close() error {
 	defer func() {
 		select {
 		case c.done <- struct{}{}:
@@ -176,8 +176,8 @@ func (c *routedGitHubConn) Close() error {
 	return c.Conn.Close()
 }
 
-func (l *gitHubListener) route(ctx context.Context, conn net.Conn) {
-	c := &routedGitHubConn{Conn: conn, done: make(chan struct{}, 1)}
+func (l *proxyListener) route(ctx context.Context, conn net.Conn) {
+	c := &routedProxyConn{Conn: conn, done: make(chan struct{}, 1)}
 	defer c.Close()
 	select {
 	case l.connections <- c:

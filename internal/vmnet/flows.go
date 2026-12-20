@@ -59,7 +59,7 @@ func hostEgress() gatewayEgress {
 }
 
 type flows struct {
-	github   map[netip.Addr]*gitHubListener
+	proxies  map[netip.Addr]*proxyListener
 	egress   gatewayEgress
 	ctx      context.Context
 	network  *stack.Stack
@@ -145,7 +145,7 @@ func (f *flows) forwardTCP(request *tcp.ForwarderRequest) {
 	defer f.release()
 	id := request.ID()
 	if id.RemoteAddress == guestAddress && id.LocalAddress.Len() == 4 && id.LocalPort == 443 {
-		if listener := f.github[netip.AddrFrom4(id.LocalAddress.As4())]; listener != nil {
+		if listener := f.proxies[netip.AddrFrom4(id.LocalAddress.As4())]; listener != nil {
 			var queue waiter.Queue
 			endpoint, err := request.CreateEndpoint(&queue)
 			request.Complete(false)
