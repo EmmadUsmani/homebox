@@ -1,6 +1,6 @@
 # Agent logins
 
-The owner signs in to Claude Code and Codex inside each VM today.
+By default, the owner signs in to Claude Code and Codex inside each VM.
 [Provisioning](../guest/common/agents.sh) installs the clients, and each fresh VM
 starts with its own home directory. The goal is to cut the browser work for new
 VMs while keeping the existing SSH boundary, VM isolation and opt-in control.
@@ -8,8 +8,8 @@ The [spike](spikes/agent-logins.md) records vendor guidance, the observed Linux
 credential layout and the shell tests.
 
 The [experimental agent proxies](credential-proxy.md#experimental-agent-proxies)
-use dedicated host sign-ins and separate guest commands. Continue using
-ordinary per-VM sign-in until the live subscription billing check passes.
+use dedicated host sign-ins and separate guest commands. Both passed the
+[owner-only billing checks](spikes/agent-proxy-billing.md#owner-only-gateway-pilot).
 
 ## GitHub CLI
 
@@ -58,7 +58,7 @@ tmux sessions and panes that retain older environments.
   [image design](images-and-sleep.md). Treat the image as sensitive.
 - The [phase 3 credential proxy](plan.md#phases) is the design for keeping
   credentials out of the guest. The [billing spike](spikes/agent-proxy-billing.md)
-  checks placeholder behavior and tracks the live billing prerequisite.
+  records placeholder behavior and the live billing results.
 
 The [two-VM refresh experiment](spikes/agent-logins.md#two-vm-experiment-pending-owner-approval)
 requires explicit approval before touching any real login. A duplicate

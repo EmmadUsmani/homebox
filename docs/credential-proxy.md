@@ -3,10 +3,8 @@
 Phase 3 starts with GitHub on macOS and Linux hosts. Opted-in VMs can use the
 host's GitHub identity through a policy enforced on the host. The GitHub
 credential stays outside the guest. The
-[phase 3 exit check](plan.md#phases) also covers Claude Code and Codex, which
-each need a separate [subscription-billing test](decisions.md#agent-billing).
-The [agent billing spike](spikes/agent-proxy-billing.md) records the local
-client evidence and the remaining live checks.
+[phase 3 exit check](plan.md#phases) also covers the independent
+[Claude Code and Codex opt-ins](#experimental-agent-proxies).
 
 ## Routing and trust
 
@@ -194,10 +192,14 @@ Claude Code and Codex have independent Ubuntu VM opt-ins. Use
 `box claude on NAME` and `box codex on NAME` while the VM is stopped.
 The guest commands `box-claude` and `box-codex` use separate client state
 under `~/.local/state/homebox-claude` and `~/.local/state/homebox-codex`.
-Continue using native sign-in until that client's
-[billing acceptance check](spikes/agent-proxy-billing.md#live-acceptance-check)
-passes. The guest commands use public placeholders and a public CA scoped
-to those clients.
+Native sign-in remains the default. The guest wrappers use public
+placeholders and a public CA scoped to those clients.
+
+Both clients passed the [owner-only billing pilot](spikes/agent-proxy-billing.md#owner-only-gateway-pilot).
+Claude Code completed six requests with no change in the owner's paid
+credit balance. Codex completed 14 follow-up prompts before the weekly
+meter rose, with no change in credits. Other sessions share the meters.
+The proxy does not cap spend or disable paid overflow.
 
 On the host, use an owner-only `~/.homebox/agent-credentials/` directory
 with mode `0700`. Set up the host sign-ins before opting in:
@@ -219,7 +221,8 @@ with mode `0700`. Set up the host sign-ins before opting in:
 The TCP 443 listeners exist inside the gateway's network stack at reserved
 documentation addresses. The guest commands use the gateway's TLS names.
 The proxy checks both SNI and HTTP authority. Its upstream client uses host
-egress policy, fixed providers and verified public TLS. Claude allows only
+egress policy, the [same DNS fallback as GitHub](#routing-and-trust)
+and verified public TLS for fixed providers. Claude allows only
 `POST /v1/messages` and `POST /v1/messages/count_tokens`. Codex allows
 model discovery and HTTP Responses inference. OAuth routes, redirects and
 WebSocket upgrades are refused. Only reviewed headers and numeric usage

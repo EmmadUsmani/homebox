@@ -577,9 +577,9 @@ Ubuntu VMs can opt into a host-managed subscription login with
 `box-claude` or `box-codex` in the guest. To remove access, stop the VM,
 run the matching `off` command, and start it again.
 
-Keep using native per-VM sign-in until the
-[subscription billing checks](docs/credential-proxy.md#experimental-agent-proxies)
-pass. The proxies use dedicated host sign-ins and separate guest profiles.
+Native per-VM sign-in remains the default. Both proxies passed the
+[owner-only billing checks](docs/credential-proxy.md#experimental-agent-proxies).
+Review paid overflow settings before granting a guest access.
 
 ## Development
 
