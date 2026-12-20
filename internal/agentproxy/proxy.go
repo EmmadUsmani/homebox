@@ -158,8 +158,13 @@ func (p Proxy) forward(w http.ResponseWriter, r *http.Request) (int, int) {
 	copyRateLimits(w.Header(), response.Header)
 	w.WriteHeader(response.StatusCode)
 	controller := http.NewResponseController(w)
-	_ = controller.Flush()
-	_, _ = io.Copy(flushingWriter{w, controller}, reader)
+	if err := controller.Flush(); err != nil {
+		panic(http.ErrAbortHandler)
+	}
+	if _, err := io.Copy(flushingWriter{w, controller}, reader); err != nil {
+		// Returning normally after headers would signal a complete model stream.
+		panic(http.ErrAbortHandler)
+	}
 	return response.StatusCode, upstreamStatus
 }
 

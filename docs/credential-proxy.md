@@ -207,7 +207,8 @@ egress policy, fixed providers and verified public TLS. Claude allows only
 model discovery and HTTP Responses inference. OAuth routes, redirects and
 WebSocket upgrades are refused. Only reviewed headers and numeric usage
 fields return to the guest. The model stream carries the provider's normal
-output. API keys are outside the proxy.
+output. An upstream read failure aborts the guest response so clients can
+detect an incomplete stream. API keys are outside the proxy.
 
 Guest root can use the placeholder to make allowed requests against the
 opted-in account. Those requests can consume its usage allowance. Paid

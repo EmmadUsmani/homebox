@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -106,4 +107,35 @@ type fixedCodexIdentity struct{ ClaudeToken }
 
 func (fixedCodexIdentity) Identity() (Identity, error) {
 	return Identity{Access: "host-access", Account: "host-account"}, nil
+}
+
+func TestInterruptedModelStreamFailsClientRead(t *testing.T) {
+	proxy := Proxy{Host: CodexHost, Credentials: fixedCodexIdentity{}, Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": {"text/event-stream"}},
+			Body:       io.NopCloser(io.MultiReader(strings.NewReader("data: partial\n\n"), iotest.ErrReader(io.ErrUnexpectedEOF))),
+		}, nil
+	})}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.TLS = &tls.ConnectionState{ServerName: CodexHost}
+		proxy.ServeHTTP(w, r)
+	}))
+	defer server.Close()
+	req, err := http.NewRequest(http.MethodPost, server.URL+"/backend-api/codex/responses", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = CodexHost
+	req.Header.Set("Authorization", "Bearer "+Placeholder)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := server.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK || string(body) != "data: partial\n\n" || err == nil {
+		t.Fatalf("expected interrupted stream, got status %d, body %q, error %v", resp.StatusCode, body, err)
+	}
 }
