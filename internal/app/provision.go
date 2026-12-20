@@ -54,6 +54,15 @@ func (s *Service) NewDefaults() (NewOptions, error) {
 	return options, err
 }
 
+// CheckNestedVirt reports whether this host and driver support nested virtualization.
+func (s *Service) CheckNestedVirt() error {
+	driver, ok := s.Driver.(interface{ CheckNestedVirt() error })
+	if !ok {
+		return errors.New("--nested-virt is unsupported by this VM driver")
+	}
+	return driver.CheckNestedVirt()
+}
+
 // ProvisionError identifies a failure after the VM record was reserved.
 type ProvisionError struct {
 	Name string
@@ -110,11 +119,7 @@ func (s *Service) New(ctx context.Context, options NewOptions) error {
 		return errors.New("CPU, memory and disk sizes must be positive")
 	}
 	if options.NestedVirt {
-		driver, ok := s.Driver.(interface{ CheckNestedVirt() error })
-		if !ok {
-			return errors.New("--nested-virt is unsupported by this VM driver")
-		}
-		if err := driver.CheckNestedVirt(); err != nil {
+		if err := s.CheckNestedVirt(); err != nil {
 			return err
 		}
 	}

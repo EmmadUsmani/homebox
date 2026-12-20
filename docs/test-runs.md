@@ -253,3 +253,17 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-20T03:12:53.982Z | f06d67bc49eb | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/3 | 2247.2s | fresh |
 | 2026-12-20T02:27:33.705Z | eda6e5381d79 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 170.0s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-20T03:09:01.768Z | eda6e5381d79 | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/3 | 2488.0s | fresh |
+| 2026-12-20T03:15:38.051Z | 314138e66e6d | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T04:17:07.955Z | 314138e66e6d | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | FAIL | 18/1/3 | 3686.8s | fresh |
+The [sleep and resume spike](spikes/sleep-resume.md) ran its VM checks
+separately from the static Ubuntu change tier. The initial change runs
+hit Unix socket path length limits and a procfs path rejected by the
+Landlock fixture. The passing run used a short project-local symlink to
+the same private test directory.
+| 2026-12-20T01:50:51.318Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 19.9s | — |
+| 2026-12-20T01:51:20.054Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 8.3s | — |
+| 2026-12-20T01:51:46.353Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 11.1s | — |
+| 2026-12-20T01:52:20.754Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | PASS | 7/0/0 | 10.9s | — |
+| 2026-12-20T02:02:18.484Z | 1c15b8731aac | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | doctor, desktop | PASS | 18/0/0 | 157.1s | lane-desktop-ubuntu from the isolated GUI fixture store (disk SHA-256 352ce9e8704954866335413853207dafb11282b4766ce4e084147555e12a9f0f) |
+| 2026-12-20T03:41:31.662Z | 6de3824b5756 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/1 | 173.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T03:41:31.662Z | 6de3824b5756 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/1 | 173.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |

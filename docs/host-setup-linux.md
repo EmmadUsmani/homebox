@@ -245,7 +245,8 @@ instead of presenting a chooser on the host's live desktop.
 For the full GUI lifecycle, start from empty disposable state. The verifier
 creates its own short state directory under home, checks host setup and creates
 a two-CPU, 4-GiB Ubuntu guest through the app. New VM uses the automatic profile
-base image. The app does not expose a saved-image picker. The verifier also
+base image in this verifier. The New VM dialog also supports full provisioning
+and compatible saved images. The verifier
 checks reprovisioning, stopped-VM resizing and loopback port publishing,
 restart, and exact-name deletion. Keep enough disk space for the base build.
 

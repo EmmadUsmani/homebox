@@ -133,7 +133,7 @@ async function runSuite(options) {
     let activeVerifier;
     let interrupted;
     let vmAttempted = false;
-    const vm = "settingsvm";
+    const vm = process.env.HOMEBOX_TEST_VM_NAME ?? "settingsvm";
     const index = Number(process.env.HOMEBOX_TEST_INDEX || 70);
     let imageSource = "—";
     const env = { ...process.env };
@@ -223,6 +223,9 @@ async function runSuite(options) {
     console.log(`Selected ${tier} (${level} smoke): ${areas.join(", ") || "static checks only"}`);
 
     try {
+        if (!/^[a-z][a-z0-9-]{0,30}$/.test(vm)) {
+            throw new Error("HOMEBOX_TEST_VM_NAME must be a valid VM name");
+        }
         if ((selected.e2e || selected.doctor || selected.smoke.length || selected.desktop === "run") &&
             (!Number.isInteger(index) || index < 1 || index > 99)) {
             throw new Error("HOMEBOX_TEST_INDEX must be an integer from 1 to 99");

@@ -51,6 +51,24 @@ func (s *Service) ListImages() ([]state.Image, error) {
 	return images, err
 }
 
+// CreationImages lists saved images usable as inputs to New. Managed profile
+// bases are selected automatically by New and kept outside the saved image store.
+func (s *Service) CreationImages() ([]state.Image, error) {
+	images, err := s.ListImages()
+	if err != nil {
+		return nil, err
+	}
+	usable := images[:0]
+	for _, image := range images {
+		profile, err := s.Profiles.Get(image.Profile)
+		if err == nil && profile.OS != vm.DarwinGuest && profile.OS != vm.WindowsGuest &&
+			!image.MacCheckpoint && s.checkImageCompatibility(image) == nil {
+			usable = append(usable, image)
+		}
+	}
+	return usable, nil
+}
+
 func (s *Service) RemoveImage(name string) error {
 	return s.Store.WithLock(func() error { return s.Store.RemoveImage(name) })
 }
