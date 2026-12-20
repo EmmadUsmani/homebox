@@ -172,12 +172,12 @@ published SSH and HTTP range all use the index from
 
 ```sh
 listeners=$(sudo /usr/sbin/lsof -nP -iTCP -sTCP:LISTEN -Fn)
-printf '%s\n' "$listeners" | /usr/bin/awk -v index="$index" '
+printf '%s\n' "$listeners" | /usr/bin/awk -v vm_index="$index" '
   /^n/ {
     sub(/^.*:/, "")
-    first = 10000 + 100 * index
+    first = 10000 + 100 * vm_index
     port = $0 + 0
-    if (port == 2200 + index || port == 32200 + index ||
+    if (port == 2200 + vm_index || port == 32200 + vm_index ||
         (port >= first && port < first + 100)) collision=1
   }
   END { exit collision }'
