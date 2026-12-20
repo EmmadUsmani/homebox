@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -138,5 +139,29 @@ func TestDownloadRoutesRefuseOtherRequests(t *testing.T) {
 				t.Errorf("status %d, want 403", w.Code)
 			}
 		})
+	}
+}
+
+func TestInterruptedDownloadFailsClientRead(t *testing.T) {
+	p := Proxy{Token: "host-token", Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(io.MultiReader(strings.NewReader(strings.Repeat("a", 8192)), iotest.ErrReader(io.ErrUnexpectedEOF))),
+		}, nil
+	})}
+	server := httptest.NewServer(p.Handler(APIHost))
+	defer server.Close()
+	req, err := http.NewRequest(http.MethodGet, server.URL+"/repos/owner/repo/zipball/main", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = APIHost
+	response, err := server.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if _, err := io.ReadAll(response.Body); err == nil {
+		t.Fatal("client accepted a truncated archive")
 	}
 }

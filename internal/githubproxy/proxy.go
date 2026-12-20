@@ -126,7 +126,10 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		}
 	}
 	w.WriteHeader(response.StatusCode)
-	io.Copy(w, response.Body)
+	if _, err := io.Copy(w, response.Body); err != nil {
+		// Headers are committed. A normal return would mark a truncated stream complete.
+		panic(http.ErrAbortHandler)
+	}
 	return response.StatusCode, op
 }
 

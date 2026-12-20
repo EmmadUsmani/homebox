@@ -103,7 +103,9 @@ that were validated.
   Archive redirects must match the requested repository and format. Fetch
   the bytes with a new request without the host token, guest headers or
   cookies. Stream the file back through the original response, keeping the
-  signed URL, redirect headers and delivery errors on the host.
+  signed URL, redirect headers and delivery errors on the host. If the
+  upstream stream fails after headers have been sent, abort the response so
+  the client can detect an incomplete file.
 - **GraphQL.** Parse the document and require exactly one operation. Check
   mutation field names independently of aliases, and refuse top-level
   mutation fragments. Allow reviewed mutation fields only. Reject unknown mutations and credential
