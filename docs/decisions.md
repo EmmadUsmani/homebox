@@ -378,8 +378,18 @@ long-term flow.
 the lead's worker overnight under the owner's autonomy grant). Lima 2.3.0
 hands VZ and QEMU a connected descriptor at boot. A daemon restarted at the
 same socket path cannot replace that connection. Keep the same fail-closed
-network and surface the recovery commands. Live recovery remains open and
-would require a change to how the drivers hold the connection.
+network and surface the recovery commands.
+
+**Keep stop/start for gateway recovery** (2026-12-19). The owner approved
+live recovery if a simple fix was available. The source review found that
+restarting the daemon leaves both drivers on their original connection.
+A supervisor that only keeps a copy of the accepted descriptor can hide
+EOF, but a worker can die halfway through a length-prefixed frame or after
+buffering bytes. A replacement reader cannot recover those boundaries.
+A supervisor would have to own the transport and frame boundaries across
+worker lifetimes, or the drivers would have to attach a fresh connection.
+Either approach needs lifecycle and confinement changes. Close the
+investigation with the [existing recovery procedure](../SECURITY.md#the-vm-and-the-network).
 
 ## Profile base images
 

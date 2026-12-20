@@ -176,6 +176,11 @@ The VM reaches the internet through [box's own gateway](docs/architecture.md#net
 - Flows are capped per VM: a VM that opens connections too fast is refused, not
   given the host's whole network stack.
 
+If the per-VM gateway daemon exits, public egress and the daemon's published
+SSH relay go down. Use `box stop NAME` followed by `box start NAME` to
+establish a fresh confined gateway connection. See the
+[gateway socket recovery decision](docs/decisions.md#gateway-socket-recovery).
+
 ### Your laptop and the VM
 
 - SSH lands in the VM, through a relay box runs only while the VM's host process
@@ -195,9 +200,6 @@ The VM reaches the internet through [box's own gateway](docs/architecture.md#net
   static forward remains bound to the same host address and port when
   the guest replaces the service at its published port.
   [Lima plain mode](https://lima-vm.io/docs/config/plain/)
-
-If the per-VM gateway daemon exits, egress stays blocked. Stop and start
-the VM through box to establish a fresh confined gateway connection.
 
 ### Autostart
 
