@@ -55,6 +55,12 @@ On 2026-11-28, the [box-in-box spike](spikes/box-in-box.md) ran at
 C program. Inner doctor reported 90 passes, two ICMP failures caused
 by overlapping IPv4 addresses, and two skips.
 
+The [sleep and resume spike](spikes/sleep-resume.md) ran its VM checks
+separately from the static Ubuntu change tier. The initial change runs
+hit Unix socket path length limits and a procfs path rejected by the
+Landlock fixture. The passing run used a short project-local symlink to
+the same private test directory.
+
 ## Runner history
 
 | UTC time | Commit | Dirty | Host model | OS | Tier | Scope | Areas | Result | Pass/Fail/Skip | Duration | VM source |
@@ -244,3 +250,7 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
 | 2026-12-20T01:33:48.718Z | 48a5ebd2d6ea | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.5s | — |
+| 2026-12-20T01:50:51.318Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 19.9s | — |
+| 2026-12-20T01:51:20.054Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 8.3s | — |
+| 2026-12-20T01:51:46.353Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 11.1s | — |
+| 2026-12-20T01:52:20.754Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | PASS | 7/0/0 | 10.9s | — |
