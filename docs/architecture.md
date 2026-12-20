@@ -238,14 +238,34 @@ The second NIC connects to box's IPv4 gateway over a Unix socket. The
 [Go network config](../internal/vmnet/config.go) supplies the socket NIC MAC
 and expected DHCP subnet to [Ubuntu provisioning](../guest/ubuntu/network.sh).
 
-Lima 2.3.0 dials the socket at launch. On macOS, the VZ network device holds
-a [file-handle attachment](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/vz/vm_darwin.go).
-On Linux, QEMU receives a [connected socket netdev descriptor](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/qemu/qemu.go).
-On EOF, QEMU's [stream backend](https://github.com/qemu/qemu/blob/v10.2.0/net/socket.c)
-closes that descriptor and can accept again only if it owns a listening
-descriptor. The VZ attachment also remains bound to its original connection.
-Recreating the socket path does not reconnect either device. Box reports a
-dead daemon and a stop/start creates a fresh attachment.
+Lima 2.3.0 dials the socket at launch. On macOS, the VZ network device has a
+datagram file-handle attachment. Lima's
+[packet bridge](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/vz/network_darwin.go#L59-L104)
+translates between that attachment and one gateway stream. The bridge has no
+redial path. A Lima change could reconnect the bridge while keeping the
+datagram attachment, or use Virtualization.framework's
+[runtime attachment setter](https://developer.apple.com/documentation/virtualization/vznetworkdevice/attachment)
+to install a new attachment and bridge.
+On Linux, Lima [dials the socket and passes it to QEMU](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/qemu/qemu_driver.go#L893-L925)
+as a connected descriptor. On EOF, QEMU's
+[stream backend](https://github.com/qemu/qemu/blob/v10.2.0/net/socket.c#L154-L185)
+closes that descriptor and can accept again only in listener mode.
+Recreating the socket path does not reconnect either driver. Box reports a
+dead daemon, and a stop/start creates a fresh attachment.
+
+The daemon [accepts one connection](../internal/vmnet/gateway.go) and owns
+the frame decoder and network stack for that session. Retaining the daemon's
+end of the stream in another process can suppress EOF, but the new worker
+can start mid-frame, and the old worker's buffered bytes and active flows
+are lost. A frame-aware supervisor or a driver-level reattachment would
+need to preserve the VM's attachment identity across recovery. On Linux,
+the launcher verifies the connected gateway peer path and stream type, and
+doctor checks that the running QEMU still holds a connected stream.
+The relay separately uses a pidfd to authenticate QEMU's SSH listener.
+On macOS, the relay checks the recorded host process and its TCP listener.
+See the
+[recovery decision](decisions.md#gateway-socket-recovery).
+
 On Ubuntu 26.04 with Lima 2.3.0 and QEMU 10.2.1, a killed gateway daemon
 was reported by both status and doctor. Restarting the VM restored public
 egress and doctor passed.
@@ -273,6 +293,8 @@ egress and doctor passed.
    paths include the dyld caches and exclude the APFS Data volume alias.
    [Doctor](../internal/doctor/sandbox_darwin.go) probes the installed
    profiles against host files and the notification service.
+   The [dedicated account spike](spikes/macos-vm-user.md) traces the ownership,
+   launch domain and client changes a second host-side boundary would need.
 3. Guests use the second NIC for IPv4 egress and contact public DNS
    resolvers directly. Ubuntu provisioning removes the old proxy settings,
    redirects and Docker resolver override. The built-in NIC remains

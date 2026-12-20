@@ -378,8 +378,18 @@ long-term flow.
 the lead's worker overnight under the owner's autonomy grant). Lima 2.3.0
 hands VZ and QEMU a connected descriptor at boot. A daemon restarted at the
 same socket path cannot replace that connection. Keep the same fail-closed
-network and surface the recovery commands. Live recovery remains open and
-would require a change to how the drivers hold the connection.
+network and surface the recovery commands.
+
+**Keep stop/start for gateway recovery** (2026-12-19). The owner approved
+live recovery if a simple fix was available. The source review found that
+restarting the daemon leaves both drivers on their original connection.
+A supervisor that only keeps a copy of the accepted descriptor can hide
+EOF, but a worker can die halfway through a length-prefixed frame or after
+buffering bytes. A replacement reader cannot recover those boundaries.
+A supervisor would have to own the transport and frame boundaries across
+worker lifetimes, or the drivers would have to attach a fresh connection.
+Either approach needs lifecycle and confinement changes. Close the
+investigation with the [existing recovery procedure](../SECURITY.md#the-vm-and-the-network).
 
 ## Profile base images
 
@@ -570,3 +580,26 @@ the Linux verifiers already use, so nothing appears on the physical monitor. On
 the Macs, leave out the `desktop` test area unless the owner asks for a Mac run.
 The owner accepted that desktop behaviour specific to macOS then goes
 unverified until a Mac run is requested.
+
+## Claude Code and Codex credential proxies
+
+**Build both proxies; accept the Claude terms risk** (owner, 2026-12-19). The
+[billing spike](spikes/agent-proxy-billing.md) put Claude Code on hold because
+Anthropic's terms forbid developers to intermediate Claude credentials. The
+owner decided to go ahead: homebox is a personal project that isn't sold or
+promoted, the token stays on a machine the owner owns and is never uploaded
+to a server, and that is close to signing in to the unmodified Claude Code
+client with the owner's own subscription. In their words: "I think we can go
+through with it. I think that's completely okay." The live billing check still
+has to pass before a proxied login replaces the per-VM sign-in, and the
+[subscription-only rule](#agent-billing) still holds.
+
+**Run the Codex live pilot** (owner, 2026-12-19): "Codex possible with live
+tests first. Yeah we can go through with this." The owner signs in for tests
+in the lead's chat, not in a worker's prompt.
+
+**USB passthrough wording added to the design** (owner, 2026-12-19). The owner
+approved the two `docs/plan.md` additions from the [USB passthrough plan](usb-passthrough.md):
+a requirements row (later, opt-in per VM and per port) and an isolation bullet
+(Linux hosts only, one port's device nodes, off by default, never saved into
+images). In their words: "Yeah we can approve that plan now."
