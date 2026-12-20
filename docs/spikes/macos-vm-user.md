@@ -119,9 +119,10 @@ APFS volume. It verifies the downloaded payload against the profile and the
 existing raw conversion against the owner's trusted cache metadata.
 [Stock Lima](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/instance/start.go)
 skips downloading and converting the image when the instance already has a
-disk. A build-time Go overlay in the pilot adds one step to the scratch
-`box` binary after stock `limactl create` writes the instance config. It
-clones the verified raw file directly to the instance disk and extends it
+disk. Stock `limactl create` [also prepares the disk](https://github.com/lima-vm/lima/blob/v2.3.0/cmd/limactl/start.go#L565-L583).
+A build-time Go overlay in the scratch `box` binary bypasses that command.
+It stages the usual Ubuntu config, version and worker SSH key as in the
+[saved-image path](../../internal/vm/lima/image.go), then clones the verified raw file directly to the instance disk and extends it
 to 20 GiB with a sparse truncate. Both operations must succeed before the
 usual confined start. There is no disk byte-copy fallback. The checkout,
 installed `box`, signed Lima binary and Seatbelt profiles are unchanged.
@@ -182,8 +183,8 @@ Before approving the invocation, confirm these preconditions.
 - Include every other Homebox store as an extra absolute argument,
   including any custom `HOMEBOX_HOME`, other accounts' stores readable by
   the owner, and test state outside the standard scratch paths. The script
-  includes the owner's default store and `.hb-w-*/state` and
-  `.hb-smoke-*` scratch stores automatically. Postpone if a known store
+  includes the owner's default store and both `.hb-*` and `.hb-*/state`
+  scratch stores in the owner's home automatically. Postpone if a known store
   is inaccessible. The inventory uses stopped as well as running records,
   including custom host ports, and checks TCP listeners and UDP endpoints.
 - Coordinate a window with other launchers. Existing workloads can keep
@@ -202,8 +203,10 @@ Before approving the invocation, confirm these preconditions.
   accounts while the pilot runs and contains no owner data or private keys.
 
 After approval the lead can invoke the single script using the private
-password prompt. Substitute the four reviewed paths and append additional
-store roots as needed.
+password prompt. From `spikes/macos-vm-user/`, `sudo /bin/sh pilot.sh`
+uses the containing checkout, Homebrew Lima and Go under `/opt/homebrew`,
+and the owner's Volta Node shim. For different tools or additional stores,
+substitute the four reviewed paths and append the store roots.
 
 ```sh
 sudo /bin/sh /absolute/checkout/spikes/macos-vm-user/pilot.sh \
