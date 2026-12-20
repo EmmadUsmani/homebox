@@ -1,9 +1,8 @@
-# USB passthrough (draft plan)
+# USB passthrough (plan)
 
-Status: draft, not built. The owner asked for a plan on 2026-12-03 (see the
-[decision](decisions.md#usb-passthrough)). The [design document](plan.md)
-doesn't cover it yet. The proposed wording below needs the owner's approval
-before it goes into `docs/plan.md`.
+Status: planned, not built. The owner asked for a plan on 2026-12-03 (see the
+[decision](decisions.md#usb-passthrough)) and approved the
+[design document](plan.md) wording below on 2026-12-19.
 
 ## Goal
 

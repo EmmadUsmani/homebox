@@ -587,7 +587,7 @@ shellcheck --shell=sh guest/*/*.sh
 - [Agent logins](docs/agent-logins.md): signing agents in once per host instead of per VM (design, not built).
 - [Credential proxy design](docs/credential-proxy.md): host-held GitHub credentials and per-VM policy.
 - [Agent proxy billing spike](docs/spikes/agent-proxy-billing.md): Claude Code and Codex placeholder tests and billing acceptance checks.
-- [USB passthrough plan](docs/usb-passthrough.md): opt-in device passthrough on Linux hosts (draft, not built).
+- [USB passthrough plan](docs/usb-passthrough.md): opt-in device passthrough on Linux hosts (planned, not built).
 - [GPU passthrough plan](docs/gpu-passthrough.md): single-GPU passthrough on the Ubuntu host (planned, not built).
 - [Agent factory](factory/README.md): running a bounded Codex build loop inside a guest.
 - [Observability and the desktop app](docs/observability.md): status, live logs and the desktop app.
