@@ -518,6 +518,12 @@ blocked by default. Each VM can opt in to those operations. Existing GitHub
 automation runs with its own permissions outside the proxy. See the
 [credential proxy design](credential-proxy.md).
 
+The owner approved public DNS fallback and support for private GitHub
+release assets and repository archives on 2026-12-19. The proxy uses a second
+independent resolver and streams approved redirects through the current
+listener to keep signed URLs on the host. See the
+[download policy](credential-proxy.md#request-policy).
+
 ## USB passthrough
 
 **Plan USB device passthrough for Linux hosts** (owner, 2026-12-03). The owner

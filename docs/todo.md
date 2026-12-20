@@ -30,7 +30,6 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 
 ## Agent factory and upstream follow-ups
 
-- **GitHub proxy follow-ups.** Resolve GitHub's upstream addresses through more than one DNS provider; the proxy uses only Quad9 today. Decide whether to proxy `objects.githubusercontent.com` and `codeload.github.com`, so private release assets and archive downloads authenticate.
 - **Claude Code proxy.** Confirm with Anthropic whether a single-owner host
   may substitute its subscription login for a guest placeholder. Then verify
   included plan usage. See the [billing spike](spikes/agent-proxy-billing.md#claude-code).

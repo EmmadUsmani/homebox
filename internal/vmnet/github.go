@@ -108,13 +108,6 @@ func loadGitHub(ctx context.Context, logger *slog.Logger, egress gatewayEgress) 
 }
 
 func githubTransport(egress gatewayEgress, roots *x509.CertPool) *http.Transport {
-	resolver := &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
-		address := netip.MustParseAddr("9.9.9.9")
-		if reason := egress.denialReason(address); reason != "" {
-			return nil, errors.New("GitHub DNS destination refused")
-		}
-		return egress.dial(ctx, network+"4", netip.AddrPortFrom(address, 53).String())
-	}}
 	return &http.Transport{
 		TLSClientConfig:       &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12},
 		TLSHandshakeTimeout:   5 * time.Second,
@@ -123,24 +116,56 @@ func githubTransport(egress gatewayEgress, roots *x509.CertPool) *http.Transport
 		MaxIdleConns:          4,
 		DialContext: func(ctx context.Context, _, target string) (net.Conn, error) {
 			host, port, err := net.SplitHostPort(target)
-			if err != nil || port != "443" || (host != githubproxy.GitHost && host != githubproxy.APIHost) {
+			if err != nil || port != "443" {
 				return nil, errors.New("unexpected GitHub upstream")
 			}
-			addresses, err := resolver.LookupNetIP(ctx, "ip4", host)
-			if err != nil {
-				return nil, err
+			switch host {
+			case githubproxy.GitHost, githubproxy.APIHost, githubproxy.ArchiveHost, githubproxy.ReleaseAssetHost:
+				return dialGitHub(ctx, egress, host)
+			default:
+				return nil, errors.New("unexpected GitHub upstream")
 			}
-			for _, address := range addresses {
-				if egress.denialReason(address) == "" {
-					conn, err := egress.dial(ctx, "tcp4", netip.AddrPortFrom(address, 443).String())
-					if err == nil {
-						return conn, nil
-					}
-				}
-			}
-			return nil, errors.New("GitHub upstream address unavailable")
 		},
 	}
+}
+
+func dialGitHub(ctx context.Context, egress gatewayEgress, host string) (net.Conn, error) {
+	for _, server := range []string{"9.9.9.9", "1.1.1.1"} {
+		conn, err := dialGitHubVia(ctx, egress, host, netip.MustParseAddr(server))
+		if err == nil {
+			return conn, nil
+		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+	}
+	return nil, errors.New("GitHub upstream address unavailable")
+}
+
+func dialGitHubVia(ctx context.Context, egress gatewayEgress, host string, server netip.Addr) (net.Conn, error) {
+	if egress.denialReason(server) != "" {
+		return nil, errors.New("GitHub DNS destination refused")
+	}
+	resolver := &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return egress.dial(ctx, network+"4", netip.AddrPortFrom(server, 53).String())
+	}}
+	lookup, cancel := context.WithTimeout(ctx, 2*time.Second)
+	addresses, err := resolver.LookupNetIP(lookup, "ip4", host+".")
+	cancel()
+	if err != nil {
+		return nil, err
+	}
+	attempt, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	for _, address := range addresses {
+		if egress.denialReason(address) == "" {
+			conn, err := egress.dial(attempt, "tcp4", netip.AddrPortFrom(address, 443).String())
+			if err == nil {
+				return conn, nil
+			}
+		}
+	}
+	return nil, errors.New("GitHub upstream address unavailable")
 }
 
 type gitHubListener struct {
