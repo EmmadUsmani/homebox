@@ -425,6 +425,9 @@ def verify(pid, output):
     wait_for(lambda: any(node.get_name() == "Create VM"
                         and node.get_state_set().contains(Atspi.StateType.ENABLED)
                         for node in descendants(window)), "loaded VM defaults")
+    source = named(window, r"Boot source .+", "combo box")
+    visible_text(source, "Profile default")
+    visible_text(source, "Provision from scratch")
     screenshot(pid, "homebox", output / "linux-create.png")
     press(window, "Cancel")
     press(window, "Add a host")

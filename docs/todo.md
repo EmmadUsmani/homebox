@@ -15,7 +15,7 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
 - **Box-in-box.** [Nested KVM and Homebox development worked inside an Ubuntu guest](spikes/box-in-box.md). Make doctor validate the outer endpoints when the inner guest has the same uplink IPv4 addresses, so default base-image provisioning can pass.
 - **GPU in Linux VMs on a Mac (krunkit spike).** VZ gives Linux guests no GPU acceleration. Lima 2.x lists a `krunkit` driver, which uses libkrun on Hypervisor.framework and passes Vulkan from the guest to Metal through virtio-gpu. Spike whether box's Seatbelt profile, gateway NIC and pinned SSH work with it, and what GPU workloads run. Not yet verified with Lima 2.3.0. See [the VM layer](architecture.md#the-vm-layer).
-- **USB passthrough on Ubuntu hosts.** Spike a USB stick, then an Android phone, through `homebox-qemu`, including `fastboot` re-enumeration. Then build it per the [plan](usb-passthrough.md). The owner approved its `plan.md` wording on 2026-12-19.
+- **USB passthrough on Ubuntu hosts.** Back in the backlog (owner, 2026-12-19). The draft [spike PR #77](https://github.com/EmmadUsmani/homebox/pull/77) attached a Samsung phone by port to a confined Ubuntu guest: only the selected device node opened, sibling nodes were refused, and `adb` in the guest saw the phone as `unauthorized`. The phone never showed its "Allow USB debugging?" prompt, so install, reboot and reattach checks didn't run. Learned: every replug or USB mode change gives the phone a new node, which the prototype only picks up on a VM restart, and GNOME auto-mounts the phone over MTP and holds an interface. Then build it per the [plan](usb-passthrough.md); the owner approved its `plan.md` wording on 2026-12-19.
 - **Ubuntu NVMe migration.** The owner deferred moving homebox data to the [NVMe drive](host-setup-linux.md#diagnose-slow-vm-storage).
 
 ## Cross-machine checks
@@ -43,9 +43,13 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **Tailscale in guests (phase 2).** Deferred by the owner on 2026-12-19 (not urgent). A VM joins the tailnet with a tagged auth key and its own restricted access rules, never the owner's login. See [Tailscale inside the VM](../SECURITY.md#tailscale-inside-the-vm).
 - Measure [remote desktop](spikes/remote-desktop.md) latency, bandwidth and reconnect behavior over LAN and Tailscale. Test SSH from outside the LAN.
 - Verify pinned SSH into the [macOS guest](spikes/macos-guests.md#networking-and-ssh) from a separate laptop over the LAN.
-- Track remaining [desktop parity](desktop-parity.md). The [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls) were approved on 2026-12-19.
+- Design desktop image management and a combined live resource view. The
+  [parity audit](desktop-parity.md) tracks the remaining CLI coverage. The
+  [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls)
+  were approved on 2026-12-19.
 - Track aggregate allocation enforcement beyond the [host admission floor](architecture.md#host-state-volume-headroom).
-- Spike [sleep and resume](images-and-sleep.md) with live process state.
+- Follow the [sleep and resume spike](spikes/sleep-resume.md) with a supported
+  Linux lifecycle, and verify the complete Homebox VZ configuration on a Mac.
 - Verify the factory's optional [systemd user unit](../factory/README.md) on an Ubuntu guest.
 - Apply the [browser sandbox setting](../SECURITY.md#browser-processes-inside-the-ubuntu-guest) to existing Ubuntu VMs with `box provision NAME` or **Re-run provisioning**.
 - Run macOS VMs as a separate user. The [Ubuntu-first pilot script](spikes/macos-vm-user.md#pilot-for-owner-review) is reviewed and the owner said the plan looks good (2026-12-19). It waits for a window with at most one other VM running; run it only on the owner's word, with the password entered through a private prompt. The [account spike](spikes/macos-vm-user.md) traces the current launch and records the approval commands for a headless pilot.

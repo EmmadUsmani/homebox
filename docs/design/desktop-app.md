@@ -54,7 +54,12 @@ change it later"). The Linux lifecycle captures from the Ubuntu verifier
 were reviewed.
 
 **New VM** appears under **This Mac** and in the empty view. Its dialog has
-labeled inputs for VM name, profile, CPUs, memory and disk. **Set up this Mac**
+labeled inputs for VM name, boot source, profile, CPUs, memory and disk.
+**Boot source** offers the profile default, full provisioning or a compatible
+saved image. A saved image supplies the profile and minimum disk size. The form
+offers nested virtualization for Ubuntu on supported Linux hosts, and Overview
+shows when it is enabled.
+**Set up this Mac**
 appears when the active state directory has no host settings. The operation
 panel above the VM view shows progress and failures. A local VM's **More**
 button opens actions for re-running provisioning and deleting the VM. The
