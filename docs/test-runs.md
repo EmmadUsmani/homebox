@@ -294,3 +294,5 @@ the same private test directory.
 | 2026-12-20T04:13:51.056Z | 32da52185f84 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | FAIL | 13/1/4 | 3223.9s | fresh |
 | 2026-12-20T04:17:21.215Z | 35d835accac5 | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | doctor, desktop | FAIL | 10/2/0 | 123.8s | — |
 | 2026-12-20T04:25:09.964Z | a1a922395cbf | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | partial | os, runtimes, doctor, desktop | PASS | 20/0/0 | 431.9s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
+| 2026-12-20T04:32:48.014Z | 6072d762c5ef | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/1 | 315.2s | fresh |
+| 2026-12-20T04:32:48.014Z | 6072d762c5ef | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/1 | 315.2s | fresh |
