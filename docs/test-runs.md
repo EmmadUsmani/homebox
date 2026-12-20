@@ -46,7 +46,10 @@ and DNS errors from its download endpoints, so both runs skipped guest
 smoke, doctor and the native VM session. Cleanup passed both times.
 The scoped full attempt at `35d835accac5` was interrupted when its
 desktop lifecycle test started another fresh Ubuntu profile build.
-The lifecycle verifier removed its disposable VM.
+The lifecycle verifier removed its disposable VM. The scoped change run
+at `a1a922395cbf` used the saved `homebox-smoke` image and passed all 20
+steps, including OS, runtimes, doctor, the live desktop tab and cleanup.
+The default fresh-guest change tier remains open.
 
 ## Mac to Ubuntu over the LAN
 
@@ -290,3 +293,4 @@ the same private test directory.
 | 2026-12-20T03:19:20.265Z | 32da52185f84 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | FAIL | 13/1/4 | 2193.2s | fresh |
 | 2026-12-20T04:13:51.056Z | 32da52185f84 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | FAIL | 13/1/4 | 3223.9s | fresh |
 | 2026-12-20T04:17:21.215Z | 35d835accac5 | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | doctor, desktop | FAIL | 10/2/0 | 123.8s | — |
+| 2026-12-20T04:25:09.964Z | a1a922395cbf | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | partial | os, runtimes, doctor, desktop | PASS | 20/0/0 | 431.9s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
