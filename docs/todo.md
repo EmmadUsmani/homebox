@@ -15,7 +15,7 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
 - **Box-in-box.** [Nested KVM and Homebox development worked inside an Ubuntu guest](spikes/box-in-box.md). Make doctor validate the outer endpoints when the inner guest has the same uplink IPv4 addresses, so default base-image provisioning can pass.
 - **GPU in Linux VMs on a Mac (krunkit spike).** VZ gives Linux guests no GPU acceleration. Lima 2.x lists a `krunkit` driver, which uses libkrun on Hypervisor.framework and passes Vulkan from the guest to Metal through virtio-gpu. Spike whether box's Seatbelt profile, gateway NIC and pinned SSH work with it, and what GPU workloads run. Not yet verified with Lima 2.3.0. See [the VM layer](architecture.md#the-vm-layer).
-- **USB passthrough on Ubuntu hosts.** Spike a USB stick, then an Android phone, through `homebox-qemu`, including `fastboot` re-enumeration. Then build it per the [draft plan](usb-passthrough.md), once the owner approves its `plan.md` wording.
+- **USB passthrough on Ubuntu hosts.** Spike a USB stick, then an Android phone, through `homebox-qemu`, including `fastboot` re-enumeration. Then build it per the [plan](usb-passthrough.md). The owner approved its `plan.md` wording on 2026-12-19.
 - **Ubuntu NVMe migration.** The owner deferred moving homebox data to the [NVMe drive](host-setup-linux.md#diagnose-slow-vm-storage).
 
 ## Cross-machine checks

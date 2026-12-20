@@ -70,7 +70,7 @@ This is a deliberate, opt-in exception to the isolation model, like
 - Attachments are per VM and per port, off by default, and listed in status.
   They're never saved into images.
 
-## Proposed `docs/plan.md` changes (pending owner approval)
+## `docs/plan.md` changes (approved by the owner on 2026-12-19)
 
 Requirements table, after the GPU row:
 
@@ -94,7 +94,7 @@ Isolation and networking section, as a new bullet:
    through `homebox-qemu`. Show `adb devices`, `adb install` and a reboot into
    `fastboot` that stays attached across re-enumeration. Record the results in
    `docs/spikes/usb-passthrough.md`.
-2. **Approve the `plan.md` wording** above (owner).
+2. **Approve the `plan.md` wording** above (owner). Done on 2026-12-19.
 3. **Build** in about two PRs: first the launch path, confinement, udev rule
    and tests; then the CLI, hot plug, desktop control, doctor and an opt-in
    smoke area using a USB stick, since test runs have no phone.

@@ -54,6 +54,7 @@ Codex with full permissions, run any server, render and screenshot UI.
 | Remote access from outside my network via Tailscale (approved) | Later |
 | Desktop + remote desktop | Later |
 | GPU on a Linux host (gaming PC, separate drive, RTX 3080 Ti) | Later, design for it |
+| USB device passthrough on a Linux host (flash or debug a physical device, such as an Android phone) | Later, opt-in per VM and per port |
 | macOS guests on Apple silicon; Android emulator in Ubuntu with opt-in nested KVM on x86-64 Linux | Built |
 | Windows guests on the Ubuntu host, with a remote desktop of the full Windows UI over the VM's pinned SSH, viewed like the other guests' desktops | Next (owner, 2026-11-28) |
 | No server of my own, no paid service, no WSL2 | Constraint |
@@ -223,6 +224,11 @@ guest/
 - **Credentials:** at first, agent logins live in the VM and the GitHub token is
   fine-grained and scoped to chosen repos. Later, a host-side credential proxy
   (devvm's design) keeps them out of the VM.
+- **USB passthrough (Linux hosts only).** A VM can be given a specific host
+  USB port. QEMU's confinement grants only that port's device nodes, and the
+  attachment is off by default, per VM, and never saved into images. macOS
+  hosts can't offer it: Apple's Virtualization framework has no generic USB
+  passthrough.
 
 ## Phases
 

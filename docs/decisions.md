@@ -597,3 +597,9 @@ has to pass before a proxied login replaces the per-VM sign-in, and the
 **Run the Codex live pilot** (owner, 2026-12-19): "Codex possible with live
 tests first. Yeah we can go through with this." The owner signs in for tests
 in the lead's chat, not in a worker's prompt.
+
+**USB passthrough wording added to the design** (owner, 2026-12-19). The owner
+approved the two `docs/plan.md` additions from the [USB passthrough plan](usb-passthrough.md):
+a requirements row (later, opt-in per VM and per port) and an isolation bullet
+(Linux hosts only, one port's device nodes, off by default, never saved into
+images). In their words: "Yeah we can approve that plan now."
