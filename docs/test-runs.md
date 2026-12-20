@@ -255,6 +255,7 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-20T03:09:01.768Z | eda6e5381d79 | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/3 | 2488.0s | fresh |
 | 2026-12-20T03:15:38.051Z | 314138e66e6d | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-20T04:17:07.955Z | 314138e66e6d | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | FAIL | 18/1/3 | 3686.8s | fresh |
+| 2026-12-20T04:43:12.541Z | 7e9a3cb751c4 | no | Mac14,10 | 27.2.1 | full | partial | runtimes | PASS | 12/0/0 | 486.2s | fresh |
 The [sleep and resume spike](spikes/sleep-resume.md) ran its VM checks
 separately from the static Ubuntu change tier. The initial change runs
 hit Unix socket path length limits and a procfs path rejected by the
