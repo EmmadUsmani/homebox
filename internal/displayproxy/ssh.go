@@ -46,7 +46,7 @@ func open(ctx context.Context, client *ssh.Client, output io.Writer, startProxy 
 	})
 }
 
-// Install runs the Ubuntu desktop layer over the existing pinned connection.
+// Install runs the guest's desktop setup over the existing pinned connection.
 func Install(ctx context.Context, client *ssh.Client, profiles interface {
 	ReadScript(string) ([]byte, error)
 }, profile string, output io.Writer) error {

@@ -15,7 +15,7 @@ Set-DnsClientServerAddress -InterfaceIndex $gateway.ifIndex -ServerAddresses @(@
 # Install Microsoft's pinned Win32-OpenSSH package when the OS lacks sshd.
 $sshd = Get-Service sshd -ErrorAction SilentlyContinue
 if (!$sshd) {
-    New-NetFirewallRule -Name Homebox-SSH-Setup -Direction Inbound -Action Block -Protocol TCP -LocalPort 22 | Out-Null
+    New-NetFirewallRule -Name Homebox-SSH-Setup -DisplayName Homebox-SSH-Setup -Direction Inbound -Action Block -Protocol TCP -LocalPort 22 | Out-Null
     $installer = Join-Path $env:TEMP 'homebox-openssh.msi'
     try {
         $ProgressPreference = 'SilentlyContinue'

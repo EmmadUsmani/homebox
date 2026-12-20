@@ -433,7 +433,9 @@ another SSH alias pinned in `~/.ssh/homebox_known_hosts`. Reachable VMs show
 live guest readings. A changed or missing pin blocks the connection. After an
 intentional rebuild, review and replace the host keys in **Settings** on the
 VM's host or run `box repin NAME` there. Then reinstall the
-laptop SSH config.
+laptop SSH config. For a published Windows guest, select its imported alias
+under **Other hosts**, then choose **Desktop → Connect**. The app reaches
+TightVNC through the guest's pinned SSH connection.
 
 See the [spike report](docs/spikes/wails-desktop.md) for the build background and
 [SECURITY.md](SECURITY.md#linux-guest-viewer) for Linux viewer isolation and limits.
