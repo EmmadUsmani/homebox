@@ -13,7 +13,6 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **macOS Screen Sharing.** On hold (owner, 2026-12-19). The owner grants [screen capture and input permissions](spikes/macos-guests.md#screen-sharing-over-pinned-ssh) by hand: log in through the VM's window, turn on System Settings → General → Sharing → Screen Sharing, and allow it under Privacy & Security if asked. A worker then restores homebox's loopback-only Screen Sharing job and repeats the pixel, input and reconnect checks.
   Screen Sharing.app is a VNC client. A Linux guest would need a standard VNC server over pinned SSH (KasmVNC isn't one). Windows guests will use a VNC server in the guest over the same pinned SSH path.
 - **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
-- **Box-in-box.** [Nested KVM and Homebox development worked inside an Ubuntu guest](spikes/box-in-box.md). Make doctor validate the outer endpoints when the inner guest has the same uplink IPv4 addresses, so default base-image provisioning can pass.
 - **GPU in Linux VMs on a Mac (krunkit spike).** VZ gives Linux guests no GPU acceleration. Lima 2.x lists a `krunkit` driver, which uses libkrun on Hypervisor.framework and passes Vulkan from the guest to Metal through virtio-gpu. Spike whether box's Seatbelt profile, gateway NIC and pinned SSH work with it, and what GPU workloads run. Not yet verified with Lima 2.3.0. See [the VM layer](architecture.md#the-vm-layer).
 - **USB passthrough on Ubuntu hosts.** Back in the backlog (owner, 2026-12-19). The draft [spike PR #77](https://github.com/EmmadUsmani/homebox/pull/77) attached a Samsung phone by port to a confined Ubuntu guest: only the selected device node opened, sibling nodes were refused, and `adb` in the guest saw the phone as `unauthorized`. The phone never showed its "Allow USB debugging?" prompt, so install, reboot and reattach checks didn't run. Learned: every replug or USB mode change gives the phone a new node, which the prototype only picks up on a VM restart, and GNOME auto-mounts the phone over MTP and holds an interface. Then build it per the [plan](usb-passthrough.md); the owner approved its `plan.md` wording on 2026-12-19.
 - **Ubuntu NVMe migration.** The owner deferred moving homebox data to the [NVMe drive](host-setup-linux.md#diagnose-slow-vm-storage).
@@ -63,6 +62,9 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 
 ## Verified milestones
 
+- **Box-in-box.** [Default base-image provisioning and doctor passed](spikes/box-in-box.md#default-base-image-verification)
+  inside a nested Ubuntu guest. A packet capture confirmed that both
+  overlapping IPv4 destinations were probed through both virtual routers.
 - **Host and desktop support.** The CLI and Wails desktop app run on macOS and
   supported x86-64 Ubuntu. The Ubuntu remote desktop runs over pinned SSH
   and supports one-shot plain-text clipboard transfers. See

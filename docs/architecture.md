@@ -425,6 +425,13 @@ allows the native host CPU features. Box reconciles the CPU model before
 starting stopped QEMU instances, including records written before the flag
 existed. See the [Android smoke area](../smoke/android/README.md).
 
+In a [nested Ubuntu guest](spikes/box-in-box.md#doctor-and-overlapping-ipv4-addresses),
+an outer endpoint can have the same IPv4 address as an inner uplink. The
+[guest doctor script](../guest/common/doctor.sh) sends overlapping ICMP deny
+probes through the selected NIC at the Ethernet layer. It resolves the
+virtual router with ARP, sends the echo with the original IPv4 destination,
+and waits on that NIC for the matching reply.
+
 Linux host support currently targets x86-64 Ubuntu, KVM, and QEMU 10.2
 with Unix SLIRP forwarding. Linux supports saved qcow2 disks and a native
 GTK desktop viewer. [Autostart](host-setup-linux.md#start-vms-at-host-boot)

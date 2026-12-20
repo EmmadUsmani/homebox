@@ -46,6 +46,80 @@ import struct
 import subprocess
 import time
 
+# An interface-bound ping can still hit the local route for an overlapping
+# address. Send these echoes to the selected virtual router at Ethernet level
+# and listen on that same NIC, without changing any guest addresses or routes.
+link_echo = r"""
+import os
+import socket
+import struct
+import sys
+import time
+
+def checksum(data):
+    if len(data) % 2:
+        data += b"\0"
+    total = sum(struct.unpack(f"!{len(data) // 2}H", data))
+    while total >> 16:
+        total = (total & 0xffff) + (total >> 16)
+    return total ^ 0xffff
+
+def receive(link, matches):
+    deadline = time.monotonic() + 1
+    while (remaining := deadline - time.monotonic()) > 0:
+        link.settimeout(remaining)
+        try:
+            frame, address = link.recvfrom(2048)
+        except TimeoutError:
+            break
+        if address[2] != socket.PACKET_OUTGOING and matches(frame):
+            return frame
+    return None
+
+def probe(link, mac, source, router, target):
+    arp = bytes.fromhex("0806000108000604")
+    request = b"\xff" * 6 + mac + arp + b"\0\1" + mac + source + b"\0" * 6 + router
+    link.sendall(request)
+    reply = receive(link, lambda frame:
+        frame[:6] == mac and frame[12:22] == arp + b"\0\2"
+        and frame[22:28] == frame[6:12] and frame[28:38] == router + mac
+        and frame[38:42] == source)
+    if reply is None:
+        raise RuntimeError("virtual router did not answer ARP")
+    router_mac = reply[6:12]
+
+    # Identifier, sequence and payload must match the request.
+    token = os.urandom(20)
+    echo = b"\x08\0"
+    echo += struct.pack("!H", checksum(echo + b"\0\0" + token)) + token
+    ip = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(echo), 0, 0,
+                     64, socket.IPPROTO_ICMP, 0, source, target)
+    ip = ip[:10] + struct.pack("!H", checksum(ip)) + ip[12:]
+    link.sendall(router_mac + mac + b"\x08\0" + ip + echo)
+
+    def echo_reply(frame):
+        if len(frame) < 34 or frame[12:14] != b"\x08\0":
+            return False
+        packet = frame[14:]
+        header_length = (packet[0] & 15) * 4
+        length = int.from_bytes(packet[2:4], "big")
+        if (packet[0] >> 4 != 4 or header_length < 20 or length > len(packet)
+                or packet[9] != socket.IPPROTO_ICMP or packet[12:20] != target + source):
+            return False
+        message = packet[header_length:length]
+        return message[:2] == b"\0\0" and message[4:] == token and checksum(message) == 0
+
+    return receive(link, echo_reply) is None
+
+if __name__ == "__main__":
+    device, source, router, target = sys.argv[1:]
+    ethernet_all = 0x0003
+    with socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(ethernet_all)) as link:
+        link.bind((device, 0))
+        raise SystemExit(42 if probe(link, link.getsockname()[4], *map(
+            socket.inet_aton, (source, router, target))) else 0)
+"""
+
 def ntp():
     request = bytearray(48)
     request[0] = 0x23
@@ -64,17 +138,27 @@ def ntp():
             pass
     return "public-udp-ntp", False
 
-def blocked(protocol, target, device=None):
+def blocked(protocol, target, device, router):
     host, port = target.split(":")
     if protocol == "icmp":
-        refused = subprocess.run(
-            ["ping", "-4", "-c", "1", "-W", "1"] + (["-I", device] if device else []) + [host],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        ).returncode == 1
+        if route_to(host).get("type") == "local":
+            route = route_to(router)
+            if route.get("gateway") or route["dev"] != device:
+                raise RuntimeError("ICMP probe router is not directly attached to the selected NIC")
+            # The helper uses a distinct status for no reply so sudo and
+            # Python errors cannot be mistaken for a denied echo.
+            refused = subprocess.run(
+                ["sudo", "-n", "python3", "-I", "-c", link_echo, device, route["prefsrc"], router, host],
+                stdout=subprocess.DEVNULL,
+            ).returncode == 42
+        else:
+            refused = subprocess.run(
+                ["ping", "-4", "-c", "1", "-W", "1", "-I", device, host],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            ).returncode == 1
     else:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM if protocol == "tcp" else socket.SOCK_DGRAM) as conn:
-            if device:
-                conn.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, device.encode() + b"\0")
+            conn.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, device.encode() + b"\0")
             conn.settimeout(1)
             try:
                 conn.connect((host, int(port)))
@@ -114,7 +198,7 @@ def check_slirp():
             subprocess.run(command + ["add"] + arguments, check=True)
             added.append(command + ["del"] + arguments)
         with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
-            results = [pool.submit(blocked, protocol, target, device)
+            results = [pool.submit(blocked, protocol, target, device, builtin)
                        for target in slirp_targets for protocol in ("tcp", "udp", "icmp")
                        if protocol != "icmp" or target.split(":")[0] != builtin]
             failed = False
@@ -131,14 +215,17 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
     results = [pool.submit(ntp)]
     # A host bridge can use the same address as a guest bridge. Bind each
     # canary probe to the VM's actual uplink so it cannot hit the guest bridge.
-    egress_device = route_to("1.1.1.1")["dev"]
+    egress_route = route_to("1.1.1.1")
+    egress_device = egress_route["dev"]
     inbound_device = route_to(builtin)["dev"]
     for target in targets:
         for protocol in ("tcp", "udp", "icmp"):
             # Lima itself answers echo at its virtual gateway.
             if protocol != "icmp" or target.split(":")[0] != builtin:
-                device = inbound_device if target.split(":")[0] == builtin else egress_device
-                results.append(pool.submit(blocked, protocol, target, device))
+                via_builtin = target.split(":")[0] == builtin
+                device = inbound_device if via_builtin else egress_device
+                router = builtin if via_builtin else egress_route.get("gateway", gateway)
+                results.append(pool.submit(blocked, protocol, target, device, router))
     if builtin and any(target.startswith(builtin + ":") for target in targets):
         print("SKIP deny-icmp-built-in-gateway: Lima answers locally")
     failed = False
