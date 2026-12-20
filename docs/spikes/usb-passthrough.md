@@ -1,7 +1,7 @@
 # USB passthrough spike on Ubuntu
 
-2026-12-19. The rootless preparation is complete. The physical Samsung trial
-is waiting for the owner to connect the phone and authorize ADB.
+2026-12-19. The Samsung phone attached to the Ubuntu guest through
+`homebox-qemu`. The ADB and lifecycle checks are recorded below.
 
 ## Host results
 
@@ -29,8 +29,31 @@ is waiting for the owner to connect the phone and authorize ADB.
   used no physical USB device.
 - A subprocess test exercised the Landlock path rule with regular files.
   It allowed read/write access to the selected inode, denied access to a
-  sibling, and denied a replacement inode at the same path. The physical
-  positive and negative USB tests still need to run.
+  sibling, and denied a replacement inode at the same path.
+
+## Physical trial
+
+- The owner connected a Samsung phone in File transfer mode at port
+  `1-8`. The existing host ACL gave the owner read/write access to the
+  selected node. No host sudo, extra group or udev rule was needed.
+- The guest USB inventory showed four emulated root hubs and one Samsung
+  device. QEMU held USB file descriptors only for the selected host node.
+  The QEMU launch policy denied read and write opens on both a sibling USB
+  node on the selected bus and a USB node on the other bus. The test used
+  the exact launch policy with the existing confinement probe.
+- `box doctor usb-spike` with the phone attached reported 93 passes,
+  zero failures and one skip for the built-in virtual gateway ICMP check.
+- The phone initially exposed MTP and no ADB interface. Guest
+  `adb devices` showed an empty list while waiting for USB debugging.
+  Turning debugging on exposed the ADB interface and replaced the host inode.
+  The VM could see it after a stop and a fresh port grant.
+- The Ubuntu desktop's GVfs MTP mount claimed a phone interface, so guest
+  USB configuration failed with error `-32`. Unmounting the phone's MTP
+  volume on the host and restarting the VM let QEMU claim the interfaces.
+  Guest ADB then reported `unauthorized`, confirming transport to the
+  phone. An owner replug also replaced the node. The VM reattached after
+  resolving the port again and taking a fresh grant. Confirmation of
+  guest ADB authorization and the subsequent phone checks is pending.
 
 ## Launch path
 
@@ -70,7 +93,9 @@ with this design.
 Enable Developer options by tapping Build number seven times, turn on USB
 debugging, and plug the phone into the desktop with a data-capable cable.
 If prompted for a USB mode, choose File transfer or Charging only. Keep it
-in the same physical port. When guest ADB connects, unlock the phone and
+in the same physical port. If the Ubuntu desktop mounts the phone as a
+volume, eject that volume from the desktop before attaching the device to
+QEMU. When guest ADB connects, unlock the phone and
 accept **Allow USB debugging?**. **Always allow from this computer** keeps
 that guest key authorized for the reboot trial.
 

@@ -3,8 +3,9 @@
 Status: planned, not built. The owner asked for a plan on 2026-12-03 (see the
 [decision](decisions.md#usb-passthrough)) and approved the
 [design document](plan.md) wording below on 2026-12-19. The
-[Ubuntu spike](spikes/usb-passthrough.md) has prepared the guest and is
-waiting for the physical Samsung trial.
+[Ubuntu spike](spikes/usb-passthrough.md) passed the physical Samsung device
+to one guest with an exact node grant. Guest ADB authorization and the
+subsequent phone checks are pending.
 
 ## Goal
 
