@@ -301,3 +301,5 @@ the same private test directory.
 | 2026-12-20T04:25:09.964Z | a1a922395cbf | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | partial | os, runtimes, doctor, desktop | PASS | 20/0/0 | 431.9s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
 | 2026-12-20T04:32:48.014Z | 6072d762c5ef | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/1 | 315.2s | fresh |
 | 2026-12-20T04:32:48.014Z | 6072d762c5ef | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/1 | 315.2s | fresh |
+| 2026-12-20T04:48:18.729Z | b4f866145d76 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 175.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T04:48:18.729Z | b4f866145d76 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 175.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
