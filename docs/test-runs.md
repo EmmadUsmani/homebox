@@ -244,8 +244,25 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
 | 2026-12-20T01:33:48.718Z | 48a5ebd2d6ea | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.5s | — |
-| 2026-12-20T02:10:00.102Z | 94a278f48927 | yes | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | FAIL | 8/2/1 | 1670.5s | fresh |
 | 2026-12-20T02:17:52.214Z | adf4383d9592 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.9s | — |
-| 2026-12-20T02:23:43.204Z | 0423d0c2fcdf | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 11/0/0 | 774.1s | fresh |
 | 2026-12-20T02:28:06.189Z | 771fc846dad5 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.1s | — |
+| 2026-12-20T02:44:00.205Z | aae0c973fc83 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.6s | — |
+| 2026-12-20T02:52:21.797Z | 4f3b3fce8246 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.6s | — |
+| 2026-12-20T02:58:08.377Z | 90740b261e17 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 11.4s | — |
+The [sleep and resume spike](spikes/sleep-resume.md) ran its VM checks
+separately from the static Ubuntu change tier. The initial change runs
+hit Unix socket path length limits and a procfs path rejected by the
+Landlock fixture. The passing run used a short project-local symlink to
+the same private test directory.
+| 2026-12-20T01:50:51.318Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 19.9s | — |
+| 2026-12-20T01:51:20.054Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 8.3s | — |
+| 2026-12-20T01:51:46.353Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 11.1s | — |
+| 2026-12-20T01:52:20.754Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | PASS | 7/0/0 | 10.9s | — |
+| 2026-12-20T02:02:18.484Z | 1c15b8731aac | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | doctor, desktop | PASS | 18/0/0 | 157.1s | lane-desktop-ubuntu from the isolated GUI fixture store (disk SHA-256 352ce9e8704954866335413853207dafb11282b4766ce4e084147555e12a9f0f) |
+| 2026-12-20T03:41:31.662Z | 6de3824b5756 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/1 | 173.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T03:41:31.662Z | 6de3824b5756 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/1 | 173.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T02:10:00.102Z | 94a278f48927 | yes | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | FAIL | 8/2/1 | 1670.5s | fresh |
+| 2026-12-20T02:23:43.204Z | 0423d0c2fcdf | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 11/0/0 | 774.1s | fresh |
 | 2026-12-20T02:42:10.985Z | f524b9d6ceaf | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 12/0/0 | 531.2s | fresh |
+| 2026-12-20T03:19:20.265Z | 32da52185f84 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | FAIL | 13/1/4 | 2193.2s | fresh |
+| 2026-12-20T04:13:51.056Z | 32da52185f84 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | FAIL | 13/1/4 | 3223.9s | fresh |

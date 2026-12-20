@@ -166,6 +166,10 @@ Later work that needs extra QEMU arguments, such as
 [GPU](gpu-passthrough.md) or [USB passthrough](usb-passthrough.md), goes
 through this launcher.
 
+The [sleep and resume spike](spikes/sleep-resume.md) exercised QEMU's
+instance-local monitor under this confinement. Box has no sleep or wake
+lifecycle commands yet.
+
 ## Host state
 
 Box stores its host state under `~/.homebox` (`HOMEBOX_HOME` overrides it).
@@ -463,7 +467,9 @@ report resident bytes and CPU use averaged over each process's lifetime.
 
 The desktop [Settings service](../desktop/settings.go) calls the same port,
 resize, SSH export and pinning operations as the CLI. Port and size edits
-require a stopped VM. The app compares the reviewed fingerprints against
+require a stopped VM. New VM uses the shared service to list compatible saved
+images, check nested virtualization support, and validate creation options.
+The app compares the reviewed fingerprints against
 the current saved and detected fingerprints inside the shared re-pin lock.
 
 ## Testing

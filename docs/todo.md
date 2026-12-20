@@ -44,12 +44,16 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **Tailscale in guests (phase 2).** Deferred by the owner on 2026-12-19 (not urgent). A VM joins the tailnet with a tagged auth key and its own restricted access rules, never the owner's login. See [Tailscale inside the VM](../SECURITY.md#tailscale-inside-the-vm).
 - Measure [remote desktop](spikes/remote-desktop.md) latency, bandwidth and reconnect behavior over LAN and Tailscale. Test SSH from outside the LAN.
 - Verify pinned SSH into the [macOS guest](spikes/macos-guests.md#networking-and-ssh) from a separate laptop over the LAN.
-- Track remaining [desktop parity](desktop-parity.md). The [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls) were approved on 2026-12-19.
+- Design desktop image management and a combined live resource view. The
+  [parity audit](desktop-parity.md) tracks the remaining CLI coverage. The
+  [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls)
+  were approved on 2026-12-19.
 - Track aggregate allocation enforcement beyond the [host admission floor](architecture.md#host-state-volume-headroom).
-- Spike [sleep and resume](images-and-sleep.md) with live process state.
+- Follow the [sleep and resume spike](spikes/sleep-resume.md) with a supported
+  Linux lifecycle, and verify the complete Homebox VZ configuration on a Mac.
 - Verify the factory's optional [systemd user unit](../factory/README.md) on an Ubuntu guest.
 - Apply the [browser sandbox setting](../SECURITY.md#browser-processes-inside-the-ubuntu-guest) to existing Ubuntu VMs with `box provision NAME` or **Re-run provisioning**.
-- Run macOS VMs as a separate user. The [account spike](spikes/macos-vm-user.md) traces the current launch and records the approval commands for a headless pilot.
+- Run macOS VMs as a separate user. The [Ubuntu-first pilot script](spikes/macos-vm-user.md#pilot-for-owner-review) is reviewed and the owner said the plan looks good (2026-12-19). It waits for a window with at most one other VM running; run it only on the owner's word, with the password entered through a private prompt. The [account spike](spikes/macos-vm-user.md) traces the current launch and records the approval commands for a headless pilot.
 - Extend [Linux confinement](security-review-2026-11-28-linux.md) when Landlock adds pathname Unix-socket controls and recheck the QEMU launch contract on Lima upgrades.
 - **Accepted risk.** With NAT reflection enabled, guests can reach a LAN port forward through the router's public address. See the [gateway limitations](architecture.md#networking-and-isolation-macos).
 - **Deferred sign-in.** The [host-assisted sign-in proposal](agent-logins.md) awaits the owner. The longer-term credential proxy is on the [design roadmap](plan.md#phases).

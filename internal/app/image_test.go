@@ -66,6 +66,34 @@ func TestNewFromImage(t *testing.T) {
 	}
 }
 
+func TestCreationImages(t *testing.T) {
+	s, driver, _, _ := fixture(t)
+	s.Driver = imageDriver{testDriver{driver}}
+	ctx := t.Context()
+	if err := s.New(ctx, NewOptions{Name: "source", DiskGiB: 32, ForceProvision: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Stop(ctx, "source"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveImage(ctx, "source", "saved", "test"); err != nil {
+		t.Fatal(err)
+	}
+	images, err := s.CreationImages()
+	if err != nil || len(images) != 1 || images[0].Name != "saved" || images[0].DiskGiB != 32 {
+		t.Fatalf("creation images = %v, %v", images, err)
+	}
+	s.Driver = baseTestDriver{testDriver: testDriver{driver}}
+	images, err = s.CreationImages()
+	if err != nil || len(images) != 0 {
+		t.Fatalf("creation images with incompatible backend = %v, %v", images, err)
+	}
+	images, err = s.ListImages()
+	if err != nil || len(images) != 1 {
+		t.Fatalf("unfiltered images = %v, %v", images, err)
+	}
+}
+
 type baseTestProfiles struct {
 	testProfiles
 	revision string

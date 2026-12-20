@@ -28,20 +28,15 @@ Virtualization and directory-service Mach lookups. See [Apple's entitlement
 documentation](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.virtualization)
 and the [current process model](../architecture.md#the-vm-layer).
 
-Homebox currently renders `video.display: default` for macOS guests. Lima
-2.3.0 maps that to a guest graphics device **and** a host viewer. `limactl start
---tty=false` skips the interactive CLI and still requests the viewer.
-`video.display: none` also removes the guest graphics device, which would
-change the VM configuration under test. For this pilot, use an isolated
-Lima 2.3.0 build that advertises `CanRunGUI: false` for Darwin guests
-while leaving `attachDisplay` and installer configuration unchanged. Continue
-to use Homebox's normal confined start. Review the hostagent and installer
-paths for GUI calls before using that build. Use no Rosetta, Xcode layer,
-host mounts, GUI login, or viewer. A stock `box new --profile macos` is
-unsuitable for this pilot. See [Homebox's config](../../internal/vm/lima/config.go),
-[Lima's start path](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/instance/start.go),
-[hostagent](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/hostagent/hostagent.go)
-and [VZ configuration](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/vz/vm_darwin.go).
+Start with an Ubuntu guest on this Mac using stock Lima 2.3.0. Homebox
+leaves Ubuntu's display unset, Lima defaults it to `none`, and VZ only
+requests the host viewer for `default` or `vz`. Use the normal confined
+`box` path with loopback publishing. The pilot needs no desktop viewer,
+Rosetta, nested virtualization, host mounts or credential proxy.
+See [Homebox's config](../../internal/vm/lima/config.go),
+[Lima's display default](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/limayaml/defaults.go),
+[VZ's GUI check](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/driver/vz/vz_driver_darwin.go)
+and [Lima's start path](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/instance/start.go).
 
 An explicitly invoked `sudo -u` command with a clean environment tests the
 worker UID and file ownership. It can still have the caller's launch context,
@@ -110,223 +105,149 @@ the host's `launchctl(1)` and [Homebox autostart](../../internal/autostart/launc
   receive only the credentials explicitly needed for an opted-in VM.
   [Credential proxy boundary](../credential-proxy.md#routing-and-trust)
 
-## Commands for the approval request
+## Image choice and space
 
-The following is a proposed one-account, one-guest experiment. Use a
-reviewed, service-account-readable tool prefix at
-`/private/var/hbv-lane4-tools` with `bin/box`, the headless `bin/limactl`,
-and Lima's accompanying `share/lima` tree. Its files and path components
-must be trusted and unwritable by the worker. The controlled build must
-retain Lima's VZ entitlement and match the intended revision. Keep the
-normal installation and executable paths for existing jobs in place.
+Use the [pinned arm64 Ubuntu cloud image](../../guest/ubuntu/profile.yaml).
+It contains no owner guest account or development state and lets Lima
+provision the worker's guest login from a clean disk. On this Mac, the
+matching Lima cache held a 0.88 GiB download and a 3.50 GiB logical
+raw conversion occupying 2.44 GiB on disk. These are cache measurements.
+The pilot has yet to measure guest writes or the low point in host free space.
 
-Run on Apple silicon during an exclusive window with zero running VMs,
-an unused service UID and GID, and enough space for the signed restore
-download, the disk and the 10 GiB Homebox floor. Budget at least 85 GiB
-of free space for this fresh-install pilot. Use /bin/sh, and stop at any
-failed command. The proposed numeric ID and index below are examples
-subject to the collision checks.
+The pilot copies the public cache entry with macOS `clonefile(2)` on one
+APFS volume. It verifies the downloaded payload against the profile and the
+existing raw conversion against the owner's trusted cache metadata.
+[Stock Lima](https://github.com/lima-vm/lima/blob/v2.3.0/pkg/instance/start.go)
+skips downloading and converting the image when the instance already has a
+disk. Stock `limactl create` [also prepares the disk](https://github.com/lima-vm/lima/blob/v2.3.0/cmd/limactl/start.go#L565-L583).
+A build-time Go overlay in the scratch `box` binary bypasses that command.
+It stages the usual Ubuntu config, version and worker SSH key as in the
+[saved-image path](../../internal/vm/lima/image.go), then clones the verified raw file directly to the instance disk and extends it
+to 20 GiB with a sparse truncate. Both operations must succeed before the
+usual confined start. There is no disk byte-copy fallback. The checkout,
+installed `box`, signed Lima binary and Seatbelt profiles are unchanged.
 
-### Preflight and account creation
+[Homebox's 10 GiB floor](../../internal/state/space_policy.go) is an
+admission check for starts and image writes. Budget that floor **plus**
+peak copy, copy-on-write and provisioning writes, including host logs
+and any concurrent growth. Start with 20 GiB host free as a working
+estimate for the cached path, and check actual free space before launch
+and before the system-domain restart. The 20 GiB guest capacity is
+logical. If reuse fails, revisit the budget instead of authorizing an
+automatic download or additional copy. Measure host free space with
+`df -k` and file allocation with `du -k` or `stat -f '%z %b'`
+(the latter reports logical bytes and allocated 512-byte blocks).
+APFS clones share extents, so summing per-file block counts overstates
+unique space. The earlier 85 GiB estimate was for the deferred macOS
+fresh install. The [macOS spike](macos-guests.md) observed a 23.84 GiB
+restore download and 25.8 GiB allocated after first boot of a 40 GiB disk.
 
-```sh
-set -eu
-umask 077
-worker=hbvtest
-account_id=499
-pilot=/private/var/hbv-lane4
-worker_home="$pilot/home"
-tools=/private/var/hbv-lane4-tools
-label=com.homebox.spike.hbvtest
-guest=user-vz
-index=99
+A small, trusted, signed-out Ubuntu VZ image with its EFI metadata could
+skip full provisioning. [Image restore](../../internal/app/provision.go)
+uses the **current host account name** as the new guest login.
+`BaseUser` belongs to managed-base selection. The saved disk can retain
+its original guest user, keys and files. The [restore boot script](../../internal/vm/lima/image.go)
+adds a missing login, refreshes SSH host keys and machine ID, and Homebox
+creates a worker-local Lima key for initial access. Lima supplies the
+public key to the new guest login. Homebox pins SSH before adding the
+pilot client public key. A separately reviewed transfer could stage only
+`image.json` and the disk from an audited offline image, preserving the
+metadata and its EFI state. `box image copy --from-home` accesses and
+locks its source store, and warns on a sparse fallback. The subsequent
+restore can fall back silently through [`diskcopy.File`](../../internal/diskcopy/copy.go).
+Use the public cache route here to avoid granting access to the owner's
+store or depending on a clean saved guest account and a second disk clone.
 
-check_unused() {
-  match=$(/usr/bin/dscacheutil -q "$@")
-  test -z "$match"
-}
-check_unused user -a name "$worker"
-check_unused user -a uid "$account_id"
-check_unused group -a name "$worker"
-check_unused group -a gid "$account_id"
-test ! -e "$pilot"
-test ! -L "$pilot"
-test -x "$tools/bin/box"
-test -x "$tools/bin/limactl"
-/usr/bin/codesign --verify --strict "$tools/bin/limactl"
-/usr/bin/df -g /private/var
-/usr/bin/sw_vers -productVersion
-/usr/bin/uname -m
-/usr/bin/ps -axo comm= | /usr/bin/awk '
-  $0 ~ "(^|/)(limactl|lima-driver-[^/]*|qemu-system-[^/]*)$|Virtualization[.]VirtualMachine" { found=1 }
-  END { exit found }'
-```
+## Pilot for owner review
 
-Inspect the tool signature and entitlement locally. Confirm the proposed
-index is unreserved in all Homebox stores on this host and that no other
-launcher can race the pilot. Check that `sudo launchctl print "system/$label"`
-reports an absent service and that no installed LaunchDaemon uses that
-label. After approval, check host-wide TCP listeners. The loopback SSH,
-published SSH and HTTP range all use the index from
-[the port allocator](../../internal/state/ports.go).
+Review [pilot.sh](../../spikes/macos-vm-user/pilot.sh) before authorizing a
+live run. The script needs one privileged invocation so it can create the
+temporary account and load the temporary system job. All builds and reads
+of the owner's checkout, cache and evidence directories run as the invoking
+owner. Guest lifecycle commands run as the worker. The script uses a
+clean environment and shares only the tools, the verified public image
+cache entry and the throwaway SSH public key with the worker.
 
-```sh
-listeners=$(sudo /usr/sbin/lsof -nP -iTCP -sTCP:LISTEN -Fn)
-printf '%s\n' "$listeners" | /usr/bin/awk -v vm_index="$index" '
-  /^n/ {
-    sub(/^.*:/, "")
-    first = 10000 + 100 * vm_index
-    port = $0 + 0
-    if (port == 2200 + vm_index || port == 32200 + vm_index ||
-        (port >= first && port < first + 100)) collision=1
-  }
-  END { exit collision }'
+Before approving the invocation, confirm these preconditions.
 
-sudo /bin/mkdir -m 0755 "$pilot"
-sudo /usr/bin/dscl . -create "/Groups/$worker" PrimaryGroupID "$account_id"
-sudo /usr/bin/dscl . -create "/Users/$worker" UniqueID "$account_id"
-sudo /usr/bin/dscl . -create "/Users/$worker" PrimaryGroupID "$account_id"
-sudo /usr/bin/dscl . -create "/Users/$worker" GeneratedUID "$(/usr/bin/uuidgen)"
-sudo /usr/bin/dscl . -create "/Users/$worker" RealName "Homebox VZ pilot"
-sudo /usr/bin/dscl . -create "/Users/$worker" UserShell /sbin/nologin
-sudo /usr/bin/dscl . -create "/Users/$worker" Password '*'
-sudo /usr/bin/dscl . -create "/Users/$worker" IsHidden 1
-sudo /usr/bin/dscl . -create "/Users/$worker" NFSHomeDirectory "$worker_home"
-sudo /usr/bin/install -d -o "$worker" -g "$worker" -m 0700 \
-  "$worker_home" "$worker_home/tmp" "$worker_home/state"
+- Run from the owner account on Apple silicon with working command-line
+  tools, Go and Node. Provide absolute paths to the reviewed checkout,
+  the stock signed Lima 2.3.0 prefix with the matching `share/lima` tree,
+  and the Go and Node executables. Install and verify those tools beforehand.
+  Signature validity and the virtualization entitlement are checked again
+  on the staged binary. Use a trusted checkout and tools prefix.
+- The matching signed-out arm64 Ubuntu download and trusted raw conversion
+  must already be in the owner's default Lima cache. The cache and scratch
+  directory must be on the same APFS volume. Allow at least 20 GiB free
+  at each launch, two vCPUs and 4 GiB guest RAM alongside existing work.
+- Include every other Homebox store as an extra absolute argument,
+  including any custom `HOMEBOX_HOME`, other accounts' stores readable by
+  the owner, and test state outside the standard scratch paths. The script
+  includes the owner's default store and both `.hb-*` and `.hb-*/state`
+  scratch stores in the owner's home automatically. Postpone if a known store
+  is inaccessible. The inventory uses stopped as well as running records,
+  including custom host ports, and checks TCP listeners and UDP endpoints.
+- Coordinate a window with other launchers. Existing workloads can keep
+  running. The script counts all running Lima hostagents against the cap
+  of two after the pilot starts. Between admission and boot, other
+  launchers could still claim ports or launch guests. Leave VM starts,
+  autostart activity and port changes paused for the pilot. There is no
+  host-wide reservation protocol across independent stores. The count
+  assumes Homebox and stock Lima hostagents are the Ubuntu VM launchers on
+  this host. Include other hypervisors in the manual headroom check.
+- Use an owner account whose credential files and directories already have
+  private access modes. The script checks a private canary and passes no
+  owner secrets, agent socket or private client key to the worker. Discretionary
+  access controls still allow the worker to read host files made public by
+  their owners. The public image staging directory is readable by local
+  accounts while the pilot runs and contains no owner data or private keys.
 
-as_worker() {
-  sudo -u "$worker" /usr/bin/env -i -C / \
-    HOME="$worker_home" USER="$worker" LOGNAME="$worker" TMPDIR="$worker_home/tmp" \
-    HOMEBOX_HOME="$worker_home/state" HOMEBOX_FIRST_INDEX="$index" \
-    PATH="$tools/bin:/usr/bin:/bin:/usr/sbin:/sbin" "$@"
-}
-as_worker /usr/bin/id
-test "$(as_worker /usr/bin/id -u)" = "$account_id"
-test "$(as_worker /usr/bin/id -g)" = "$account_id"
-case " $(as_worker /usr/bin/id -Gn) " in *" admin "*) exit 1 ;; esac
-as_worker "$tools/bin/limactl" --version
-```
-
-Inspect group membership and the local account record. It must have no
-password authentication, login shell, admin membership, SSH authorized
-keys, or owner account data. Confirm the UID cannot read an owner-only
-dummy file before provisioning.
-
-### One confined guest
-
-Use a fresh installer boot in this store. A managed macOS checkpoint cannot
-be imported or copied through the CLI, and rebuilding it performs an extra
-validation boot. This experiment uses `--force-provision` to avoid that
-second VM. Create the disposable client key as the owner and place only its
-public half in the worker-readable pilot directory.
+After approval the lead can invoke the single script using the private
+password prompt. From `spikes/macos-vm-user/`, `sudo /bin/sh pilot.sh`
+uses the containing checkout, Homebrew Lima and Go under `/opt/homebrew`,
+and the owner's Volta Node shim. For different tools or additional stores,
+substitute the four reviewed paths and append the store roots.
 
 ```sh
-client_dir=$(mktemp -d "$HOME/.hb-XXXXXX")
-printf 'owner-only fixture\n' >"$client_dir/private-fixture"
-as_worker /bin/sh -c 'test ! -r "$1"' fixture "$client_dir/private-fixture"
-/usr/bin/ssh-keygen -q -t ed25519 -N '' -C hbvtest -f "$client_dir/client"
-sudo /usr/bin/install -o root -g wheel -m 0644 \
-  "$client_dir/client.pub" "$pilot/client.pub"
-as_worker "$tools/bin/box" host init --no-lan --authorized-key "$pilot/client.pub"
-as_worker "$tools/bin/box" new "$guest" --profile macos --force-provision \
-  --cpus 4 --memory 8 --disk 50
-as_worker "$tools/bin/box" doctor "$guest"
-as_worker "$tools/bin/box" ssh "$guest" -- /usr/bin/uname -s
-as_worker "$tools/bin/box" ssh-config --known-hosts >"$client_dir/known_hosts"
-
-connect_guest() {
-  /usr/bin/ssh -4 -F /dev/null -a -x -T -o BatchMode=yes -o IdentitiesOnly=yes \
-    -o IdentityAgent=none -o StrictHostKeyChecking=yes -o UpdateHostKeys=no \
-    -o GlobalKnownHostsFile=none -o "UserKnownHostsFile=${1:-$client_dir/known_hosts}" \
-    -o "HostKeyAlias=homebox-$guest" -i "$client_dir/client" \
-    -p "$((2200 + index))" "$worker@127.0.0.1" /usr/bin/uname -s
-}
-connect_guest
-if connect_guest /dev/null; then exit 1; fi
+sudo /bin/sh /absolute/checkout/spikes/macos-vm-user/pilot.sh \
+  /absolute/checkout /absolute/lima-prefix /absolute/go /absolute/node
 ```
 
-Both SSH commands should report `Darwin`. Compare the exported public pins
-with the guest host public keys collected through `box ssh`. The connection
-with an empty pins file should report a host-key verification failure. Confirm that
-doctor passes the gateway, egress, Seatbelt and SSH-listener checks, subject
-to its documented ICMP skip. Check the driver and gateway UID from their
-private PID files, and the Virtualization process UID using the exact disk
-descriptor match in [host usage](../../internal/hostinfo/virtualization_darwin.go).
-Inspect file ownership and modes and verify only loopback listeners for all
-selected ports. Record sanitized facts and the first failure if there is one.
+The script boots one loopback-only guest named `user-vz`, checks the worker
+launch and then stops and restarts the same VM via a transient system
+LaunchDaemon. Both contexts must pass doctor, direct pinned SSH, worker
+file and process ownership, and loopback listener checks. After the first
+boot the script compares the initial pins against guest public keys and
+checks that an empty pins file is refused. The system-domain run uses the
+original pins. It does not simulate a host reboot before login.
 
-### System launchd comparison
+The owner-only run summary under
+`~/projects/sandbox/tickets/macos-vm-user/pilot/` records passed milestones,
+the first failed stage and whether cleanup completed. It omits raw guest
+output, keys, hostnames and addresses. Cleanup runs on exit and on HUP,
+INT or TERM. It unloads the pilot job, removes the pilot VM through
+Homebox and clears state as its owning UID. It preserves ambiguous records
+or active resources for inspection. Do not retry over a retained pilot
+directory or account until the lead has reconciled it. A forced kill,
+power loss or failed Directory Services or launchd operation can require
+manual cleanup. A stock VZ failure in the system context is a pilot result.
+Keep the confinement and account restrictions in place.
 
-Once the UID test passes, stop the **same** guest and start it in the system
-domain. This tests the worker without a worker login session. A boot before
-anyone logs into the Mac remains a separate owner-attended check.
+## macOS guests later
 
-```sh
-as_worker "$tools/bin/box" stop "$guest"
-cat >"$client_dir/pilot.plist" <<EOF_PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict>
-  <key>Label</key><string>$label</string>
-  <key>UserName</key><string>$worker</string>
-  <key>GroupName</key><string>$worker</string>
-  <key>WorkingDirectory</key><string>/</string>
-  <key>ProgramArguments</key><array>
-    <string>/usr/bin/env</string><string>-i</string>
-    <string>HOME=$worker_home</string><string>USER=$worker</string>
-    <string>LOGNAME=$worker</string><string>TMPDIR=$worker_home/tmp</string>
-    <string>HOMEBOX_HOME=$worker_home/state</string>
-    <string>PATH=$tools/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-    <string>$tools/bin/box</string><string>start</string><string>$guest</string>
-  </array>
-  <key>RunAtLoad</key><true/>
-  <key>AbandonProcessGroup</key><true/>
-</dict></plist>
-EOF_PLIST
-/usr/bin/plutil -lint "$client_dir/pilot.plist"
-sudo /usr/bin/install -o root -g wheel -m 0644 "$client_dir/pilot.plist" "$pilot/job.plist"
-sudo /bin/launchctl bootstrap system "$pilot/job.plist"
-sudo /bin/launchctl print "system/$label"
-```
+Homebox sets `video.display: default` for macOS guests. Stock Lima 2.3.0
+couples a guest graphics device to a host viewer. `--tty=false` leaves the
+viewer request in place, and `video.display: none` removes the guest
+graphics device, too. An upstream option to keep graphics while omitting
+the host viewer would avoid maintaining a fork and preserve the existing
+guest configuration. Get the owner's approval before contacting Lima.
 
-Wait for the job to exit successfully, then rerun `connect_guest` with the
-original pins and repeat the owner, gateway and relay checks. This job is
-loaded from the scratch path for the session. No persistent boot job is
-installed. If the system start fails, inspect the job status and private
-worker logs. Keep the guest stopped while gathering evidence.
-
-### Cleanup
-
-Remove only the pilot guest, the loaded pilot job, its local account and
-group, and their scratch artifacts. For a failed or interrupted run, first
-verify the identity of every artifact created so far. Never remove a
-pre-existing record or directory. If a guest was created, use the worker's
-normal lifecycle to stop and remove it. If the job was loaded, unload it
-after the guest stops, then confirm its service label is absent.
-
-```sh
-as_worker "$tools/bin/box" stop "$guest"
-sudo /bin/launchctl bootout "system/$label"  # only if the pilot job was loaded
-as_worker "$tools/bin/box" rm -f "$guest"
-as_worker "$tools/bin/box" ls
-```
-
-Before deleting state, verify no processes remain under the recorded UID,
-no Virtualization process retains the scratch disk, no scratch disks are
-mounted, and the selected listeners are gone. Stop cleanup if anything is
-still active. Run the following only for the pilot paths and directory-service
-records confirmed above. Delete the worker's writable files at its own UID
-and stay on the scratch filesystem. Confirm the name and numeric IDs are
-absent from Directory Services and the pilot root is gone.
-
-```sh
-as_worker /usr/bin/find -x "$worker_home" -mindepth 1 -delete
-sudo /bin/rmdir "$worker_home"
-sudo /bin/rm -f "$pilot/job.plist" "$pilot/client.pub"
-sudo /bin/rmdir "$pilot"
-sudo /usr/bin/dscl . -delete "/Users/$worker"
-sudo /usr/bin/dscl . -delete "/Groups/$worker"
-/bin/rm -f "$client_dir/private-fixture" "$client_dir/client" "$client_dir/client.pub" \
-  "$client_dir/known_hosts" "$client_dir/pilot.plist"
-/bin/rmdir "$client_dir"
-```
+Use the Ubuntu LaunchDaemon comparison first to learn whether a confined
+VZ guest starts from the system domain without a worker GUI session.
+That result does not establish macOS guest behavior. Once the owner
+approves a separate macOS experiment, check whether the stock macOS
+guest can start under a system LaunchDaemon with no GUI session and
+whether the viewer request fails or blocks boot. Another option is an
+owner-approved window while they are away, with the stock viewer
+permitted. That can verify the dedicated UID using the standard macOS
+guest path. A headless or pre-login boot remains a separate check.

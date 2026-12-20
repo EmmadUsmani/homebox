@@ -1,7 +1,9 @@
 # Images, sleep and resume: how they work underneath
 
-Saved images use Lima VZ on macOS and Lima QEMU on x86-64 Linux. Sleep and
-resume are future work in [plan.md](plan.md).
+Saved images use Lima VZ on macOS and Lima QEMU on x86-64 Linux. The
+[sleep and resume spike](spikes/sleep-resume.md) covers QEMU pause and
+state capture on Ubuntu and the VZ API research for macOS. The Box
+lifecycle commands for sleep and wake remain future work in [plan.md](plan.md).
 
 ## What a running VM is made of
 
@@ -140,20 +142,15 @@ completed full-provisioning timing for comparison.
 
 ## Sleep and resume
 
-Apple's Virtualization framework has this since macOS 14:
+Apple's Virtualization framework added save and restore in macOS 14. A
+driver can validate its VM configuration, write state from a paused VM,
+exit to release RAM, and use the same configuration and disk to restore
+before resuming. The [Mac research](spikes/sleep-resume.md#macos-research)
+identifies the missing Lima VZ lifecycle hooks and compatibility checks.
 
-1. Pause the virtual CPUs.
-2. `saveMachineStateTo` writes RAM, CPU and device state to a file, about the
-   size of the memory the guest uses (up to its full allocation; whether Apple
-   compresses it is unknown).
-3. The VM process exits and its RAM returns to the host.
-4. To resume: build a VM with *exactly* the same configuration on the *same*
-   disk, call `restoreMachineStateFrom`, and continue. The guest kernel never
-   rebooted; its clock just jumps forward (chrony or NTP corrects it).
-
-QEMU has the same through its save and restore commands. Lima's `vz` driver
-contains Apple's save-state call, but `limactl` (2.3) has no sleep command;
-whether Lima exposes it is unverified.
+QEMU supports in-memory pause and disk-backed VM state. See the
+[Ubuntu experiment](spikes/sleep-resume.md#ubuntu-experiment) for behavior
+under Homebox confinement.
 
 **Why a sleep file isn't a temporary image:**
 
@@ -172,16 +169,17 @@ moment"), as in VMware or QEMU's `savevm`. Cloud sandboxes fork new VMs from a
 booted snapshot with Firecracker, then patch identity and randomness, which is
 the hard part. homebox doesn't plan snapshots.
 
-## homebox-specific questions for the spikes
+## homebox-specific constraints
 
-- **The gateway socket.** Each VM's second network card is a Unix socket to
-  box's network daemon on the host ([architecture](architecture.md)). On resume
-  it must reconnect; flows open at sleep time will drop. Today the card can't
-  reconnect without a VM restart (see [to-do](todo.md)). Whether Apple's save
-  state accepts a VM with this kind of network attachment at all is unknown.
-- **Confinement.** The resumed VM process needs the same Seatbelt profile and
+- **The gateway socket.** Each VM's second network card uses a Unix socket to
+  box's network daemon on the host ([architecture](architecture.md)). An
+  in-memory pause can keep the attachment. A fresh VM process must attach to
+  a gateway before it resumes, and clients should expect to reconnect when
+  the host network processes are rebuilt. Apple VZ support for Homebox's
+  exact configuration needs validation on a Mac.
+- **Confinement.** The resumed VM process needs the same confinement and
   gateway as before, set up by box before the restore.
 - **Base images** must be built before anything is logged in, so no tokens are
   copied into every VM.
-- **Disk space.** A clone costs nothing at first but grows as the VMs diverge; a
-  sleep file costs up to the VM's memory size each.
+- **Disk space.** A clone grows as the VMs diverge. Saved state also needs
+  space for RAM and device data, with size depending on the backend and workload.
