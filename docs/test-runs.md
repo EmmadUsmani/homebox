@@ -304,3 +304,5 @@ the same private test directory.
 | 2026-12-20T04:32:48.014Z | 6072d762c5ef | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/1 | 315.2s | fresh |
 | 2026-12-20T04:48:18.729Z | b4f866145d76 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 175.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-20T04:48:18.729Z | b4f866145d76 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 175.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T04:53:56.082Z | 3d379d7749d6 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/0 | 309.9s | fresh |
+| 2026-12-20T04:53:56.082Z | 3d379d7749d6 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/0 | 309.9s | fresh |
