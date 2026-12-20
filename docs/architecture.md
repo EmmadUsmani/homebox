@@ -392,11 +392,11 @@ wrapper replaces Lima's read-only pflash firmware argument with the
 Secure Boot code and the instance's writable variable store. It starts
 `swtpm` with a dedicated state directory outside QEMU's runtime directory
 and passes one socketpair endpoint to each process. The Windows Lima
-configuration leaves Lima's own TPM wiring disabled. For the
-`windows` profile, the driver stages a per-instance Joliet answer ISO
+configuration leaves Lima's own TPM wiring disabled. For Windows
+installer profiles, the driver stages a per-instance Joliet answer ISO
 and writes the expected guest host key to Lima's pin file before launch.
 The wrapper substitutes the private answer ISO and a no-prompt optical
-overlay from the verified Server 2025 media. It uses Windows inbox SATA
+overlay from the verified Windows installer media (Server 2025 or Windows 11). It uses Windows inbox SATA
 and Ethernet drivers. The Windows startup task waits for the private
 ingress address before starting the native OpenSSH service.
 
@@ -424,6 +424,13 @@ masked by default. For a VM created with `--nested-virt`, the box record
 allows the native host CPU features. Box reconciles the CPU model before
 starting stopped QEMU instances, including records written before the flag
 existed. See the [Android smoke area](../smoke/android/README.md).
+
+In a [nested Ubuntu guest](spikes/box-in-box.md#doctor-and-overlapping-ipv4-addresses),
+an outer endpoint can have the same IPv4 address as an inner uplink. The
+[guest doctor script](../guest/common/doctor.sh) sends overlapping ICMP deny
+probes through the selected NIC at the Ethernet layer. It resolves the
+virtual router with ARP, sends the echo with the original IPv4 destination,
+and waits on that NIC for the matching reply.
 
 Linux host support currently targets x86-64 Ubuntu, KVM, and QEMU 10.2
 with Unix SLIRP forwarding. Linux supports saved qcow2 disks and a native

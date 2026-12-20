@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/EmmadUsmani/homebox/internal/guest"
 	"github.com/EmmadUsmani/homebox/internal/sshx"
 	"github.com/EmmadUsmani/homebox/internal/untrusted"
 	"golang.org/x/crypto/ssh"
@@ -45,11 +46,11 @@ func open(ctx context.Context, client *ssh.Client, output io.Writer, startProxy 
 	})
 }
 
-// Install runs the Ubuntu desktop layer over the existing pinned connection.
+// Install runs the guest's desktop setup over the existing pinned connection.
 func Install(ctx context.Context, client *ssh.Client, profiles interface {
 	ReadScript(string) ([]byte, error)
 }, profile string, output io.Writer) error {
-	if profile == "windows" {
+	if guest.IsWindowsProfile(profile) {
 		script, err := profiles.ReadScript("windows/desktop.ps1")
 		if err != nil {
 			return err

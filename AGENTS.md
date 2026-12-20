@@ -67,8 +67,8 @@ Apple silicon also runs the [macOS 27 guest profile](docs/spikes/macos-guests.md
 from a pre-first-boot checkpoint, with an optional read-only Xcode layer and a
 verified iOS Simulator run. Supported Linux x86-64 hosts can opt in to nested
 KVM for the [Android emulator](smoke/android/README.md) and run the
-[Windows Server guest profile](docs/spikes/windows-guests.md) with a remote
-desktop over pinned SSH. Opted-in Ubuntu VMs reach GitHub through the
+[Windows Server and Windows 11 profiles](docs/spikes/windows-guests.md) with
+a remote desktop over pinned SSH. Opted-in Ubuntu VMs reach GitHub through the
 [credential proxy](docs/credential-proxy.md), which keeps the token on the host.
 
 The [test history](docs/test-runs.md) records local verification. See the

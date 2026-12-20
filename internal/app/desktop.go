@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/EmmadUsmani/homebox/internal/displayproxy"
+	"github.com/EmmadUsmani/homebox/internal/guest"
 	"github.com/EmmadUsmani/homebox/internal/sshx"
 	"github.com/EmmadUsmani/homebox/internal/state"
 	"github.com/EmmadUsmani/homebox/internal/vm"
@@ -53,7 +54,7 @@ func (s *Service) Desktop(ctx context.Context, name string, noOpen bool, publish
 	go keepDesktopSSHAlive(tunnel, client)
 
 	var proxy *displayproxy.Proxy
-	if box.Profile == "windows" {
+	if guest.IsWindowsProfile(box.Profile) {
 		proxy, err = displayproxy.OpenWindows(tunnel, client)
 	} else {
 		proxy, err = displayproxy.Open(tunnel, client, s.Progress)
@@ -108,7 +109,7 @@ func (s *Service) desktopVM(ctx context.Context, name string) (state.Box, error)
 		return state.Box{}, fmt.Errorf("box %q is %s; run box start %s", name, instance.Status, name)
 	}
 	for _, forward := range box.Forwards {
-		if forward.GuestPort == displayproxy.GuestPort || box.Profile == "windows" && forward.GuestPort == displayproxy.WindowsGuestPort {
+		if forward.GuestPort == displayproxy.GuestPort || guest.IsWindowsProfile(box.Profile) && forward.GuestPort == displayproxy.WindowsGuestPort {
 			return state.Box{}, fmt.Errorf("remove the published guest port %d before using desktop on %s", forward.GuestPort, name)
 		}
 	}
@@ -122,7 +123,7 @@ func (s *Service) desktopSSH(ctx context.Context, box state.Box) (*ssh.Client, e
 		return nil, err
 	}
 	endpoint.IdentityFile = box.SSHIdentityFile
-	if box.Profile == "windows" {
+	if guest.IsWindowsProfile(box.Profile) {
 		endpoint.Port = box.SSHPort
 	}
 	client, err := sshx.DialPinned(ctx, endpoint, box.SSHHostKeys)

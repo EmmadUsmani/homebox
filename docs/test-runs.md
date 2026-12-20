@@ -25,6 +25,32 @@ skipped the Settings publishing, resizing, and repinning UI fixture,
 which uses macOS Accessibility. Doctor skipped ICMP against Lima's
 built-in gateway because Lima answers it locally.
 
+## Windows 11 on Ubuntu
+
+On 2026-12-19, the scoped Windows 11 run at `f524b9d6ceaf` passed
+12 steps, including a fresh unattended install, isolation checks and
+cleanup. The preceding `0423d0c2fcdf` run passed its smoke checks after
+supplying the firewall rule display name at the console. The first
+attempt stopped during setup and also used a temporary path that was
+too long for Unix socket tests.
+
+Separate Ubuntu runs verified the Windows desktop in the CLI browser
+and the native app. A fresh client state on Xvfb connected to the
+Windows 11 guest via its exported LAN SSH alias and verified input
+in Other hosts. See the [Windows guest results](spikes/windows-guests.md#windows-11-26h2).
+
+The default Ubuntu change tier at `32da52185f84` passed static checks
+and the standalone native desktop checks on both attempts. Fresh Ubuntu
+guest provisioning failed at Playwright Chromium with download timeouts
+and DNS errors from its download endpoints, so both runs skipped guest
+smoke, doctor and the native VM session. Cleanup passed both times.
+The scoped full attempt at `35d835accac5` was interrupted when its
+desktop lifecycle test started another fresh Ubuntu profile build.
+The lifecycle verifier removed its disposable VM. The scoped change run
+at `a1a922395cbf` used the saved `homebox-smoke` image and passed all 20
+steps, including OS, runtimes, doctor, the live desktop tab and cleanup.
+The default fresh-guest change tier remains open.
+
 ## Mac to Ubuntu over the LAN
 
 On 2026-11-28, the Mac laptop built and tested `36ebc1c068d0` against
@@ -244,6 +270,7 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
 | 2026-12-20T01:33:48.718Z | 48a5ebd2d6ea | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.5s | — |
+| 2026-12-20T02:17:33.238Z | c9c2cde68b88 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor | PASS | 14/0/0 | 236.6s | fresh |
 | 2026-12-20T02:17:52.214Z | adf4383d9592 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.9s | — |
 | 2026-12-20T02:28:06.189Z | 771fc846dad5 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.1s | — |
 | 2026-12-20T02:44:00.205Z | aae0c973fc83 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.6s | — |
@@ -268,3 +295,16 @@ the same private test directory.
 | 2026-12-20T02:02:18.484Z | 1c15b8731aac | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | doctor, desktop | PASS | 18/0/0 | 157.1s | lane-desktop-ubuntu from the isolated GUI fixture store (disk SHA-256 352ce9e8704954866335413853207dafb11282b4766ce4e084147555e12a9f0f) |
 | 2026-12-20T03:41:31.662Z | 6de3824b5756 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/1 | 173.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-20T03:41:31.662Z | 6de3824b5756 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/1 | 173.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T02:10:00.102Z | 94a278f48927 | yes | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | FAIL | 8/2/1 | 1670.5s | fresh |
+| 2026-12-20T02:23:43.204Z | 0423d0c2fcdf | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 11/0/0 | 774.1s | fresh |
+| 2026-12-20T02:42:10.985Z | f524b9d6ceaf | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 12/0/0 | 531.2s | fresh |
+| 2026-12-20T03:19:20.265Z | 32da52185f84 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | FAIL | 13/1/4 | 2193.2s | fresh |
+| 2026-12-20T04:13:51.056Z | 32da52185f84 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | os, runtimes, doctor, desktop | FAIL | 13/1/4 | 3223.9s | fresh |
+| 2026-12-20T04:17:21.215Z | 35d835accac5 | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | doctor, desktop | FAIL | 10/2/0 | 123.8s | — |
+| 2026-12-20T04:25:09.964Z | a1a922395cbf | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | partial | os, runtimes, doctor, desktop | PASS | 20/0/0 | 431.9s | homebox-smoke from ~/.homebox (disk SHA-256 424f1ab36dfd5d96801e3929a4897fee8dfd82a628efb38de8ede13e55e7e508) |
+| 2026-12-20T04:32:48.014Z | 6072d762c5ef | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/1 | 315.2s | fresh |
+| 2026-12-20T04:32:48.014Z | 6072d762c5ef | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/1 | 315.2s | fresh |
+| 2026-12-20T04:48:18.729Z | b4f866145d76 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 175.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T04:48:18.729Z | b4f866145d76 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 175.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T04:53:56.082Z | 3d379d7749d6 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/0 | 309.9s | fresh |
+| 2026-12-20T04:53:56.082Z | 3d379d7749d6 | no | Mac14,10 | 27.2.1 | change | default | os, runtimes, doctor | PASS | 14/0/0 | 309.9s | fresh |

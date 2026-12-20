@@ -9,10 +9,15 @@ had 4 vCPUs, 6 GiB RAM and a 40 GiB disk. The inner guest had 2 vCPUs,
 
 Build `box` on the Linux host and follow the
 [nested KVM prerequisites](../host-setup-linux.md#enable-nested-kvm-for-android).
-This run reused an existing Ubuntu profile base image for the outer guest.
+Check available memory with `free -g` on the host and again in the outer
+guest before creating a VM. Use a fresh state directory and loopback-only
+publishing at both levels.
 
 ```sh
-box new nest --nested-virt --cpus 4 --memory 6 --disk 40
+scratch=$(mktemp -d "$HOME/.hb.XXXXX")
+export TMPDIR="$scratch" HOMEBOX_HOME="$scratch/b"
+box host init --no-lan
+box new nest --nested-virt --cpus 4 --memory 6 --disk 45 --force-provision
 box ssh nest
 ```
 
@@ -28,13 +33,17 @@ export TMPDIR="$HOME/t" HOMEBOX_HOME="$HOME/b"
 go build -o "$HOME/box" ./cmd/box
 "$HOME/box" host init --no-lan
 "$HOME/box" doctor
-"$HOME/box" new inner --cpus 2 --memory 2 --disk 20 --force-provision
-"$HOME/box" doctor inner  # See the expected diagnostic failure below.
+"$HOME/box" new inner --cpus 2 --memory 3 --disk 24
+"$HOME/box" image ls
+"$HOME/box" doctor inner
 "$HOME/box" ssh inner -- uname -a
 go test ./...
+"$HOME/box" rm -f inner
 ```
 
-## Results
+Exit the outer guest and run `box rm -f nest` on the host.
+
+## Original spike results
 
 | Check | Result |
 | --- | --- |
@@ -65,9 +74,9 @@ neither VM reported an out-of-memory failure.
 ### Doctor and overlapping IPv4 addresses
 
 The default inner create booted and provisioned a disposable Ubuntu base VM.
-Its doctor step failed after 206.43 s, and Homebox removed the disposable
-VM before creating the named inner guest. The documented
-`--force-provision` path created the named guest from scratch with its
+Its doctor step failed after 206.43 s. Homebox removed the disposable
+VM and the default create stopped. A separate `--force-provision`
+run created the named guest from scratch with its
 normal confinement. A separate `box doctor inner` reported 90 passes,
 two failures, and two skips. The skips were for the outer router HTTP
 control and Lima's locally answered built-in gateway ICMP check.
@@ -79,5 +88,32 @@ Inside the inner guest, `ip route get` resolves each target as a local
 route through loopback even with the corresponding output interface
 specified. Interface-bound pings receive replies from the inner guest
 itself. TCP and UDP deny checks, QEMU confinement, and public egress
-checks passed. A clean nested doctor result still needs a way to probe the
-outer endpoints when their IPv4 addresses overlap with the inner guest's.
+checks passed.
+
+Doctor now probes an overlapping address directly through the selected
+virtual router. It keeps the requested IPv4 destination and looks for a
+matching reply on that NIC. See [the diagnostic path](../architecture.md#networking-and-isolation-linux).
+
+#### Default base-image verification
+
+On 2026-12-19, the `c9c2cde` build ran on x86-64 Ubuntu with Lima 2.3.0
+and QEMU 10.2.1. The outer guest used `--nested-virt`, 4 vCPUs, 6 GiB
+RAM and a 45 GiB disk. The run restricted the outer QEMU process to
+the host's performance cores after an earlier attempt hit outer-kernel
+stalls during inner package downloads. The inner guest used 2 vCPUs,
+3 GiB RAM and a 24 GiB disk. The disposable base VM held a KVM VM
+descriptor and two KVM vCPU descriptors.
+
+With an empty image store in the outer guest, the default `box new`
+provisioned a disposable base VM. Homebox saved `base-ubuntu`, booted the
+named inner VM from that image, applied its image updates, and accepted
+pinned SSH. Doctor passed 92 checks with zero failures and two skips on
+both VMs. The skips were the unavailable outer router HTTP control and
+Lima's locally answered built-in gateway echo.
+
+Both outer uplink addresses resolved to local routes inside the named
+inner VM, and each former interface-bound ping got a local reply. During
+doctor, a packet capture saw echoes for both original IPv4 destinations
+leave on each NIC. All four Ethernet frames targeted the virtual router
+MAC learned by ARP on that NIC. The rate-limited Homebox gateway log
+lacked corresponding ICMP denial entries for this run.

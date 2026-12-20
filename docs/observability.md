@@ -229,6 +229,12 @@ closing the app releases the viewer and closes its loopback listener.
 [Linux viewer isolation](../SECURITY.md#linux-guest-viewer) describe the native
 WebKit views and their verification.
 
+Windows guests use TightVNC and the embedded noVNC viewer. For **Other
+hosts**, the app selects the Windows viewer using the authenticated
+SSH server's identification. The client uses the exported SSH alias and
+pin and opens the display channel to the guest's loopback. Use Windows
+credentials to sign in when the guest displays the login screen.
+
 On November 26, 2026, the laptop app discovered a Mini-hosted VM under
 **Other hosts** using one verified ED25519 pin. The Terminal opened two
 sessions over one SSH connection, Files saved an edit verified over SSH,

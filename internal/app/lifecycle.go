@@ -92,9 +92,10 @@ func (s *Service) authorizeLaptopKeys(ctx context.Context, name string, endpoint
 		script := []byte(`$ErrorActionPreference = 'Stop'
 $path = Join-Path $env:ProgramData 'ssh/administrators_authorized_keys'
 $existing = @(Get-Content -LiteralPath $path)
+# The copy from the read-only answer disc can retain its ReadOnly attribute.
 foreach ($key in ($env:HOMEBOX_AUTHORIZED_KEYS -split [char]10)) {
     if ($key -and $key -cnotin $existing) {
-        Add-Content -LiteralPath $path -Value $key -Encoding ascii
+        Add-Content -LiteralPath $path -Value $key -Encoding ascii -Force
         $existing += $key
     }
 }

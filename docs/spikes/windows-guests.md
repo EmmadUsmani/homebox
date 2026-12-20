@@ -3,7 +3,7 @@
 On the Ubuntu x86-64 host, the Windows profile installed Server 2025
 Desktop Experience through confined QEMU/KVM and Lima 2.3.0. Secure Boot,
 TPM, pinned OpenSSH, gateway canaries and the native desktop viewer passed.
-Windows 11 still needs official English x64 media.
+See [Windows 11 26H2](#windows-11-26h2) for the client profile and media.
 
 The initial paused preflight confirmed that the existing wrapper denied an
 unlisted writable UEFI variable store and Lima's path-based TPM connection.
@@ -203,10 +203,6 @@ changed the framebuffer in 64 ms, and reloading reconnected in 109 ms.
 The native Ubuntu Desktop tab used that same viewer and SSH path and
 painted the Windows desktop 5.9–6.1 seconds after Connect.
 
-The Windows 11 test needs the official English x64 ISO at
-`~/.homebox/iso/Win11_26H2_English_x64.iso`. The Windows profile currently
-selects its checksum-pinned Server evaluation media.
-
 The wrapper's Ubuntu change tier passed with the doctor run. The
 default full suite did not pass. End-to-end and the standalone desktop
 viewer checks passed on the retry, but the Linux desktop lifecycle
@@ -230,3 +226,49 @@ desktop runs passed. The refreshed Windows stack (`aec54048195e`) passed
 the Ubuntu change tier with 19 passes and the full tier with 22 passes
 and two skips. The macOS arm64 CLI cross-build passed. The Mac host
 change tier is pending.
+
+## Windows 11 26H2
+
+On 2026-12-19 the [Microsoft consumer download page](https://www.microsoft.com/en-us/software-download/windows11)
+listed Windows 11 26H2. Its English (United States) x64 download was
+`Windows11_Client_x64_en-us_26300_9457.iso` (9,047,330,816 bytes).
+Microsoft listed SHA-256
+`bd4307df32bc8af33b39ccecb1174aeb345386630f89a2b86c7a4e36b55ea650`.
+The staged file at `~/.homebox/iso/Win11_26H2_English_x64.iso` matched
+that digest, and its UDF directory contained `sources/install.wim`.
+
+The `windows-11` profile selects Windows 11 Pro from that local ISO.
+It uses the confined Lima/QEMU launcher, Microsoft-keyed Secure Boot,
+a TPM, the private answer disc, and the existing pinned relay and
+loopback desktop viewer. The optical overlay uses the signed no-prompt
+EFI image from the same pinned ISO. The `windows` profile selects the
+Server 2025 evaluation.
+
+The first attempt revealed the Windows 11 region and keyboard prompts.
+The answer file now sets those defaults during OOBE. When the guest
+lacks OpenSSH Server, provisioning installs the signed Microsoft
+[Win32-OpenSSH 10.4 preview](https://github.com/PowerShell/Win32-OpenSSH/releases/tag/10.4.0.0p1-Preview)
+MSI after checking its pinned digest and Authenticode signature.
+It blocks inbound SSH during installation and configures the
+ingress-only listener before removing the temporary block.
+
+A clean install with four vCPUs, 4 GiB of RAM and a 64 GiB disk reached
+pinned SSH in 476 seconds from `box new`, including media staging.
+Windows reported Pro 26H2, build 26300. Secure Boot, TPM readiness,
+the denied host and LAN canaries, public HTTPS and guest-loopback
+TightVNC passed. The scoped full run passed 12 steps, including cleanup.
+
+| Windows 11 desktop check | Result |
+|---|---|
+| `box desktop --no-open` | Rendered 1280 × 800 in 428 ms, accepted keyboard input and reconnected on reload |
+| Native Ubuntu Desktop tab on Xvfb | Painted the Windows desktop in 3.5 seconds and accepted keyboard input |
+| Other hosts from separate Ubuntu client state on Xvfb | Imported the pinned LAN SSH alias, rendered the desktop in 3.0 seconds, signed in and opened the Windows Start menu |
+
+The remote client used its own disposable SSH agent identity. After
+restarting the guest with LAN publishing enabled, the host enrolled the
+client's public key while retaining the guest authorized-keys ACL.
+The desktop opened through the exported SSH alias. The test also rejected
+a different host key and passed doctor with LAN publishing enabled.
+Screenshots, recordings and terminal logs are indexed in the local
+`sandbox/tickets/windows-11/EVIDENCE.md`. The macOS client viewer
+and Mac change tier still need verification on a Mac.
