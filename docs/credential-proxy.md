@@ -5,6 +5,8 @@ host's GitHub identity through a policy enforced on the host. The GitHub
 credential stays outside the guest. The
 [phase 3 exit check](plan.md#phases) also covers Claude Code and Codex, which
 each need a separate [subscription-billing test](decisions.md#agent-billing).
+The [agent billing spike](spikes/agent-proxy-billing.md) records the local
+client evidence and the remaining live checks.
 
 ## Routing and trust
 
