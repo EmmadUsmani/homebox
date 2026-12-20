@@ -218,6 +218,11 @@ directories, and lookup of the macOS notification service, and the
 Run it after any change to the host or the VM's network. Restart running VMs
 after upgrading box so their host processes pick up the current profiles.
 
+If an IPv4 deny target is also assigned to the Ubuntu guest, doctor sends
+its ICMP echo to the selected virtual router's Ethernet address on the
+appropriate NIC. This puts the probe on the host-facing path even when
+the guest would route an interface-bound ping to loopback.
+
 `box status` and `box top` pull data over the existing SSH connection with
 bounded output and timeouts. The guest's answers are untrusted and used only
 for display. Box strips terminal controls and opens no listener or guest-to-host
