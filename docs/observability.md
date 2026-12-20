@@ -158,8 +158,9 @@ code runs on macOS and Ubuntu 26.04. Local VM management requires host support.
 The local VM list and Overview refresh every few seconds, retaining readings
 on refresh errors. The Overview memory card uses the guest's used and total
 memory for the bar and shows the host process footprint separately. Local
-host setup, lifecycle actions and doctor use the shared service. The
-window-wide operation panel keeps the latest provisioning output visible
+host setup, lifecycle actions and doctor use the shared service. The New VM
+form selects a boot source and offers nested virtualization on supported hosts.
+The window-wide operation panel keeps the latest provisioning output visible
 across VM and tab changes and offers a retry after a provisioning failure.
 Logs follow the CLI sources, support a guest-unit filter and a recent-line
 count per source, and retain the most recent 5,000 lines while open. Leaving

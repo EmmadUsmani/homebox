@@ -396,8 +396,12 @@ moving the build. Local Linux VMs require [Linux host support](docs/host-setup-l
 
 Choose **Set up this Mac** or **Set up this host** when prompted, then
 **New VM**.
-The form starts with the same profile and sizes as `box new`, and the operation
-panel shows provisioning steps and logs while you browse other VMs.
+The form starts with the same profile and sizes as `box new`. Choose the profile
+default, **Provision from scratch**, or a compatible local saved image. A saved
+image supplies the profile and minimum disk size and copies any credentials on
+its disk. On Linux hosts with nested KVM, **Enable nested virtualization** is
+available for Ubuntu guests. The operation panel shows provisioning steps and
+logs while you browse other VMs.
 The app lists local VMs, including stopped ones, and shows their status,
 resources, listening servers, network denials and live logs. Start, stop and
 run doctor from the window. Use **More** on a local VM to re-run provisioning
@@ -486,7 +490,8 @@ name, `doctor`, `e2e` or `desktop`. Static checks run at every tier.
 `--match` applies a case-insensitive regular expression to smoke labels.
 `--keep-vm` prints the scratch state location and removal command. Pick an
 unused index with `HOMEBOX_TEST_INDEX` (default 70) when running alongside
-other VMs or test runners. The News Digest area runs when selected and
+other VMs or test runners. Set `HOMEBOX_TEST_VM_NAME` to name the runner's
+shared smoke VM (default `settingsvm`). The News Digest area runs when selected and
 `SMOKE_NEWSDIGEST_REPO` points to a checkout.
 The iOS area runs by itself on a fresh macOS guest and requires
 `SMOKE_IOS=1` and compatible host assets.

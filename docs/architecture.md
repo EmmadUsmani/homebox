@@ -441,7 +441,9 @@ report resident bytes and CPU use averaged over each process's lifetime.
 
 The desktop [Settings service](../desktop/settings.go) calls the same port,
 resize, SSH export and pinning operations as the CLI. Port and size edits
-require a stopped VM. The app compares the reviewed fingerprints against
+require a stopped VM. New VM uses the shared service to list compatible saved
+images, check nested virtualization support, and validate creation options.
+The app compares the reviewed fingerprints against
 the current saved and detected fingerprints inside the shared re-pin lock.
 
 ## Testing

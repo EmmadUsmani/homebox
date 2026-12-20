@@ -23,6 +23,8 @@
     color: inherit;
     font: inherit;
 }
+.lifecycle-form .lifecycle-checkbox { display: flex; align-items: center; }
+.lifecycle-checkbox input { width: auto; height: auto; }
 .lifecycle-sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .lifecycle-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .lifecycle-danger { color: var(--bad-text); }

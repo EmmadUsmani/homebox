@@ -10,9 +10,17 @@ export interface CreateOptions {
     CPUs: number;
     MemoryGiB: number;
     DiskGiB: number;
+    Image: string;
+    ForceProvision: boolean;
+    NestedVirt: boolean;
 }
 
-export type Defaults = Omit<CreateOptions, "Name"> & { Profiles: string[] };
+export type Defaults = Pick<CreateOptions, "Profile" | "CPUs" | "MemoryGiB" | "DiskGiB"> & {
+    Profiles: string[];
+    CanNest: boolean;
+};
+
+export type CreationImage = Pick<CreateOptions, "Name" | "Profile" | "DiskGiB">;
 
 interface Progress {
     lines: string[] | null;

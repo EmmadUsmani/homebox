@@ -1,7 +1,7 @@
 import { thisHost } from "../platform";
 import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Call } from "@wailsio/runtime";
-import type { CreateOptions, Defaults, LifecycleController } from "./useLifecycle";
+import type { CreateOptions, CreationImage, Defaults, LifecycleController } from "./useLifecycle";
 import "./lifecycle.css";
 
 function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
@@ -24,26 +24,40 @@ export function CreateVM({ create, close }: {
 }) {
     const [defaults, setDefaults] = useState<Defaults>();
     const [error, setError] = useState("");
+    const [images, setImages] = useState<CreationImage[]>();
+    const [imageError, setImageError] = useState("");
+    const [source, setSource] = useState("default");
+    const [profile, setProfile] = useState("");
+    const image = images?.find(({ Name }) => source === `image:${Name}`);
+    const effectiveProfile = image?.Profile ?? (profile || defaults?.Profile);
     useEffect(() => {
         let active = true;
         Call.ByName("main.Lifecycle.Defaults").then(
             (value: Defaults) => { if (active) setDefaults(value); },
             (failure) => { if (active) setError(String(failure)); },
         );
+        Call.ByName("main.Lifecycle.Images").then(
+            (value: CreationImage[]) => { if (active) setImages(value); },
+            (failure) => { if (active) setImageError(String(failure)); },
+        );
         return () => { active = false; };
     }, []);
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!defaults || !effectiveProfile) return;
         const form = new FormData(event.currentTarget);
         const Name = String(form.get("name"));
         const size = (key: "CPUs" | "MemoryGiB" | "DiskGiB") => {
             const entered = Number(form.get(key));
-            return entered === defaults?.[key] ? 0 : entered;
+            const defaultSize = key === "DiskGiB" && image ? image.DiskGiB : defaults[key];
+            return entered === defaultSize ? 0 : entered;
         };
         create({
-            Name, Profile: String(form.get("profile")), CPUs: size("CPUs"),
+            Name, Profile: effectiveProfile, CPUs: size("CPUs"),
             MemoryGiB: size("MemoryGiB"), DiskGiB: size("DiskGiB"),
+            Image: image?.Name ?? "", ForceProvision: source === "fresh",
+            NestedVirt: form.has("nested-virt"),
         });
     }
 
@@ -53,14 +67,32 @@ export function CreateVM({ create, close }: {
             <label>VM name<input id="new-vm-name" name="name" required autoFocus /></label>
             <p className="muted">Use 1–31 lowercase letters, digits or hyphens, starting with a letter.</p>
             {defaults ? <>
-                <label>Profile<select name="profile" defaultValue={defaults.Profile}>
+                <label>Boot source<select name="source" value={source} onChange={(event) => setSource(event.currentTarget.value)}>
+                    <option value="default">Profile default</option>
+                    <option value="fresh">Provision from scratch</option>
+                    {!!images?.length && <optgroup label="Saved images">
+                        {images.map(({ Name, Profile }) => <option key={Name} value={`image:${Name}`}>{Name} ({Profile})</option>)}
+                    </optgroup>}
+                </select></label>
+                {!images && (imageError
+                    ? <p className="notice" role="status">Saved images unavailable. {imageError}</p>
+                    : <p className="muted" role="status">Loading saved images…</p>)}
+                {image && <p className="muted">This copies the image disk, including any credentials stored on it.</p>}
+                <label>Profile<select name="profile" value={effectiveProfile} disabled={!!image}
+                    onChange={(event) => setProfile(event.currentTarget.value)}>
                     {defaults.Profiles.map((profile) => <option key={profile}>{profile}</option>)}
                 </select></label>
                 <div className="lifecycle-sizes">
                     {([["CPUs", "CPUs"], ["MemoryGiB", "Memory (GiB)"], ["DiskGiB", "Disk (GiB)"]] as const).map(([key, label]) =>
-                        <label key={key}>{label}<input type="number" id={`new-vm-${key}`} name={key} min={1}
-                            required defaultValue={defaults[key]} /></label>)}
+                        <label key={key === "DiskGiB" ? image?.Name ?? key : key}>{label}
+                            <input type="number" id={`new-vm-${key}`} name={key}
+                                min={key === "DiskGiB" ? image?.DiskGiB ?? 1 : 1}
+                                required defaultValue={key === "DiskGiB" ? image?.DiskGiB ?? defaults[key] : defaults[key]} />
+                        </label>)}
                 </div>
+                {defaults.CanNest && effectiveProfile === "ubuntu" && <label className="lifecycle-checkbox">
+                    <input type="checkbox" name="nested-virt" /> Enable nested virtualization
+                </label>}
             </> : !error && <p role="status">Loading VM defaults…</p>}
             <div className="lifecycle-buttons">
                 <button type="button" onClick={close}>Cancel</button>
