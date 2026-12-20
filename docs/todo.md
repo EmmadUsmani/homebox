@@ -15,7 +15,7 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
 - **Box-in-box.** [Nested KVM and Homebox development worked inside an Ubuntu guest](spikes/box-in-box.md). Make doctor validate the outer endpoints when the inner guest has the same uplink IPv4 addresses, so default base-image provisioning can pass.
 - **GPU in Linux VMs on a Mac (krunkit spike).** VZ gives Linux guests no GPU acceleration. Lima 2.x lists a `krunkit` driver, which uses libkrun on Hypervisor.framework and passes Vulkan from the guest to Metal through virtio-gpu. Spike whether box's Seatbelt profile, gateway NIC and pinned SSH work with it, and what GPU workloads run. Not yet verified with Lima 2.3.0. See [the VM layer](architecture.md#the-vm-layer).
-- **USB passthrough on Ubuntu hosts.** Spike a USB stick, then an Android phone, through `homebox-qemu`, including `fastboot` re-enumeration. Then build it per the [draft plan](usb-passthrough.md), once the owner approves its `plan.md` wording.
+- **USB passthrough on Ubuntu hosts.** Spike a USB stick, then an Android phone, through `homebox-qemu`, including `fastboot` re-enumeration. Then build it per the [plan](usb-passthrough.md). The owner approved its `plan.md` wording on 2026-12-19.
 - **Ubuntu NVMe migration.** The owner deferred moving homebox data to the [NVMe drive](host-setup-linux.md#diagnose-slow-vm-storage).
 
 ## Cross-machine checks
@@ -48,8 +48,8 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - Spike [sleep and resume](images-and-sleep.md) with live process state.
 - Verify the factory's optional [systemd user unit](../factory/README.md) on an Ubuntu guest.
 - Apply the [browser sandbox setting](../SECURITY.md#browser-processes-inside-the-ubuntu-guest) to existing Ubuntu VMs with `box provision NAME` or **Re-run provisioning**.
-- Run macOS VMs as a separate user. Extend [Linux confinement](security-review-2026-11-28-linux.md) when Landlock adds pathname Unix-socket controls and recheck the QEMU launch contract on Lima upgrades.
-- Investigate [live gateway socket recovery](decisions.md#gateway-socket-recovery). A stop/start restores egress today.
+- Run macOS VMs as a separate user. The [Ubuntu-first pilot script](spikes/macos-vm-user.md#pilot-for-owner-review) is reviewed and the owner said the plan looks good (2026-12-19). It waits for a window with at most one other VM running; run it only on the owner's word, with the password entered through a private prompt. The [account spike](spikes/macos-vm-user.md) traces the current launch and records the approval commands for a headless pilot.
+- Extend [Linux confinement](security-review-2026-11-28-linux.md) when Landlock adds pathname Unix-socket controls and recheck the QEMU launch contract on Lima upgrades.
 - **Accepted risk.** With NAT reflection enabled, guests can reach a LAN port forward through the router's public address. See the [gateway limitations](architecture.md#networking-and-isolation-macos).
 - **Deferred sign-in.** The [host-assisted sign-in proposal](agent-logins.md) awaits the owner. The longer-term credential proxy is on the [design roadmap](plan.md#phases).
 
