@@ -149,17 +149,6 @@ func serveAgent(ctx context.Context, logger *slog.Logger, host string, cert tls.
 }
 
 func agentTransport(egress gatewayEgress, roots *x509.CertPool, host string) *http.Transport {
-	resolver := &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
-		for _, address := range []string{"9.9.9.9", "1.1.1.1"} {
-			ip := netip.MustParseAddr(address)
-			if egress.denialReason(ip) == "" {
-				if conn, err := egress.dial(ctx, network+"4", netip.AddrPortFrom(ip, 53).String()); err == nil {
-					return conn, nil
-				}
-			}
-		}
-		return nil, errors.New("agent proxy DNS unavailable")
-	}}
 	return &http.Transport{
 		TLSClientConfig:       &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12, ServerName: host},
 		TLSHandshakeTimeout:   5 * time.Second,
@@ -170,17 +159,7 @@ func agentTransport(egress gatewayEgress, roots *x509.CertPool, host string) *ht
 			if target != net.JoinHostPort(host, "443") {
 				return nil, errors.New("unexpected agent proxy upstream")
 			}
-			addresses, err := resolver.LookupNetIP(ctx, "ip4", host)
-			if err == nil {
-				for _, address := range addresses {
-					if egress.denialReason(address) == "" {
-						if conn, err := egress.dial(ctx, "tcp4", netip.AddrPortFrom(address, 443).String()); err == nil {
-							return conn, nil
-						}
-					}
-				}
-			}
-			return nil, errors.New("agent proxy upstream unavailable")
+			return dialProxyUpstream(ctx, egress, host)
 		},
 	}
 }

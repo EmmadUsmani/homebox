@@ -11,17 +11,21 @@ import (
 	"net/netip"
 	"testing"
 
+	"github.com/EmmadUsmani/homebox/internal/githubproxy"
 	"golang.org/x/net/dns/dnsmessage"
 )
 
-func TestGitHubDNSFallbackChecksEveryAddress(t *testing.T) {
+func TestProxyDNSFallbackChecksEveryAddress(t *testing.T) {
 	for _, tt := range []struct {
 		name   string
+		agent  bool
 		second [4]byte
 		ok     bool
 	}{
-		{"public fallback", [4]byte{192, 0, 0, 9}, true},
-		{"denied by both", [4]byte{127, 0, 0, 1}, false},
+		{"GitHub public fallback", false, [4]byte{192, 0, 0, 9}, true},
+		{"agent public fallback", true, [4]byte{192, 0, 0, 9}, true},
+		{"GitHub denied by both", false, [4]byte{127, 0, 0, 1}, false},
+		{"agent denied by both", true, [4]byte{127, 0, 0, 1}, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			dialedSecond := false
@@ -49,7 +53,12 @@ func TestGitHubDNSFallbackChecksEveryAddress(t *testing.T) {
 					}
 				},
 			}
-			conn, err := dialGitHub(t.Context(), egress, "fixture.invalid")
+			transport, host := githubTransport(egress, nil), githubproxy.GitHost
+			if tt.agent {
+				host = "fixture.invalid"
+				transport = agentTransport(egress, nil, host)
+			}
+			conn, err := transport.DialContext(t.Context(), "tcp", host+":443")
 			if conn != nil {
 				conn.Close()
 			}
