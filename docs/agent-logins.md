@@ -7,6 +7,10 @@ VMs while keeping the existing SSH boundary, VM isolation and opt-in control.
 The [spike](spikes/agent-logins.md) records vendor guidance, the observed Linux
 credential layout and the shell tests.
 
+The [experimental agent proxies](credential-proxy.md#experimental-agent-proxies)
+use dedicated host sign-ins and separate guest commands. Continue using
+ordinary per-VM sign-in until the live subscription billing check passes.
+
 ## GitHub CLI
 
 Opt in to the [GitHub credential proxy](credential-proxy.md) on Ubuntu. The

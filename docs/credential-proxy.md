@@ -209,6 +209,11 @@ WebSocket upgrades are refused. Only reviewed headers and numeric usage
 fields return to the guest. The model stream carries the provider's normal
 output. API keys are outside the proxy.
 
+Guest root can use the placeholder to make allowed requests against the
+opted-in account. Those requests can consume its usage allowance. Paid
+overflow settings belong to the provider account. Confirm quota and paid
+overflow before a live billing test.
+
 Use the matching `off` command while stopped to disable the listener and
 remove managed guest launchers and trust on the next boot. Saved images
 still carry the guest disk. A clone reconciles inherited proxy settings
