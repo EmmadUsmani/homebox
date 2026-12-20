@@ -259,3 +259,5 @@ the same private test directory.
 | 2026-12-20T01:51:46.353Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 11.1s | — |
 | 2026-12-20T01:52:20.754Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | PASS | 7/0/0 | 10.9s | — |
 | 2026-12-20T02:02:18.484Z | 1c15b8731aac | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | doctor, desktop | PASS | 18/0/0 | 157.1s | lane-desktop-ubuntu from the isolated GUI fixture store (disk SHA-256 352ce9e8704954866335413853207dafb11282b4766ce4e084147555e12a9f0f) |
+| 2026-12-20T03:41:31.662Z | 6de3824b5756 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/1 | 173.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-20T03:41:31.662Z | 6de3824b5756 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/1 | 173.2s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
