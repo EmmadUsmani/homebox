@@ -53,7 +53,8 @@ tmux sessions and panes that retain older environments.
   signed-in VM contains guest credential files under the existing
   [image design](images-and-sleep.md). Treat the image as sensitive.
 - The [phase 3 credential proxy](plan.md#phases) is the design for keeping
-  credentials out of the guest.
+  credentials out of the guest. The [billing spike](spikes/agent-proxy-billing.md)
+  checks placeholder behavior and tracks the live billing prerequisite.
 
 The [two-VM refresh experiment](spikes/agent-logins.md#two-vm-experiment-pending-owner-approval)
 requires explicit approval before touching any real login. A duplicate
