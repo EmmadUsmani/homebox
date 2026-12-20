@@ -243,3 +243,32 @@ a TPM, the private answer disc, and the existing pinned relay and
 loopback desktop viewer. The optical overlay uses the signed no-prompt
 EFI image from the same pinned ISO. The `windows` profile selects the
 Server 2025 evaluation.
+
+The first attempt revealed the Windows 11 region and keyboard prompts.
+The answer file now sets those defaults during OOBE. When the guest
+lacks OpenSSH Server, provisioning installs the signed Microsoft
+[Win32-OpenSSH 10.4 preview](https://github.com/PowerShell/Win32-OpenSSH/releases/tag/10.4.0.0p1-Preview)
+MSI after checking its pinned digest and Authenticode signature.
+It blocks inbound SSH during installation and configures the
+ingress-only listener before removing the temporary block.
+
+A clean install with four vCPUs, 4 GiB of RAM and a 64 GiB disk reached
+pinned SSH in 476 seconds from `box new`, including media staging.
+Windows reported Pro 26H2, build 26300. Secure Boot, TPM readiness,
+the denied host and LAN canaries, public HTTPS and guest-loopback
+TightVNC passed. The scoped full run passed 12 steps, including cleanup.
+
+| Windows 11 desktop check | Result |
+|---|---|
+| `box desktop --no-open` | Rendered 1280 × 800 in 428 ms, accepted keyboard input and reconnected on reload |
+| Native Ubuntu Desktop tab on Xvfb | Painted the Windows desktop in 3.5 seconds and accepted keyboard input |
+| Other hosts from separate Ubuntu client state on Xvfb | Imported the pinned LAN SSH alias, rendered the desktop in 3.0 seconds, signed in and opened the Windows Start menu |
+
+The remote client used its own disposable SSH agent identity. After
+restarting the guest with LAN publishing enabled, the host enrolled the
+client's public key while retaining the guest authorized-keys ACL.
+The desktop opened through the exported SSH alias. The test also rejected
+a different host key and passed doctor with LAN publishing enabled.
+Screenshots, recordings and terminal logs are indexed in the local
+`sandbox/tickets/windows-11/EVIDENCE.md`. The macOS client viewer
+and Mac change tier still need verification on a Mac.
