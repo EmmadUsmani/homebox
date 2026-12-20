@@ -615,6 +615,7 @@ shellcheck --shell=sh guest/*/*.sh
 - [Box-in-box spike](docs/spikes/box-in-box.md) records the nested KVM run on Ubuntu.
 - [Windows guest spike](docs/spikes/windows-guests.md) records Lima support and the Linux confinement preflight.
 - [macOS guest spike](docs/spikes/macos-guests.md) records the Lima boot and networking findings.
+- [Dedicated macOS VM account spike](docs/spikes/macos-vm-user.md) traces worker ownership and proposes a headless pilot.
 - [Wails desktop spike](docs/spikes/wails-desktop.md): version, build isolation and native GUI verification.
 - [Alternatives](docs/alternatives.md): off-the-shelf options compared with homebox.
 - [To do](docs/todo.md) tracks unfinished work and verified milestones.

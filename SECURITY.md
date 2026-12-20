@@ -65,6 +65,9 @@ confinement enforce the VM-to-Mac boundary independently. See the
   directories are outside that allowlist. Only Lima can look up named Mach
   services, for Virtualization.framework, its cache directory lookup and local
   account resolution.
+  Lima and the network daemon currently run as the invoking host user. A
+  [dedicated account pilot](docs/spikes/macos-vm-user.md) is pending to test
+  an additional UID boundary alongside these profiles.
 - **The host takes no SSH logins for box.** You SSH into the VM, never into
   the Mac.
 

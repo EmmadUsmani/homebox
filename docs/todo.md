@@ -47,7 +47,8 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - Spike [sleep and resume](images-and-sleep.md) with live process state.
 - Verify the factory's optional [systemd user unit](../factory/README.md) on an Ubuntu guest.
 - Apply the [browser sandbox setting](../SECURITY.md#browser-processes-inside-the-ubuntu-guest) to existing Ubuntu VMs with `box provision NAME` or **Re-run provisioning**.
-- Run macOS VMs as a separate user. Extend [Linux confinement](security-review-2026-11-28-linux.md) when Landlock adds pathname Unix-socket controls and recheck the QEMU launch contract on Lima upgrades.
+- Run macOS VMs as a separate user. The [Ubuntu-first pilot script](spikes/macos-vm-user.md#pilot-for-owner-review) is reviewed and the owner said the plan looks good (2026-12-19). It waits for a window with at most one other VM running; run it only on the owner's word, with the password entered through a private prompt. The [account spike](spikes/macos-vm-user.md) traces the current launch and records the approval commands for a headless pilot.
+- Extend [Linux confinement](security-review-2026-11-28-linux.md) when Landlock adds pathname Unix-socket controls and recheck the QEMU launch contract on Lima upgrades.
 - **Accepted risk.** With NAT reflection enabled, guests can reach a LAN port forward through the router's public address. See the [gateway limitations](architecture.md#networking-and-isolation-macos).
 - **Deferred sign-in.** The [host-assisted sign-in proposal](agent-logins.md) awaits the owner. The longer-term credential proxy is on the [design roadmap](plan.md#phases).
 
