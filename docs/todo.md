@@ -4,10 +4,13 @@ Changes to the [approved design](plan.md) require the owner's approval.
 
 ## Host and guest follow-ups
 
-- **Autostart reboot tests.** The owner deferred the manual, before-login checks on [Ubuntu](host-setup-linux.md#start-vms-at-host-boot) and [Mac](host-setup-macos.md#start-vms-at-host-boot).
-- **Ubuntu GPU passthrough.** Tabled by the owner on 2026-12-19 with the path agreed: [single-GPU passthrough](gpu-passthrough.md), with the host display dark while the GPU VM runs. After host SSH: a read-only host check (does T3 Code's server stop with the desktop, what holds the card), a reviewed root helper, `homebox-qemu` VFIO wiring, then an owner-attended test including card reset across stop/start. Incus is the fallback.
+The Windows host (phase 6) is also deferred by the owner (2026-12-19): not needed yet.
+
+
+- **Autostart reboot tests.** On hold again (owner, 2026-12-19). The owner deferred the manual, before-login checks on [Ubuntu](host-setup-linux.md#start-vms-at-host-boot) and [Mac](host-setup-macos.md#start-vms-at-host-boot).
+- **Ubuntu GPU passthrough.** Deferred by the owner on 2026-12-19 (not needed yet). Tabled with the path agreed: [single-GPU passthrough](gpu-passthrough.md), with the host display dark while the GPU VM runs. After host SSH: a read-only host check (does T3 Code's server stop with the desktop, what holds the card), a reviewed root helper, `homebox-qemu` VFIO wiring, then an owner-attended test including card reset across stop/start. Incus is the fallback.
 - **Windows guests on Ubuntu.** Authorized by the owner on 2026-11-28. Review the [confined Server 2025 profile and desktop viewer](spikes/windows-guests.md#server-evaluation-results). Run Windows 11 with owner-supplied media and complete the Mac change tier.
-- **macOS Screen Sharing.** The owner grants [screen capture and input permissions](spikes/macos-guests.md#screen-sharing-over-pinned-ssh) by hand: log in through the VM's window, turn on System Settings → General → Sharing → Screen Sharing, and allow it under Privacy & Security if asked. A worker then restores homebox's loopback-only Screen Sharing job and repeats the pixel, input and reconnect checks.
+- **macOS Screen Sharing.** On hold (owner, 2026-12-19). The owner grants [screen capture and input permissions](spikes/macos-guests.md#screen-sharing-over-pinned-ssh) by hand: log in through the VM's window, turn on System Settings → General → Sharing → Screen Sharing, and allow it under Privacy & Security if asked. A worker then restores homebox's loopback-only Screen Sharing job and repeats the pixel, input and reconnect checks.
   Screen Sharing.app is a VNC client. A Linux guest would need a standard VNC server over pinned SSH (KasmVNC isn't one). Windows guests will use a VNC server in the guest over the same pinned SSH path.
 - **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
 - **Box-in-box.** [Nested KVM and Homebox development worked inside an Ubuntu guest](spikes/box-in-box.md). Make doctor validate the outer endpoints when the inner guest has the same uplink IPv4 addresses, so default base-image provisioning can pass.
@@ -34,11 +37,11 @@ Changes to the [approved design](plan.md) require the owner's approval.
 - **Codex proxy.** Verify that a proxied ChatGPT sign-in continues to bill the
   ChatGPT subscription before routing requests. See
   [Agent billing](decisions.md#agent-billing).
-- **Lima CLOSE_WAIT.** The [unposted draft report](upstream/lima-ssh-forwarder-close-wait.md) waits for the owner. [Guest sshd keepalives](../guest/ubuntu/base.sh) clean up stalled connections.
+- **Lima CLOSE_WAIT.** The [unposted draft report](upstream/lima-ssh-forwarder-close-wait.md) is on hold (owner, 2026-12-19). [Guest sshd keepalives](../guest/ubuntu/base.sh) clean up stalled connections.
 
 ## Other open work
 
-- **Tailscale in guests (phase 2).** A VM joins the tailnet with a tagged auth key and its own restricted access rules, never the owner's login. See [Tailscale inside the VM](../SECURITY.md#tailscale-inside-the-vm).
+- **Tailscale in guests (phase 2).** Deferred by the owner on 2026-12-19 (not urgent). A VM joins the tailnet with a tagged auth key and its own restricted access rules, never the owner's login. See [Tailscale inside the VM](../SECURITY.md#tailscale-inside-the-vm).
 - Measure [remote desktop](spikes/remote-desktop.md) latency, bandwidth and reconnect behavior over LAN and Tailscale. Test SSH from outside the LAN.
 - Verify pinned SSH into the [macOS guest](spikes/macos-guests.md#networking-and-ssh) from a separate laptop over the LAN.
 - Review [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls-pending-owner-sign-off) and track remaining [desktop parity](desktop-parity.md).
