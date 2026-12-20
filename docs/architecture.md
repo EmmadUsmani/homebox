@@ -366,11 +366,11 @@ wrapper replaces Lima's read-only pflash firmware argument with the
 Secure Boot code and the instance's writable variable store. It starts
 `swtpm` with a dedicated state directory outside QEMU's runtime directory
 and passes one socketpair endpoint to each process. The Windows Lima
-configuration leaves Lima's own TPM wiring disabled. For the
-`windows` profile, the driver stages a per-instance Joliet answer ISO
+configuration leaves Lima's own TPM wiring disabled. For Windows
+installer profiles, the driver stages a per-instance Joliet answer ISO
 and writes the expected guest host key to Lima's pin file before launch.
 The wrapper substitutes the private answer ISO and a no-prompt optical
-overlay from the verified Server 2025 media. It uses Windows inbox SATA
+overlay from the verified Windows installer media (Server 2025 or Windows 11). It uses Windows inbox SATA
 and Ethernet drivers. The Windows startup task waits for the private
 ingress address before starting the native OpenSSH service.
 

@@ -243,3 +243,4 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-19T23:42:04.418Z | 1117a651dd6e | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.4s | — |
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
+| 2026-12-20T02:10:00.102Z | 94a278f48927 | yes | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | FAIL | 8/2/1 | 1670.5s | fresh |

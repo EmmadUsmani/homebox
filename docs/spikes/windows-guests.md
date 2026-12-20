@@ -3,7 +3,7 @@
 On the Ubuntu x86-64 host, the Windows profile installed Server 2025
 Desktop Experience through confined QEMU/KVM and Lima 2.3.0. Secure Boot,
 TPM, pinned OpenSSH, gateway canaries and the native desktop viewer passed.
-Windows 11 still needs official English x64 media.
+See [Windows 11 26H2](#windows-11-26h2) for the client profile and media.
 
 The initial paused preflight confirmed that the existing wrapper denied an
 unlisted writable UEFI variable store and Lima's path-based TPM connection.
@@ -203,10 +203,6 @@ changed the framebuffer in 64 ms, and reloading reconnected in 109 ms.
 The native Ubuntu Desktop tab used that same viewer and SSH path and
 painted the Windows desktop 5.9–6.1 seconds after Connect.
 
-The Windows 11 test needs the official English x64 ISO at
-`~/.homebox/iso/Win11_26H2_English_x64.iso`. The Windows profile currently
-selects its checksum-pinned Server evaluation media.
-
 The wrapper's Ubuntu change tier passed with the doctor run. The
 default full suite did not pass. End-to-end and the standalone desktop
 viewer checks passed on the retry, but the Linux desktop lifecycle
@@ -230,3 +226,20 @@ desktop runs passed. The refreshed Windows stack (`aec54048195e`) passed
 the Ubuntu change tier with 19 passes and the full tier with 22 passes
 and two skips. The macOS arm64 CLI cross-build passed. The Mac host
 change tier is pending.
+
+## Windows 11 26H2
+
+On 2026-12-19 the [Microsoft consumer download page](https://www.microsoft.com/en-us/software-download/windows11)
+listed Windows 11 26H2. Its English (United States) x64 download was
+`Windows11_Client_x64_en-us_26300_9457.iso` (9,047,330,816 bytes).
+Microsoft listed SHA-256
+`bd4307df32bc8af33b39ccecb1174aeb345386630f89a2b86c7a4e36b55ea650`.
+The staged file at `~/.homebox/iso/Win11_26H2_English_x64.iso` matched
+that digest, and its UDF directory contained `sources/install.wim`.
+
+The `windows-11` profile selects Windows 11 Pro from that local ISO.
+It uses the confined Lima/QEMU launcher, Microsoft-keyed Secure Boot,
+a TPM, the private answer disc, and the existing pinned relay and
+loopback desktop viewer. The optical overlay uses the signed no-prompt
+EFI image from the same pinned ISO. The `windows` profile selects the
+Server 2025 evaluation.

@@ -1,0 +1,7 @@
+name: windows-11
+description: Windows 11 Pro 26H2 from local English (United States) x64 installation media
+os: Windows
+images:
+  - arch: x86_64
+    url: Win11_26H2_English_x64.iso
+    digest: sha256:bd4307df32bc8af33b39ccecb1174aeb345386630f89a2b86c7a4e36b55ea650

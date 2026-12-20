@@ -6,6 +6,10 @@ if [[ ${SMOKE_WINDOWS:-} != 1 ]]; then
 fi
 vm=${1:?Windows VM name required}
 box=${BOX:?box executable required}
+if [[ ${SMOKE_WINDOWS_PROFILE:-windows} == windows-11 ]]; then
+    # shellcheck disable=SC2016
+    "$box" ssh "$vm" -- '$os = Get-CimInstance Win32_OperatingSystem; $release = Get-ItemPropertyValue "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" DisplayVersion; if ($os.Caption -notlike "*Windows 11 Pro" -or $release -ne "26H2") { exit 1 }; "$($os.Caption) $release (build $($os.BuildNumber))"'
+fi
 # PowerShell expands its own variables in the guest.
 # shellcheck disable=SC2016
 "$box" ssh "$vm" -- '$PSVersionTable.PSVersion.ToString(); if (!(Confirm-SecureBootUEFI) -or !((Get-Tpm).TpmReady)) { exit 1 }; if ((Get-Service sshd).Status -ne "Running") { exit 1 }'

@@ -98,7 +98,7 @@ func TestEmbeddedProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := catalog.Names(); !slices.Equal(got, []string{"macos", guest.DefaultProfile, "windows"}) {
+	if got := catalog.Names(); !slices.Equal(got, []string{"macos", guest.DefaultProfile, "windows", "windows-11"}) {
 		t.Fatalf("embedded names = %v", got)
 	}
 	profile, err := catalog.Get(guest.DefaultProfile)

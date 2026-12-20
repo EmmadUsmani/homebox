@@ -13,6 +13,11 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
+// IsWindowsProfile reports whether the profile uses Windows guest services.
+func IsWindowsProfile(name string) bool {
+	return name == "windows" || name == "windows-11"
+}
+
 // Catalog loads profiles and their provisioning scripts from a guest tree.
 type Catalog struct {
 	fsys     fs.FS

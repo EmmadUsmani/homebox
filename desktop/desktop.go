@@ -11,6 +11,7 @@ import (
 	"github.com/EmmadUsmani/homebox/desktop/session"
 	"github.com/EmmadUsmani/homebox/internal/app"
 	"github.com/EmmadUsmani/homebox/internal/displayproxy"
+	"github.com/EmmadUsmani/homebox/internal/guest"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/crypto/ssh"
 )
@@ -61,7 +62,7 @@ func (d *Desktop) Connect(ctx context.Context, ref session.VMRef, id string, bou
 		cancel()
 	}()
 	var proxy *displayproxy.Proxy
-	if profile == "windows" {
+	if guest.IsWindowsProfile(profile) {
 		proxy, err = displayproxy.OpenWindows(tunnel, client)
 	} else {
 		proxy, err = displayproxy.OpenViewer(tunnel, client)
@@ -82,7 +83,7 @@ func (d *Desktop) Connect(ctx context.Context, ref session.VMRef, id string, bou
 			return nil
 		}
 		d.closeView()
-		view := &desktopView{id: id, clipboard: profile != "windows", handle: handle, client: client, ctx: tunnel}
+		view := &desktopView{id: id, clipboard: !guest.IsWindowsProfile(profile), handle: handle, client: client, ctx: tunnel}
 		d.active = view
 		d.layout(bounds)
 		return view
