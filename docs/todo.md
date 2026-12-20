@@ -9,12 +9,12 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 
 - **Autostart reboot tests.** On hold again (owner, 2026-12-19). The owner deferred the manual, before-login checks on [Ubuntu](host-setup-linux.md#start-vms-at-host-boot) and [Mac](host-setup-macos.md#start-vms-at-host-boot).
 - **Ubuntu GPU passthrough.** Deferred by the owner on 2026-12-19 (not needed yet). Tabled with the path agreed: [single-GPU passthrough](gpu-passthrough.md), with the host display dark while the GPU VM runs. After host SSH: a read-only host check (does T3 Code's server stop with the desktop, what holds the card), a reviewed root helper, `homebox-qemu` VFIO wiring, then an owner-attended test including card reset across stop/start. Incus is the fallback.
-- **Windows guests on Ubuntu.** Authorized by the owner on 2026-11-28. Review the [confined Server 2025 profile and desktop viewer](spikes/windows-guests.md#server-evaluation-results). Run Windows 11 with owner-supplied media and complete the Mac change tier.
+- **Windows guests on Ubuntu.** [Windows 11 installed and passed the isolation and desktop checks](spikes/windows-guests.md#windows-11-26h2), including Other hosts over the LAN from an isolated Ubuntu client. Repeat the Ubuntu change tier after the Playwright download failures. Run the Mac change tier and verify the macOS client's Windows Desktop tab, including login, input and reconnect.
 - **macOS Screen Sharing.** On hold (owner, 2026-12-19). The owner grants [screen capture and input permissions](spikes/macos-guests.md#screen-sharing-over-pinned-ssh) by hand: log in through the VM's window, turn on System Settings → General → Sharing → Screen Sharing, and allow it under Privacy & Security if asked. A worker then restores homebox's loopback-only Screen Sharing job and repeats the pixel, input and reconnect checks.
   Screen Sharing.app is a VNC client. A Linux guest would need a standard VNC server over pinned SSH (KasmVNC isn't one). Windows guests will use a VNC server in the guest over the same pinned SSH path.
 - **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
 - **GPU in Linux VMs on a Mac (krunkit spike).** VZ gives Linux guests no GPU acceleration. Lima 2.x lists a `krunkit` driver, which uses libkrun on Hypervisor.framework and passes Vulkan from the guest to Metal through virtio-gpu. Spike whether box's Seatbelt profile, gateway NIC and pinned SSH work with it, and what GPU workloads run. Not yet verified with Lima 2.3.0. See [the VM layer](architecture.md#the-vm-layer).
-- **USB passthrough on Ubuntu hosts.** Spike a USB stick, then an Android phone, through `homebox-qemu`, including `fastboot` re-enumeration. Then build it per the [plan](usb-passthrough.md). The owner approved its `plan.md` wording on 2026-12-19.
+- **USB passthrough on Ubuntu hosts.** Back in the backlog (owner, 2026-12-19). The draft [spike PR #77](https://github.com/EmmadUsmani/homebox/pull/77) attached a Samsung phone by port to a confined Ubuntu guest: only the selected device node opened, sibling nodes were refused, and `adb` in the guest saw the phone as `unauthorized`. The phone never showed its "Allow USB debugging?" prompt, so install, reboot and reattach checks didn't run. Learned: every replug or USB mode change gives the phone a new node, which the prototype only picks up on a VM restart, and GNOME auto-mounts the phone over MTP and holds an interface. Then build it per the [plan](usb-passthrough.md); the owner approved its `plan.md` wording on 2026-12-19.
 - **Ubuntu NVMe migration.** The owner deferred moving homebox data to the [NVMe drive](host-setup-linux.md#diagnose-slow-vm-storage).
 
 ## Cross-machine checks
@@ -43,12 +43,16 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **Tailscale in guests (phase 2).** Deferred by the owner on 2026-12-19 (not urgent). A VM joins the tailnet with a tagged auth key and its own restricted access rules, never the owner's login. See [Tailscale inside the VM](../SECURITY.md#tailscale-inside-the-vm).
 - Measure [remote desktop](spikes/remote-desktop.md) latency, bandwidth and reconnect behavior over LAN and Tailscale. Test SSH from outside the LAN.
 - Verify pinned SSH into the [macOS guest](spikes/macos-guests.md#networking-and-ssh) from a separate laptop over the LAN.
-- Track remaining [desktop parity](desktop-parity.md). The [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls) were approved on 2026-12-19.
+- Design desktop image management and a combined live resource view. The
+  [parity audit](desktop-parity.md) tracks the remaining CLI coverage. The
+  [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls)
+  were approved on 2026-12-19.
 - Track aggregate allocation enforcement beyond the [host admission floor](architecture.md#host-state-volume-headroom).
-- Spike [sleep and resume](images-and-sleep.md) with live process state.
+- Follow the [sleep and resume spike](spikes/sleep-resume.md) with a supported
+  Linux lifecycle, and verify the complete Homebox VZ configuration on a Mac.
 - Verify the factory's optional [systemd user unit](../factory/README.md) on an Ubuntu guest.
 - Apply the [browser sandbox setting](../SECURITY.md#browser-processes-inside-the-ubuntu-guest) to existing Ubuntu VMs with `box provision NAME` or **Re-run provisioning**.
-- Run macOS VMs as a separate user. The [account spike](spikes/macos-vm-user.md) traces the current launch and records the approval commands for a headless pilot.
+- Run macOS VMs as a separate user. The [Ubuntu-first pilot script](spikes/macos-vm-user.md#pilot-for-owner-review) is reviewed and the owner said the plan looks good (2026-12-19). It waits for a window with at most one other VM running; run it only on the owner's word, with the password entered through a private prompt. The [account spike](spikes/macos-vm-user.md) traces the current launch and records the approval commands for a headless pilot.
 - Extend [Linux confinement](security-review-2026-11-28-linux.md) when Landlock adds pathname Unix-socket controls and recheck the QEMU launch contract on Lima upgrades.
 - **Accepted risk.** With NAT reflection enabled, guests can reach a LAN port forward through the router's public address. See the [gateway limitations](architecture.md#networking-and-isolation-macos).
 - **Deferred sign-in.** The [host-assisted sign-in proposal](agent-logins.md) awaits the owner. The longer-term credential proxy is on the [design roadmap](plan.md#phases).

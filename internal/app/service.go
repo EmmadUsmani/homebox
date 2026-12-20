@@ -168,7 +168,7 @@ func (s *Service) SSH(ctx context.Context, name string, argv []string) error {
 	if err != nil {
 		return err
 	}
-	if box.Profile == "windows" {
+	if guest.IsWindowsProfile(box.Profile) {
 		if len(box.SSHHostKeys) == 0 || box.SSHIdentityFile == "" {
 			return fmt.Errorf("Windows guest has no trusted SSH pin")
 		}

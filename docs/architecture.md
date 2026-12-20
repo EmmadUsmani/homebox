@@ -166,6 +166,10 @@ Later work that needs extra QEMU arguments, such as
 [GPU](gpu-passthrough.md) or [USB passthrough](usb-passthrough.md), goes
 through this launcher.
 
+The [sleep and resume spike](spikes/sleep-resume.md) exercised QEMU's
+instance-local monitor under this confinement. Box has no sleep or wake
+lifecycle commands yet.
+
 ## Host state
 
 Box stores its host state under `~/.homebox` (`HOMEBOX_HOME` overrides it).
@@ -388,11 +392,11 @@ wrapper replaces Lima's read-only pflash firmware argument with the
 Secure Boot code and the instance's writable variable store. It starts
 `swtpm` with a dedicated state directory outside QEMU's runtime directory
 and passes one socketpair endpoint to each process. The Windows Lima
-configuration leaves Lima's own TPM wiring disabled. For the
-`windows` profile, the driver stages a per-instance Joliet answer ISO
+configuration leaves Lima's own TPM wiring disabled. For Windows
+installer profiles, the driver stages a per-instance Joliet answer ISO
 and writes the expected guest host key to Lima's pin file before launch.
 The wrapper substitutes the private answer ISO and a no-prompt optical
-overlay from the verified Server 2025 media. It uses Windows inbox SATA
+overlay from the verified Windows installer media (Server 2025 or Windows 11). It uses Windows inbox SATA
 and Ethernet drivers. The Windows startup task waits for the private
 ingress address before starting the native OpenSSH service.
 
@@ -470,7 +474,9 @@ report resident bytes and CPU use averaged over each process's lifetime.
 
 The desktop [Settings service](../desktop/settings.go) calls the same port,
 resize, SSH export and pinning operations as the CLI. Port and size edits
-require a stopped VM. The app compares the reviewed fingerprints against
+require a stopped VM. New VM uses the shared service to list compatible saved
+images, check nested virtualization support, and validate creation options.
+The app compares the reviewed fingerprints against
 the current saved and detected fingerprints inside the shared re-pin lock.
 
 ## Testing

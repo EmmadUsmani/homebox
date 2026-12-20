@@ -9,16 +9,19 @@ exercises the local VM workflow in the full tier.
 | CLI command or flag | App equivalent | Status |
 |---|---|---|
 | `autostart on/off/status/run` | CLI | Host boot job setup and status are CLI-only. Local Create, Start and Stop use the shared VM marks. |
-| `desktop NAME` | Desktop tab | Done |
+| `desktop NAME` | Desktop tab | Ubuntu and Windows via pinned SSH, including aliases in Other hosts |
 | `desktop --install` | Install desktop, then Connect | Done |
 | `desktop --no-open` | Native viewer connects over a private SSH tunnel | CLI-only output for opening a browser manually |
 | `doctor [NAME]` | Run doctor for the selected local VM | Done; run per VM for a host-wide check |
-| `host init --authorized-key --lan --no-lan --ssh-include` | First-run host setup | Built by the lifecycle work |
-| `new --nested-virt` | CLI | Linux QEMU/KVM creation flag and status value |
+| `host init` / `host init --no-lan` | First-run host setup with loopback publishing | Done |
+| `host init --authorized-key --lan --ssh-include` | CLI | Host setup options have no dedicated app controls |
+| `new --nested-virt` | Enable nested virtualization in New VM, with status in Overview | Done for Ubuntu on supported Linux QEMU/KVM hosts |
 | `new --xcode / --xcode-source` | CLI | Opt-in macOS Xcode layer |
 | `new --github / --allow-workflows` and `github on / off` | CLI | [GitHub credential proxy](credential-proxy.md) configuration |
-| `new --force-provision` | CLI | Desktop Create VM uses the default profile base behavior |
-| `image rebuild / save / ls / rm / copy / export / import` and `new --image` | CLI | Pending desktop support |
+| `new --force-provision` | Provision from scratch in New VM | Done |
+| `new --image` | Choose a compatible local saved image in New VM | Done |
+| `image ls` | Compatible saved images appear in the New VM picker | Creation picker only |
+| `image rebuild / save / rm / copy / export / import` | CLI | Image management needs a desktop design |
 | `logs NAME -f/--follow --source --unit` | Logs tab with follow, source and unit controls | Done |
 | `logs -n/--lines` | Recent lines per source | Built in this change |
 | `logs --json` | Structured log records displayed in the Logs tab | CLI-only machine output |

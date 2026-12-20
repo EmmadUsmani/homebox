@@ -78,12 +78,8 @@ func (d *Driver) Create(ctx context.Context, spec vm.Spec) error {
 		return err
 	}
 	if spec.GuestOS == vm.WindowsGuest {
-		if home, err := os.UserHomeDir(); err == nil {
-			local := filepath.Join(home, ".homebox", "iso", "Windows_Server_2025_Eval_26100.32230_en-us_x64.iso")
-			if info, err := os.Stat(local); err == nil && info.Mode().IsRegular() {
-				spec.Images = slices.Clone(spec.Images)
-				spec.Images[0].URL = local
-			}
+		if err := resolveWindowsMedia(&spec); err != nil {
+			return err
 		}
 	}
 
@@ -168,7 +164,7 @@ func (d *Driver) Start(ctx context.Context, name string, opts vm.StartOptions) e
 		if len(opts.Wrap) == 0 || opts.Socket.Path == "" {
 			return errors.New("Windows guests require host confinement and a socket network")
 		}
-		if err := d.prepareWindowsInstall(ctx, instance.RuntimeDir, name, opts.DNS); err != nil {
+		if err := d.prepareWindowsInstall(ctx, instance.RuntimeDir, name, record.Config.Images, opts.DNS); err != nil {
 			return fmt.Errorf("prepare Windows install: %w", err)
 		}
 	}

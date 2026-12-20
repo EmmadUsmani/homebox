@@ -158,8 +158,9 @@ code runs on macOS and Ubuntu 26.04. Local VM management requires host support.
 The local VM list and Overview refresh every few seconds, retaining readings
 on refresh errors. The Overview memory card uses the guest's used and total
 memory for the bar and shows the host process footprint separately. Local
-host setup, lifecycle actions and doctor use the shared service. The
-window-wide operation panel keeps the latest provisioning output visible
+host setup, lifecycle actions and doctor use the shared service. The New VM
+form selects a boot source and offers nested virtualization on supported hosts.
+The window-wide operation panel keeps the latest provisioning output visible
 across VM and tab changes and offers a retry after a provisioning failure.
 Logs follow the CLI sources, support a guest-unit filter and a recent-line
 count per source, and retain the most recent 5,000 lines while open. Leaving
@@ -227,6 +228,12 @@ closing the app releases the viewer and closes its loopback listener.
 [macOS viewer isolation](../SECURITY.md#macos-guest-viewer) and
 [Linux viewer isolation](../SECURITY.md#linux-guest-viewer) describe the native
 WebKit views and their verification.
+
+Windows guests use TightVNC and the embedded noVNC viewer. For **Other
+hosts**, the app selects the Windows viewer using the authenticated
+SSH server's identification. The client uses the exported SSH alias and
+pin and opens the display channel to the guest's loopback. Use Windows
+credentials to sign in when the guest displays the login screen.
 
 On November 26, 2026, the laptop app discovered a Mini-hosted VM under
 **Other hosts** using one verified ED25519 pin. The Terminal opened two

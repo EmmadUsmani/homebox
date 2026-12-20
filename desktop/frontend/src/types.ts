@@ -49,6 +49,7 @@ export interface VMDetail extends VMStatus {
 export interface LocalStatus extends VMDetail {
     cpus: number;
     memory_gib: number;
+    nested_virt?: boolean;
     host?: Usage;
     hostagent?: Usage;
     denials?: { time: string; msg: string; protocol?: string; destination?: string; reason?: string }[];
