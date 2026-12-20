@@ -46,7 +46,12 @@ The connected view adds **Paste to VM** and **Copy from VM** above the
 viewer using the existing toolbar button tokens. The toolbar shows transfer
 feedback. The layout and styling of these additions are pending owner review.
 
-### Local lifecycle controls (pending owner sign-off)
+### Local lifecycle controls
+
+The owner approved the controls as built on 2026-12-19 and delegated the
+visual sign-off to the lead ("I trust your judgment on this. We can always
+change it later"). The Linux lifecycle captures from the Ubuntu verifier
+were reviewed.
 
 **New VM** appears under **This Mac** and in the empty view. Its dialog has
 labeled inputs for VM name, profile, CPUs, memory and disk. **Set up this Mac**

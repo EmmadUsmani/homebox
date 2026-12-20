@@ -243,4 +243,9 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-19T23:42:04.418Z | 1117a651dd6e | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.4s | — |
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
 | 2026-12-19T23:58:53.116Z | 5e34548ea6f4 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.1s | — |
+| 2026-12-20T01:33:48.718Z | 48a5ebd2d6ea | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.5s | — |
 | 2026-12-20T02:10:00.102Z | 94a278f48927 | yes | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | FAIL | 8/2/1 | 1670.5s | fresh |
+| 2026-12-20T02:17:52.214Z | adf4383d9592 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.9s | — |
+| 2026-12-20T02:23:43.204Z | 0423d0c2fcdf | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 11/0/0 | 774.1s | fresh |
+| 2026-12-20T02:28:06.189Z | 771fc846dad5 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.1s | — |
+| 2026-12-20T02:42:10.985Z | f524b9d6ceaf | no | MS-7D31 | Ubuntu 26.04.1 LTS | full | partial | windows | PASS | 12/0/0 | 531.2s | fresh |

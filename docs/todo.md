@@ -15,7 +15,7 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **Android on a Mac host.** A macOS guest can't run the emulator, even on M3 or later, because Apple's nested virtualization covers only generic (Linux) guests. On an M3+ Mac an arm64 Linux guest with nested virtualization could. Revisit when the owner has an M3+ Mac or Apple adds macOS-guest support.
 - **Box-in-box.** [Nested KVM and Homebox development worked inside an Ubuntu guest](spikes/box-in-box.md). Make doctor validate the outer endpoints when the inner guest has the same uplink IPv4 addresses, so default base-image provisioning can pass.
 - **GPU in Linux VMs on a Mac (krunkit spike).** VZ gives Linux guests no GPU acceleration. Lima 2.x lists a `krunkit` driver, which uses libkrun on Hypervisor.framework and passes Vulkan from the guest to Metal through virtio-gpu. Spike whether box's Seatbelt profile, gateway NIC and pinned SSH work with it, and what GPU workloads run. Not yet verified with Lima 2.3.0. See [the VM layer](architecture.md#the-vm-layer).
-- **USB passthrough on Ubuntu hosts.** Spike a USB stick, then an Android phone, through `homebox-qemu`, including `fastboot` re-enumeration. Then build it per the [draft plan](usb-passthrough.md), once the owner approves its `plan.md` wording.
+- **USB passthrough on Ubuntu hosts.** Spike a USB stick, then an Android phone, through `homebox-qemu`, including `fastboot` re-enumeration. Then build it per the [plan](usb-passthrough.md). The owner approved its `plan.md` wording on 2026-12-19.
 - **Ubuntu NVMe migration.** The owner deferred moving homebox data to the [NVMe drive](host-setup-linux.md#diagnose-slow-vm-storage).
 
 ## Cross-machine checks
@@ -31,12 +31,12 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 ## Agent factory and upstream follow-ups
 
 - **GitHub proxy follow-ups.** Resolve GitHub's upstream addresses through more than one DNS provider; the proxy uses only Quad9 today. Decide whether to proxy `objects.githubusercontent.com` and `codeload.github.com`, so private release assets and archive downloads authenticate.
-- **Claude Code proxy.** Verify that a proxied subscription login continues to
-  bill the Claude subscription before routing requests. See
-  [Agent billing](decisions.md#agent-billing).
-- **Codex proxy.** Verify that a proxied ChatGPT sign-in continues to bill the
-  ChatGPT subscription before routing requests. See
-  [Agent billing](decisions.md#agent-billing).
+- **Claude Code proxy.** Confirm with Anthropic whether a single-owner host
+  may substitute its subscription login for a guest placeholder. Then verify
+  included plan usage. See the [billing spike](spikes/agent-proxy-billing.md#claude-code).
+- **Codex proxy.** Run the owner-only live billing and refresh test against
+  an explicit host gateway, then verify credential confinement in a disposable
+  VM. See the [billing spike](spikes/agent-proxy-billing.md#codex).
 - **Lima CLOSE_WAIT.** The [unposted draft report](upstream/lima-ssh-forwarder-close-wait.md) is on hold (owner, 2026-12-19). [Guest sshd keepalives](../guest/ubuntu/base.sh) clean up stalled connections.
 
 ## Other open work
@@ -44,13 +44,13 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **Tailscale in guests (phase 2).** Deferred by the owner on 2026-12-19 (not urgent). A VM joins the tailnet with a tagged auth key and its own restricted access rules, never the owner's login. See [Tailscale inside the VM](../SECURITY.md#tailscale-inside-the-vm).
 - Measure [remote desktop](spikes/remote-desktop.md) latency, bandwidth and reconnect behavior over LAN and Tailscale. Test SSH from outside the LAN.
 - Verify pinned SSH into the [macOS guest](spikes/macos-guests.md#networking-and-ssh) from a separate laptop over the LAN.
-- Review [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls-pending-owner-sign-off) and track remaining [desktop parity](desktop-parity.md).
+- Track remaining [desktop parity](desktop-parity.md). The [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls) were approved on 2026-12-19.
 - Track aggregate allocation enforcement beyond the [host admission floor](architecture.md#host-state-volume-headroom).
 - Spike [sleep and resume](images-and-sleep.md) with live process state.
 - Verify the factory's optional [systemd user unit](../factory/README.md) on an Ubuntu guest.
 - Apply the [browser sandbox setting](../SECURITY.md#browser-processes-inside-the-ubuntu-guest) to existing Ubuntu VMs with `box provision NAME` or **Re-run provisioning**.
-- Run macOS VMs as a separate user. Extend [Linux confinement](security-review-2026-11-28-linux.md) when Landlock adds pathname Unix-socket controls and recheck the QEMU launch contract on Lima upgrades.
-- Investigate [live gateway socket recovery](decisions.md#gateway-socket-recovery). A stop/start restores egress today.
+- Run macOS VMs as a separate user. The [account spike](spikes/macos-vm-user.md) traces the current launch and records the approval commands for a headless pilot.
+- Extend [Linux confinement](security-review-2026-11-28-linux.md) when Landlock adds pathname Unix-socket controls and recheck the QEMU launch contract on Lima upgrades.
 - **Accepted risk.** With NAT reflection enabled, guests can reach a LAN port forward through the router's public address. See the [gateway limitations](architecture.md#networking-and-isolation-macos).
 - **Deferred sign-in.** The [host-assisted sign-in proposal](agent-logins.md) awaits the owner. The longer-term credential proxy is on the [design roadmap](plan.md#phases).
 

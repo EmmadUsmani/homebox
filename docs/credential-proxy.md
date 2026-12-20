@@ -5,6 +5,8 @@ host's GitHub identity through a policy enforced on the host. The GitHub
 credential stays outside the guest. The
 [phase 3 exit check](plan.md#phases) also covers Claude Code and Codex, which
 each need a separate [subscription-billing test](decisions.md#agent-billing).
+The [agent billing spike](spikes/agent-proxy-billing.md) records the local
+client evidence and the remaining live checks.
 
 ## Routing and trust
 
@@ -37,9 +39,17 @@ Prefer the existing host `gh auth token --hostname github.com` login. The
 unconfined box launcher obtains the token at start and delivers it over an
 inherited private descriptor to the opted-in gateway. Keep it out of arguments,
 the gateway environment, logs, state files, and the guest. Missing or expired
-credentials fail closed. Restart the opted-in gateway to adopt a rotated host
-credential. A token file would require an extra long-lived copy and a separate
-rotation procedure.
+credentials fail closed. Stop and start the opted-in VM through box to recover
+from a gateway exit or adopt a rotated host credential. Box creates a fresh
+gateway attachment and delivers the credential at launch. See the
+[gateway socket recovery decision](decisions.md#gateway-socket-recovery).
+A token file would require an extra long-lived copy and a separate rotation
+procedure.
+
+The [dedicated macOS account pilot](spikes/macos-vm-user.md#ownership-and-control-path)
+uses a signed-out gateway. Any future credential handoff across host accounts
+needs a reviewed path that keeps the owner's login files and CA signing key
+outside the worker account.
 
 ## Guest opt-in
 
