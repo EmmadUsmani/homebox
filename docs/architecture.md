@@ -105,6 +105,67 @@ spikes/            experimental implementations and test fixtures
 - Code that shells out takes an `execx.Runner`, so unit tests use a fake.
   Tests that boot real VMs are opt-in (see Testing).
 
+## The VM layer
+
+Box manages VMs through Lima on every host
+([decision](decisions.md#vm-layer)). Lima never runs guest code. Its driver
+hands that to a VM process, which runs the guest on the CPU's hardware
+virtualization through a hypervisor in the host kernel:
+
+| Layer | macOS host | Linux host |
+|---|---|---|
+| Hypervisor in the host kernel | XNU, used through Hypervisor.framework | KVM, used through `/dev/kvm` |
+| VM process: virtual devices, firmware, boot | Apple's sandboxed Virtualization process (VZ) | `qemu-system-x86_64`, started through [`homebox-qemu`](#the-homebox-qemu-launcher) |
+| Lima driver (`vmType`) | `vz` | `qemu` |
+| Box | `internal/vm/lima` writes Lima YAML and runs a confined `limactl` | same |
+
+- Box chooses the driver per host OS in [`backend`](../internal/vm/lima/config.go)
+  and writes it into each instance's YAML. It doesn't use Lima's default.
+  No box VM uses QEMU on a Mac, though Lima supports QEMU there.
+- Each guest vCPU is a host thread, scheduled by the host kernel. Guest
+  instructions run directly on the CPU; device access exits to the VM process.
+- Lima supplies what a bare VM process lacks:
+  - image download, caching and disk preparation, including the offline
+    macOS install;
+  - the cloud-init or configuration ISO, and readiness probes;
+  - the hostagent with its SSH and HTTP forwards;
+  - start, stop and status for the instance.
+  
+  Box adds policy around Lima: the gateway NIC, confinement, pinned SSH and
+  guest profiles.
+- Only VZ can run macOS guests. The Windows profile runs on the QEMU driver.
+
+### The homebox-qemu launcher
+
+On Linux, box sets Lima's `QEMU_SYSTEM_X86_64` variable to `homebox-qemu`
+when it starts the confined `limactl` ([profile_linux.go](../internal/confine/profile_linux.go)).
+`homebox-qemu` is a symlink to the box executable, which recognizes the name.
+Lima runs it as if it were QEMU. Stock Lima has no settings for these
+controls, so the launcher applies them between Lima and QEMU:
+
+1. Passes Lima's standalone capability probes (`--version`, `-accel help`
+   and similar) through unchanged.
+2. Rejects network arguments other than the two expected backends:
+   - It rewrites Lima's SLIRP NIC to `restrict=on,ipv6=off` with only the
+     loopback and Unix SSH forwards.
+   - It requires the second NIC to be a connected stream socket whose peer is
+     this VM's gateway socket.
+3. Prepares QEMU's output files as regular files, refusing symlinks.
+4. For the Windows profile, it does three swaps (see
+   [Networking and isolation (Linux)](#networking-and-isolation-linux)):
+   - starts `swtpm` over a socketpair;
+   - replaces Lima's read-only firmware with Secure Boot code and the
+     instance's writable variable store;
+   - substitutes the private answer ISO.
+5. Applies QEMU's Landlock and seccomp policy, then writes the PID that the
+   gateway and doctor use to identify QEMU.
+6. Replaces itself with `/usr/bin/qemu-system-x86_64` through `exec`. The PID
+   and the confinement carry over, and no wrapper process remains.
+
+Later work that needs extra QEMU arguments, such as
+[GPU](gpu-passthrough.md) or [USB passthrough](usb-passthrough.md), goes
+through this launcher.
+
 ## Host state
 
 Box stores its host state under `~/.homebox` (`HOMEBOX_HOME` overrides it).
@@ -283,8 +344,8 @@ mounts that volume before reporting readiness.
 
 Lima 2.3.0 prepares the cloud image before starting the VM. Box confines
 `limactl start` and its descendants, and starts the gateway daemon under
-its own profile. The QEMU binary override points to a box-owned launcher
-that accepts Lima's capability probes and validates both network backends
+its own profile. The QEMU binary override points to a box-owned
+[launcher](#the-homebox-qemu-launcher) that accepts Lima's capability probes and validates both network backends
 before exec. The built-in SLIRP NIC retains its loopback SSH forward and
 adds a Unix SSH forward for the relay. Only the socket NIC has outbound
 access through the existing shared IPv4 policy.

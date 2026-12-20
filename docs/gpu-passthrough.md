@@ -89,4 +89,6 @@ when the code lands.
 ## Open
 
 - Whether the card resets cleanly (untested).
+- Mac hosts are outside this plan. Lima's `krunkit` driver is a possible route
+  to GPU work in Linux VMs there; see the [to-do list](todo.md).
 - The flag and command names, decided when step 4 is built.
