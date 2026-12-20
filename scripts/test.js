@@ -344,7 +344,7 @@ async function runSuite(options) {
                         "--xcode", version, "--xcode-source", source];
                 }
                 if (windows) {
-                    const cpus = windowsProfile === "windows-11" ? "4" : "2";
+                    const cpus = windowsProfile === "windows-11" && os.availableParallelism() >= 4 ? "4" : "2";
                     provisionArgs = ["--profile", windowsProfile, "--cpus", cpus, "--memory", "4", "--disk", "64"];
                 }
                 const imageArgs = useImage ? await smokeImage() : provisionArgs;
