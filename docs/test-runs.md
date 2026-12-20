@@ -258,3 +258,4 @@ the same private test directory.
 | 2026-12-20T01:51:20.054Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 8.3s | — |
 | 2026-12-20T01:51:46.353Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 11.1s | — |
 | 2026-12-20T01:52:20.754Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | PASS | 7/0/0 | 10.9s | — |
+| 2026-12-20T02:02:18.484Z | 1c15b8731aac | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | doctor, desktop | PASS | 18/0/0 | 157.1s | lane-desktop-ubuntu from the isolated GUI fixture store (disk SHA-256 352ce9e8704954866335413853207dafb11282b4766ce4e084147555e12a9f0f) |

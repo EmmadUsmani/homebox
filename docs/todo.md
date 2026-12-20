@@ -44,7 +44,10 @@ The Windows host (phase 6) is also deferred by the owner (2026-12-19): not neede
 - **Tailscale in guests (phase 2).** Deferred by the owner on 2026-12-19 (not urgent). A VM joins the tailnet with a tagged auth key and its own restricted access rules, never the owner's login. See [Tailscale inside the VM](../SECURITY.md#tailscale-inside-the-vm).
 - Measure [remote desktop](spikes/remote-desktop.md) latency, bandwidth and reconnect behavior over LAN and Tailscale. Test SSH from outside the LAN.
 - Verify pinned SSH into the [macOS guest](spikes/macos-guests.md#networking-and-ssh) from a separate laptop over the LAN.
-- Track remaining [desktop parity](desktop-parity.md). The [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls) were approved on 2026-12-19.
+- Design desktop image management and a combined live resource view. The
+  [parity audit](desktop-parity.md) tracks the remaining CLI coverage. The
+  [local lifecycle controls](design/desktop-app.md#local-lifecycle-controls)
+  were approved on 2026-12-19.
 - Track aggregate allocation enforcement beyond the [host admission floor](architecture.md#host-state-volume-headroom).
 - Follow the [sleep and resume spike](spikes/sleep-resume.md) with a supported
   Linux lifecycle, and verify the complete Homebox VZ configuration on a Mac.

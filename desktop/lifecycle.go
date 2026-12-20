@@ -22,11 +22,32 @@ type Lifecycle struct {
 type creationDefaults struct {
 	app.NewOptions
 	Profiles []string
+	CanNest  bool
 }
 
 func (l *Lifecycle) Defaults() (creationDefaults, error) {
 	options, err := l.box.NewDefaults()
-	return creationDefaults{NewOptions: options, Profiles: l.box.Profiles.Names()}, err
+	return creationDefaults{
+		NewOptions: options, Profiles: l.box.Profiles.Names(), CanNest: l.box.CheckNestedVirt() == nil,
+	}, err
+}
+
+type creationImage struct {
+	Name    string
+	Profile string
+	DiskGiB int
+}
+
+func (l *Lifecycle) Images() ([]creationImage, error) {
+	images, err := l.box.CreationImages()
+	if err != nil {
+		return nil, errors.New(untrusted.Line(err.Error()))
+	}
+	choices := make([]creationImage, 0, len(images))
+	for _, image := range images {
+		choices = append(choices, creationImage{Name: image.Name, Profile: image.Profile, DiskGiB: image.DiskGiB})
+	}
+	return choices, nil
 }
 
 func (l *Lifecycle) HostReady() (bool, error) {

@@ -61,6 +61,7 @@ export function OverviewTab(props: OverviewProps) {
                     <div className="muted">{local ? local.hostagent && !local.host ? "CPU (Lima hostagent)" : (isMac ? "CPU (seen from the Mac)" : "CPU (seen from the host)") : "Guest load"}</div>
                     <div className="metric">{local ? usage ? `${number.format(usage.cpu_percent)}%` : "—" : load ?? "—"}</div>
                     {local && <div className="muted">{local.cpus} cores{usage && ` · ${usage.source}`}</div>}
+                    {local?.nested_virt && <div className="muted">Nested virtualization enabled</div>}
                     {local && load && <div className="muted">Guest load {load}</div>}
                     {local?.host && local.hostagent && <div className="muted">Lima hostagent {number.format(local.hostagent.cpu_percent)}% CPU
                         {agentMemory !== undefined && ` · ${footprint.format(agentMemory / gib)} GiB`}</div>}
