@@ -249,3 +249,12 @@ by overlapping IPv4 addresses, and two skips.
 | 2026-12-20T02:44:00.205Z | aae0c973fc83 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 12.6s | — |
 | 2026-12-20T02:52:21.797Z | 4f3b3fce8246 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 13.6s | — |
 | 2026-12-20T02:58:08.377Z | 90740b261e17 | no | Mac14,10 | 27.2.1 | change | default | static | PASS | 7/0/0 | 11.4s | — |
+The [sleep and resume spike](spikes/sleep-resume.md) ran its VM checks
+separately from the static Ubuntu change tier. The initial change runs
+hit Unix socket path length limits and a procfs path rejected by the
+Landlock fixture. The passing run used a short project-local symlink to
+the same private test directory.
+| 2026-12-20T01:50:51.318Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 19.9s | — |
+| 2026-12-20T01:51:20.054Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 8.3s | — |
+| 2026-12-20T01:51:46.353Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | FAIL | 6/1/0 | 11.1s | — |
+| 2026-12-20T01:52:20.754Z | 1231debb5c59 | no | MS-7D31 | Ubuntu 26.04.1 LTS | change | default | static | PASS | 7/0/0 | 10.9s | — |

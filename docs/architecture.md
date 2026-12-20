@@ -166,6 +166,10 @@ Later work that needs extra QEMU arguments, such as
 [GPU](gpu-passthrough.md) or [USB passthrough](usb-passthrough.md), goes
 through this launcher.
 
+The [sleep and resume spike](spikes/sleep-resume.md) exercised QEMU's
+instance-local monitor under this confinement. Box has no sleep or wake
+lifecycle commands yet.
+
 ## Host state
 
 Box stores its host state under `~/.homebox` (`HOMEBOX_HOME` overrides it).

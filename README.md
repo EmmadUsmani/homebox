@@ -600,6 +600,7 @@ shellcheck --shell=sh guest/*/*.sh
   [Terminal](docs/design/desktop-mockups/Terminal.html).
 - [Remote desktop spike](docs/spikes/remote-desktop.md) compares display servers over SSH.
 - [Linux GPU passthrough spike](docs/spikes/gpu-passthrough.md) records host readiness and the proposed VFIO validation.
+- [Sleep and resume spike](docs/spikes/sleep-resume.md) records the Ubuntu QEMU results and macOS VZ research.
 - [Box-in-box spike](docs/spikes/box-in-box.md) records the nested KVM run on Ubuntu.
 - [Windows guest spike](docs/spikes/windows-guests.md) records Lima support and the Linux confinement preflight.
 - [macOS guest spike](docs/spikes/macos-guests.md) records the Lima boot and networking findings.
