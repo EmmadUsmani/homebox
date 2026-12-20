@@ -2,7 +2,9 @@
 
 Status: planned, not built. The owner asked for a plan on 2026-12-03 (see the
 [decision](decisions.md#usb-passthrough)) and approved the
-[design document](plan.md) wording below on 2026-12-19.
+[design document](plan.md) wording below on 2026-12-19. The
+[Ubuntu spike](spikes/usb-passthrough.md) has prepared the guest and is
+waiting for the physical Samsung trial.
 
 ## Goal
 
@@ -29,9 +31,10 @@ tools are USB-only. Device work therefore happens on a Linux host.
 - **Selection by physical port.** Flashing makes a device re-enumerate with a
   different product ID as it moves between normal (`adb`), bootloader
   (`fastboot`), recovery and vendor download modes. Passthrough selects a host
-  bus and port (`usb-host,hostbus=B,hostport=P`), so QEMU reattaches whatever
-  appears on that port. A vendor and product ID filter would drop the device at
-  every mode switch.
+  bus and port. Reattachment is a design goal. Stock QEMU discovery conflicts
+  with Homebox seccomp, and an exact Landlock grant applies only to the current
+  device inode. The spike resolves the port before launch and passes its node
+  explicitly. Live reattachment needs a separate design.
 - **Launch path.** Lima has no USB setting. [`homebox-qemu`](../internal/confine/profile_linux.go)
   already rewrites QEMU's arguments (the SLIRP netdev, and Windows firmware and
   TPM), so it adds a `qemu-xhci` controller and the `usb-host` devices. This is
@@ -89,10 +92,10 @@ Isolation and networking section, as a new bullet:
 
 ## Plan
 
-1. **Spike** on the Ubuntu host. Pass a USB stick, then a real Android phone,
-   through `homebox-qemu`. Show `adb devices`, `adb install` and a reboot into
-   `fastboot` that stays attached across re-enumeration. Record the results in
-   `docs/spikes/usb-passthrough.md`.
+1. **Spike** on the Ubuntu host with a Samsung Android phone through
+   `homebox-qemu`. Verify ADB authorization, APK install/uninstall, model
+   lookup, ordinary reboot, detach, reattach and unplug behavior. Record
+   results in the [spike write-up](spikes/usb-passthrough.md).
 2. **Approve the `plan.md` wording** above (owner). Done on 2026-12-19.
 3. **Build** in about two PRs: first the launch path, confinement, udev rule
    and tests; then the CLI, hot plug, desktop control, doctor and an opt-in

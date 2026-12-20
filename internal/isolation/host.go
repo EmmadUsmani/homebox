@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"github.com/EmmadUsmani/homebox/internal/app"
 	"github.com/EmmadUsmani/homebox/internal/confine"
@@ -97,6 +98,15 @@ func (h *Host) Up(ctx context.Context, box state.Box, instance vm.Instance) (app
 	hostRules.LimaHome = h.LimaHome
 	hostRules.Executable = limactl
 	hostRules.Launcher = h.Executable
+	if name, port, ok := strings.Cut(os.Getenv("HOMEBOX_USB_SPIKE"), ":"); ok && name == box.Name {
+		if runtime.GOOS != "linux" || !strings.HasPrefix(name, "usb-") ||
+			box.Profile != "ubuntu" || box.ImageBuild || port == "" {
+			return app.Session{}, fmt.Errorf("USB spike requires a named usb-* Ubuntu VM on Linux")
+		}
+		if err := confine.SelectUSBSpikeDevice(&hostRules, port); err != nil {
+			return app.Session{}, err
+		}
+	}
 	wrap, err := confine.Prepare(hostRules, h.Store.BoxDir(box.Name))
 	if err != nil {
 		return app.Session{}, err

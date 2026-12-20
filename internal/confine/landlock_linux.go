@@ -105,6 +105,14 @@ func install(r Rules, profile string, qemu bool) error {
 			files = append(files, fileRule{path, execute})
 		}
 	}
+	if r.USBSpike != nil {
+		if r.Daemon || r.WindowsGuest || r.DarwinGuest {
+			return fmt.Errorf("USB spike requires the Ubuntu QEMU policy")
+		}
+		if err := r.USBSpike.addRules(fd); err != nil {
+			return err
+		}
+	}
 	if err := addFileRules(fd, files); err != nil {
 		return err
 	}
@@ -178,6 +186,10 @@ func addVerifiedRule(fd uintptr, path string, rights uint64, kind uint32) error 
 	if rights == 0 {
 		return nil
 	}
+	return addPathRule(fd, f, rights)
+}
+
+func addPathRule(fd uintptr, f int, rights uint64) error {
 	// landlock_path_beneath_attr is packed. The extra trailing bytes in
 	// this Go struct are ignored by the kernel.
 	attr := struct {

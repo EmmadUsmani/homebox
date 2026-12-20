@@ -34,6 +34,7 @@ type Rules struct {
 	executableAlias string
 	DarwinGuest     bool
 	WindowsGuest    bool
+	USBSpike        *usbSpikeDevice `json:",omitempty"`
 	Daemon          bool
 	GatewaySocket   string
 	HostPIDFile     string

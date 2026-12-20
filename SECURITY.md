@@ -128,6 +128,12 @@ under normal confinement and never becomes the published image.
   aborts launch. Landlock limits the hostagent’s TCP connects by port.
   Its rules cannot restrict the destination IP or the pathname Unix
   socket destinations used by the hostagent and gateway.
+- **Experimental USB spike policy.** A host-only launch opt-in on the spike
+  branch resolves one Samsung device by physical port and grants the Lima
+  hostagent and QEMU read, write and ioctl access to that exact USB node.
+  QEMU rechecks the device inode and uses libusb without discovery. The
+  socket filter and gateway policy still apply. A replacement node requires a
+  fresh launch and a fresh grant. See the [USB spike](docs/spikes/usb-passthrough.md).
 - **Experimental Windows launcher policy.** The Linux launcher has an
   opt-in policy for a Windows instance. QEMU gets one additional exact-file
   write grant for its private UEFI variable store. The `swtpm` child gets
