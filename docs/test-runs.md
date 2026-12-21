@@ -81,6 +81,22 @@ On 2026-11-28, the [box-in-box spike](spikes/box-in-box.md) ran at
 C program. Inner doctor reported 90 passes, two ICMP failures caused
 by overlapping IPv4 addresses, and two skips.
 
+## GitHub push verifier on Ubuntu
+
+On 2026-12-21, the Ubuntu host (24 logical CPUs) ran merge `5daac77` with a
+`--github` VM that an agent loop pushes from.
+
+- **Linux test:** `TestGitWorkerAddressSpace` passed. The verifier's
+  `VmSize` after verifying a pack was 1,373,828 KiB under the 2,097,152 KiB
+  limit.
+- **Fresh worker:** an idle worker used 1,439,436 KiB with 5 threads. Before
+  the fix, an idle worker used 2,089,044 KiB with 12 threads.
+- **Recovery:** after the worker was killed with `SIGKILL`, the next push
+  started a fresh worker and returned 200 without a VM restart.
+- **Large push:** a 2 MiB push with Git's default 1 MiB `http.postBuffer`
+  went through. Git sent the flush-only probe and then the chunked push; both
+  returned 200. The throwaway branch was deleted afterwards.
+
 ## Runner history
 
 | UTC time | Commit | Dirty | Host model | OS | Tier | Scope | Areas | Result | Pass/Fail/Skip | Duration | VM source |
@@ -317,3 +333,4 @@ the same private test directory.
 | 2026-12-20T05:48:11.740Z | 2f3ccccbd1df | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.6s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-21T02:19:51.044Z | d413388bba31 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 170.3s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-21T03:13:12.518Z | b049f7fd6499 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.7s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-21T03:21:53.083Z | 5daac7754b71 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.8s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
