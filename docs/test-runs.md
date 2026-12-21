@@ -97,6 +97,33 @@ On 2026-12-21, the Ubuntu host (24 logical CPUs) ran merge `5daac77` with a
   went through. Git sent the flush-only probe and then the chunked push; both
   returned 200. The throwaway branch was deleted afterwards.
 
+## GitHub trust mode on Ubuntu
+
+On 2026-12-21, the Ubuntu host ran `1b48d24`. The `games` VM's host
+credential is a fine-grained token limited to one repository, with Contents
+read and write. The repository has a ruleset blocking force-pushes and
+deletion of `main`. The gateway logged `"mode":"trust"` and started no Git
+verifier processes. These checks ran from a temporary clone in the guest:
+
+- **Guest credential:** `gh auth token` returned only the placeholder.
+- **Unlisted API call:** `GET /repos/OWNER/REPO/rulesets` returned the
+  ruleset. Strict mode doesn't allow that route.
+- **Token scope:** another private repository of the same account returned
+  404.
+- **Branches:** a new branch push and a force-push to that branch were
+  forwarded. Neither branch was protected.
+- **Workflows:** a push adding `.github/workflows/t.yml` was rejected by
+  GitHub: "refusing to allow a Personal Access Token to create or update
+  workflow".
+- **Branch deletion:** deleting the temporary branch was forwarded and
+  succeeded. Only `main` remained.
+- **Download:** a latest-release download returned 200 with the full file.
+- **Logs:** the token's first 24 characters didn't appear in the gateway log.
+
+The `main` ruleset wasn't tested with a real force-push, to avoid rewriting
+the branch if the rule had failed. GitHub reports the `non_fast_forward` and
+`deletion` rules on `main`.
+
 ## Runner history
 
 | UTC time | Commit | Dirty | Host model | OS | Tier | Scope | Areas | Result | Pass/Fail/Skip | Duration | VM source |
