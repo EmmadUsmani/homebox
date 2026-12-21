@@ -3,8 +3,6 @@ package githubproxy
 import (
 	"bytes"
 	"encoding/hex"
-	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 )
@@ -41,7 +39,7 @@ func ParsePush(body []byte) ([]RefUpdate, []byte, error) {
 				case "", "report-status", "report-status-v2", "side-band-64k", "quiet", "atomic", "object-format=sha1":
 				default:
 					if !strings.HasPrefix(capability, "agent=") || len(capability) > 256 || strings.ContainsAny(capability, "\x00\r\n\t") {
-						return nil, nil, errors.New("unsupported push capability")
+						return nil, nil, errPushCapability
 					}
 				}
 			}
@@ -53,12 +51,12 @@ func ParsePush(body []byte) ([]RefUpdate, []byte, error) {
 			break
 		}
 		if newOID == zeroOID {
-			return nil, nil, fmt.Errorf("branch deletion refused, entire push rejected")
+			return nil, nil, errPushDeletion
 		}
 		seen[ref] = true
 		updates = append(updates, RefUpdate{Old: old, New: newOID, Ref: ref})
 	}
-	return nil, nil, errors.New("invalid or unsupported receive-pack commands")
+	return nil, nil, errPushCommands
 }
 
 func validOID(oid string) bool {

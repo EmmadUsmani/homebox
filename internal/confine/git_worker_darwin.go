@@ -1,15 +1,19 @@
 package confine
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func GitWorkerCommand(executable, root string) (*exec.Cmd, error) {
-	raw, err := exec.Command("/usr/bin/xcrun", "--find", "git").Output()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	raw, err := exec.CommandContext(ctx, "/usr/bin/xcrun", "--find", "git").Output()
 	if err != nil {
 		return nil, fmt.Errorf("find Xcode Git: %w", err)
 	}
@@ -18,6 +22,10 @@ func GitWorkerCommand(executable, root string) (*exec.Cmd, error) {
 		return nil, err
 	}
 	gitPath, err := profilePath(git)
+	if err != nil {
+		return nil, err
+	}
+	root, err = filepath.EvalSymlinks(root)
 	if err != nil {
 		return nil, err
 	}

@@ -582,6 +582,10 @@ Workflow changes and dispatches are disabled by default. Use
 `box github on NAME --allow-workflows` if this VM needs them. Actions may run
 with repository secrets and permissions outside the proxy.
 
+If the Git verifier exits during a push, the proxy refuses that push. Retry
+to use a fresh verifier without restarting the VM. The host's
+[proxy log](docs/credential-proxy.md#request-policy) records refusal categories.
+
 ## Experimental Claude Code and Codex proxies
 
 Ubuntu VMs can opt into a host-managed subscription login with

@@ -35,22 +35,26 @@ type Proxy struct {
 
 func (p Proxy) Handler(authority string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		status, op := p.serve(w, r, authority)
+		status, op, reason := p.serve(w, r, authority)
 		if p.Log != nil && (p.AuditRate == nil || p.AuditRate.Allow()) {
-			p.Log.Info("GitHub proxy", "host", authority, "operation", string(op), "status", status)
+			attrs := []any{"host", authority, "operation", string(op), "status", status}
+			if op == ReceivePack && reason != "" {
+				attrs = append(attrs, "reason", reason)
+			}
+			p.Log.Info("GitHub proxy", attrs...)
 		}
 	})
 }
 
-func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (int, Operation) {
+func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (int, Operation, string) {
 	op, err := p.Policy.Classify(r, authority)
 	if err != nil || r.Header.Get("Content-Encoding") != "" {
 		http.Error(w, denied.Error(), http.StatusForbidden)
-		return http.StatusForbidden, op
+		return http.StatusForbidden, op, "policy"
 	}
 	if p.Token == "" || p.Transport == nil {
 		http.Error(w, "GitHub proxy unavailable", http.StatusServiceUnavailable)
-		return http.StatusServiceUnavailable, op
+		return http.StatusServiceUnavailable, op, "proxy-unavailable"
 	}
 	limit := int64(apiBodyLimit)
 	if op == ReceivePack {
@@ -59,10 +63,14 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
 		http.Error(w, "GitHub request body refused", http.StatusRequestEntityTooLarge)
-		return http.StatusRequestEntityTooLarge, op
+		return http.StatusRequestEntityTooLarge, op, "request-body"
 	}
 	checkedBody, err := p.authorize(r, op, body)
 	if err != nil {
+		reason := ""
+		if op == ReceivePack {
+			err, reason = pushRefusalDetails(err)
+		}
 		if op == ReceivePack && wantsSideband(body) {
 			w.Header().Set("Content-Type", "application/x-git-receive-pack-result")
 			message := "\x03" + err.Error() + "\n"
@@ -70,7 +78,7 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		} else {
 			http.Error(w, err.Error(), http.StatusForbidden)
 		}
-		return http.StatusForbidden, op
+		return http.StatusForbidden, op, reason
 	}
 
 	target := r.URL.RequestURI()
@@ -84,7 +92,7 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 	upstream, err := http.NewRequestWithContext(r.Context(), r.Method, "https://"+authority+target, bytes.NewReader(checkedBody))
 	if err != nil {
 		http.Error(w, denied.Error(), http.StatusForbidden)
-		return http.StatusForbidden, op
+		return http.StatusForbidden, op, "policy"
 	}
 	for _, key := range []string{"Accept", "Git-Protocol", "User-Agent"} {
 		if value := r.Header.Get(key); value != "" {
@@ -102,16 +110,16 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 	response, err := p.roundTrip(upstream, op)
 	if errors.Is(err, errReleaseNotFound) {
 		http.Error(w, err.Error(), http.StatusNotFound)
-		return http.StatusNotFound, op
+		return http.StatusNotFound, op, "upstream-status"
 	}
 	if err != nil {
 		http.Error(w, "GitHub upstream unavailable", http.StatusBadGateway)
-		return http.StatusBadGateway, op
+		return http.StatusBadGateway, op, "upstream-unavailable"
 	}
 	defer response.Body.Close()
 	if response.StatusCode >= 300 && response.StatusCode < 400 {
 		http.Error(w, "GitHub upstream redirect refused", http.StatusBadGateway)
-		return http.StatusBadGateway, op
+		return http.StatusBadGateway, op, "upstream-redirect"
 	}
 	headers := []string{"Content-Type", "Content-Encoding"}
 	switch op {
@@ -130,7 +138,11 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		// Headers are committed. A normal return would mark a truncated stream complete.
 		panic(http.ErrAbortHandler)
 	}
-	return response.StatusCode, op
+	reason := ""
+	if response.StatusCode >= 400 {
+		reason = "upstream-status"
+	}
+	return response.StatusCode, op, reason
 }
 
 func (p Proxy) authenticatedRequest(req *http.Request) (*http.Response, error) {
@@ -178,7 +190,7 @@ func (p Proxy) authorize(r *http.Request, op Operation, body []byte) ([]byte, er
 			return nil, err
 		}
 		if p.Verifier == nil {
-			return nil, errors.New("push verifier unavailable")
+			return nil, errVerifierMissing
 		}
 		repo := strings.TrimSuffix(strings.TrimSuffix(r.URL.Path[1:], "/git-receive-pack"), ".git")
 		if err := p.Verifier.Verify(r.Context(), repo, updates, pack, p.Policy.AllowWorkflows); err != nil {

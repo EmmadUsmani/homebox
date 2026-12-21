@@ -18,45 +18,72 @@ import (
 type PackVerifier struct {
 	Transport http.RoundTripper
 	Token     string
-	Worker    net.Conn
-	mu        sync.Mutex
+	// OpenWorker borrows a connection for one job. The caller closes it and
+	// requests replacement after any interrupted exchange.
+	OpenWorker func(ctx context.Context, replace bool) (net.Conn, error)
+
+	mu            sync.Mutex
+	replaceWorker bool
 }
 
 func (v *PackVerifier) Verify(ctx context.Context, repo string, updates []RefUpdate, pack []byte, workflows bool) error {
 	if len(pack) > 0 && !validPackHeader(pack) {
-		return errGitVerification
+		return errPackLimits
 	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	cache, head, err := v.fetchBase(ctx, repo, updates)
 	if err != nil {
-		return errors.New("push refused: could not fetch the upstream Git objects")
+		return errFetchBase
 	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if ctx.Err() != nil {
-		return errGitVerification
+		return errVerifyTimeout
+	}
+	worker, err := v.OpenWorker(ctx, v.replaceWorker)
+	if err != nil {
+		return errWorkerUnavailable
+	}
+	defer worker.Close()
+	v.replaceWorker = false
+	if ctx.Err() != nil {
+		return errVerifyTimeout
 	}
 	deadline, _ := ctx.Deadline()
-	if err := v.Worker.SetDeadline(deadline); err != nil {
-		return errGitVerification
+	if err := worker.SetDeadline(deadline); err != nil {
+		return v.workerFailed(err)
 	}
-	if err := sendVerification(v.Worker, verification{Head: head, Updates: updates, AllowWorkflows: workflows}, cache, pack); err != nil {
-		v.Worker.Close()
-		return errGitVerification
+	if err := sendVerification(worker, verification{Head: head, Updates: updates, AllowWorkflows: workflows}, cache, pack); err != nil {
+		return v.workerFailed(err)
 	}
-	answer, err := readFrame(v.Worker, 1024)
+	answer, err := readFrame(worker, 1024)
 	if err != nil {
-		v.Worker.Close()
-		return errGitVerification
+		return v.workerFailed(err)
 	}
-	if string(answer) == "ok" {
+	switch string(answer) {
+	case "ok":
 		return nil
+	case "refuse":
+		return errGitVerification
 	}
 	if refusal, ok := workerRefusals[string(answer)]; ok {
 		return refusal
 	}
-	return errGitVerification
+	v.replaceWorker = true
+	return errWorkerProtocol
+}
+
+func (v *PackVerifier) workerFailed(err error) error {
+	v.replaceWorker = true
+	var timeout net.Error
+	if errors.As(err, &timeout) && timeout.Timeout() {
+		return errVerifyTimeout
+	}
+	if errors.Is(err, errGitVerification) {
+		return errWorkerProtocol
+	}
+	return errWorkerChannel
 }
 
 func (v *PackVerifier) fetchBase(ctx context.Context, repo string, updates []RefUpdate) ([]byte, string, error) {

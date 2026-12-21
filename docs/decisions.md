@@ -534,6 +534,14 @@ independent resolver and streams approved redirects through the current
 listener to keep signed URLs on the host. See the
 [download policy](credential-proxy.md#request-policy).
 
+On 2026-12-20, an Ubuntu gateway's verifier aborted in `pthread_create` and
+later pushes failed until the VM restarted. An idle replacement had about
+8 MiB of virtual address space free under its 2 GiB limit. The crash and the
+measurement point to address-space exhaustion. For this fix, the implementation
+keeps that hard limit, restricts Go scheduling parallelism and glibc arena
+count at launch, and uses a separate supervisor to recover after an exit.
+See the [verifier limits and lifecycle](credential-proxy.md#push-verification-decision).
+
 ## USB passthrough
 
 **Plan USB device passthrough for Linux hosts** (owner, 2026-12-03). The owner

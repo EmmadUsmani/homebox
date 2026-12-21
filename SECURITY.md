@@ -424,7 +424,13 @@ and provider credentials to the work you intend to authorize.
   latest-release assets, the gateway fetches bytes from allowlisted GitHub
   delivery hosts without forwarding the host token or returning signed
   redirect URLs to the guest. Incoming Git objects are handled by a separate
-  offline verifier. A compromised gateway can expose its own credential.
+  offline verifier. On Linux the verifier and its Git child processes inherit
+  a hard 2 GiB address-space limit. The worker caps Go scheduler parallelism
+  and glibc's allocator arenas to leave space for heap growth and thread
+  stacks within that limit. A separate supervisor can replace the verifier
+  without changing the gateway's confinement or consuming any credentials or
+  Git data. See the [verifier limits](docs/credential-proxy.md#push-verification-decision).
+  A compromised gateway can expose its own credential.
 - The [experimental agent proxies](docs/credential-proxy.md#experimental-agent-proxies)
   install a public CA and placeholders for separate guest wrappers. Each
   listener accepts only reviewed model routes for its exact TLS name.

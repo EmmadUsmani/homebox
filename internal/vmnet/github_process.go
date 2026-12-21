@@ -13,54 +13,59 @@ import (
 	"runtime"
 	"syscall"
 
-	"github.com/EmmadUsmani/homebox/internal/confine"
 	"github.com/EmmadUsmani/homebox/internal/githubproxy"
 	"golang.org/x/sys/unix"
 )
 
-func startGitHub(config Config, executable string, launch *GitHubLaunch, daemon *exec.Cmd) (func(), error) {
-	root := filepath.Join(filepath.Dir(config.Socket), "git-worker")
+const gitWorkerAddressSpace = 2 << 30
+
+func startGitHub(executable string, launch *GitHubLaunch, daemon *exec.Cmd) (func(), error) {
+	root := launch.WorkerDir
+	if !filepath.IsAbs(root) {
+		return nil, errors.New("Git verifier needs an absolute worker directory")
+	}
 	if err := os.MkdirAll(root, 0700); err != nil {
 		return nil, err
 	}
-	worker, err := confine.GitWorkerCommand(executable, root)
+	info, err := os.Lstat(root)
 	if err != nil {
 		return nil, err
 	}
-	fds, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_STREAM, 0)
+	if !info.IsDir() || info.Mode().Perm() != 0700 || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
+		return nil, errors.New("Git verifier directory must be private and owned by the launcher")
+	}
+	gateway, control, err := gitSocketPair()
 	if err != nil {
 		return nil, err
 	}
-	for _, fd := range fds {
-		unix.CloseOnExec(fd)
-	}
-	gateway := os.NewFile(uintptr(fds[0]), "Git verification channel")
-	channel := os.NewFile(uintptr(fds[1]), "Git verification channel")
-	defer channel.Close()
+	defer control.Close()
 	reader, writer, err := os.Pipe()
 	if err != nil {
 		gateway.Close()
 		return nil, err
 	}
-	worker.ExtraFiles = []*os.File{channel}
-	worker.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	worker.Stderr = daemon.Stderr
-	if err := worker.Start(); err != nil {
+	supervisor := exec.Command(executable, GitSupervisorCommand, root)
+	supervisor.Env = []string{"PATH=/usr/bin:/bin", "LANG=C"}
+	supervisor.Dir = "/"
+	supervisor.ExtraFiles = []*os.File{control}
+	supervisor.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	supervisor.Stderr = daemon.Stderr
+	if err := supervisor.Start(); err != nil {
 		reader.Close()
 		writer.Close()
 		gateway.Close()
 		return nil, err
 	}
 	go func() {
-		if err := worker.Wait(); err != nil {
-			fmt.Fprintln(daemon.Stderr, "Git verifier exited:", err)
+		if err := supervisor.Wait(); err != nil {
+			fmt.Fprintln(daemon.Stderr, "Git verifier supervisor exited:", err)
 		}
 	}()
 	daemon.Env = []string{"PATH=/usr/bin:/bin", "LANG=C"}
 	daemon.ExtraFiles = []*os.File{reader, gateway}
 	go func() {
 		defer writer.Close()
-		json.NewEncoder(writer).Encode(launch)
+		_ = json.NewEncoder(writer).Encode(launch)
 	}()
 	return func() {
 		reader.Close()
@@ -77,7 +82,7 @@ func RunGitWorker(git, root string) error {
 		{unix.RLIMIT_CORE, 0},
 	}
 	if runtime.GOOS == "linux" {
-		if err := unix.Setrlimit(unix.RLIMIT_AS, &unix.Rlimit{Cur: 2 << 30, Max: 2 << 30}); err != nil {
+		if err := unix.Setrlimit(unix.RLIMIT_AS, &unix.Rlimit{Cur: gitWorkerAddressSpace, Max: gitWorkerAddressSpace}); err != nil {
 			return fmt.Errorf("apply Git verifier address space limit: %w", err)
 		}
 	}

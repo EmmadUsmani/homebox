@@ -1,9 +1,12 @@
 package githubproxy
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -185,5 +188,47 @@ func TestProxyWithFakeGitHub(t *testing.T) {
 		if w.Code != tt.status || w.Header().Get("Set-Cookie") != "" {
 			t.Errorf("%s %s returned %d, want %d, body %q", tt.method, tt.path, w.Code, tt.status, w.Body)
 		}
+	}
+}
+
+func TestPushRefusalAudit(t *testing.T) {
+	for _, tt := range []struct {
+		err    error
+		reason string
+	}{
+		{errWorkerChannel, "worker-channel"},
+		{errWorkerUnavailable, "worker-unavailable"},
+		{errPackLimits, "pack-limits"},
+		{errAncestry, "ancestry"},
+		{errors.New("synthetic-private-worker-detail"), "verification"},
+	} {
+		t.Run(tt.reason, func(t *testing.T) {
+			var log bytes.Buffer
+			proxy := Proxy{
+				Token: "synthetic-private-token", Transport: http.DefaultTransport,
+				Log: slog.New(slog.NewJSONHandler(&log, nil)),
+				Verifier: testVerifier(func(string, []RefUpdate, []byte) error {
+					return tt.err
+				}),
+			}
+			push := packet(zeroOID+" "+strings.Repeat("b", 40)+" refs/heads/private-fixture\x00side-band-64k") + "0000"
+			request := httptest.NewRequest(http.MethodPost, "/owner/repo.git/git-receive-pack", strings.NewReader(push))
+			request.Host = GitHost
+			recorder := httptest.NewRecorder()
+			proxy.Handler(GitHost).ServeHTTP(recorder, request)
+			if !strings.Contains(log.String(), `"status":403,"reason":"`+tt.reason+`"`) {
+				t.Fatalf("missing refusal reason in %s", &log)
+			}
+			for _, private := range []string{"synthetic-private", "private-fixture", strings.Repeat("b", 40), tt.reason + `"`} {
+				if strings.Contains(recorder.Body.String(), private) {
+					t.Errorf("guest response included %q: %s", private, recorder.Body)
+				}
+			}
+			for _, private := range []string{"synthetic-private", "private-fixture", strings.Repeat("b", 40)} {
+				if strings.Contains(log.String(), private) {
+					t.Errorf("audit log included %q: %s", private, &log)
+				}
+			}
+		})
 	}
 }

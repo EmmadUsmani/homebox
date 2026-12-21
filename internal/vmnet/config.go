@@ -10,6 +10,8 @@ import (
 	"strconv"
 )
 
+const GitSupervisorCommand = "_git-supervisor"
+
 const (
 	GitHubGitIP   = "192.0.2.10"
 	GitHubAPIIP   = "192.0.2.11"

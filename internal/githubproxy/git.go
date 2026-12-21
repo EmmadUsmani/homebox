@@ -27,7 +27,7 @@ var (
 // bare repository and defaultTip is its advertised default branch tip.
 func verifyGitObjects(ctx context.Context, git, cache, quarantine, defaultTip string, updates []RefUpdate, pack []byte, allowWorkflows bool) error {
 	if len(pack) > pushBodyLimit || len(pack) != 0 && checkPackLimits(ctx, pack) != nil {
-		return errGitVerification
+		return errPackLimits
 	}
 	ctx, cancel := context.WithTimeout(ctx, verifyTimeout)
 	defer cancel()

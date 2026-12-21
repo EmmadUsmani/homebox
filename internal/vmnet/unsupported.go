@@ -25,7 +25,10 @@ type GitHubLaunch struct {
 	Cert, Key, Roots []byte
 	Token            string
 	AllowWorkflows   bool
+	WorkerDir        string `json:"-"`
 }
+
+func RunGitSupervisor(string) error { return errUnsupported }
 
 func RunGitWorker(string, string) error {
 	return errUnsupported
