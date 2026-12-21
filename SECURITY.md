@@ -418,13 +418,16 @@ and provider credentials to the work you intend to authorize.
 - By default, sign in to Claude Code and Codex inside each VM. Those logins
   live there.
 - On opted-in Ubuntu VMs, the [GitHub proxy](docs/credential-proxy.md) injects
-  the host login after enforcing its policy. Only the public proxy CA and a
-  placeholder are installed in the VM. The listener exists only inside the
-  per-VM netstack. For approved release and archive downloads, including
+  a host-held credential on requests to the exact GitHub proxy authorities.
+  Trust mode uses GitHub's fine-grained token permissions and repository
+  rulesets. Strict mode authenticates reviewed requests, sends unlisted
+  operations anonymously, and refuses explicitly denied operations. Only the
+  public proxy CA and a placeholder are installed in the VM. The listener
+  exists only inside the per-VM netstack. For approved release and archive downloads, including
   latest-release assets, the gateway fetches bytes from allowlisted GitHub
   delivery hosts without forwarding the host token or returning signed
-  redirect URLs to the guest. Incoming Git objects are handled by a separate
-  offline verifier. On Linux the verifier and its Git child processes inherit
+  redirect URLs to the guest. In strict mode, incoming Git objects are handled
+  by a separate offline verifier. On Linux the verifier and its Git child processes inherit
   a hard 2 GiB address-space limit. The worker caps Go scheduler parallelism
   and glibc's allocator arenas to leave space for heap growth and thread
   stacks within that limit. A separate supervisor can replace the verifier

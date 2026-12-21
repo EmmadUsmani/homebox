@@ -20,7 +20,35 @@ import (
 const gitWorkerAddressSpace = 2 << 30
 
 func startGitHub(executable string, launch *GitHubLaunch, daemon *exec.Cmd) (func(), error) {
-	root := launch.WorkerDir
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+	var gateway *os.File
+	if githubproxy.ModeForToken(launch.Token) == githubproxy.Strict {
+		gateway, err = startGitSupervisor(executable, launch.WorkerDir, daemon.Stderr)
+		if err != nil {
+			reader.Close()
+			writer.Close()
+			return nil, err
+		}
+	}
+	daemon.Env = []string{"PATH=/usr/bin:/bin", "LANG=C"}
+	// Keep the supervisor's descriptor slot reserved for agent proxy launches.
+	daemon.ExtraFiles = []*os.File{reader, gateway}
+	go func() {
+		defer writer.Close()
+		_ = json.NewEncoder(writer).Encode(launch)
+	}()
+	return func() {
+		reader.Close()
+		if gateway != nil {
+			gateway.Close()
+		}
+	}, nil
+}
+
+func startGitSupervisor(executable, root string, stderr io.Writer) (*os.File, error) {
 	if !filepath.IsAbs(root) {
 		return nil, errors.New("Git verifier needs an absolute worker directory")
 	}
@@ -39,38 +67,22 @@ func startGitHub(executable string, launch *GitHubLaunch, daemon *exec.Cmd) (fun
 		return nil, err
 	}
 	defer control.Close()
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		gateway.Close()
-		return nil, err
-	}
 	supervisor := exec.Command(executable, GitSupervisorCommand, root)
 	supervisor.Env = []string{"PATH=/usr/bin:/bin", "LANG=C"}
 	supervisor.Dir = "/"
 	supervisor.ExtraFiles = []*os.File{control}
 	supervisor.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	supervisor.Stderr = daemon.Stderr
+	supervisor.Stderr = stderr
 	if err := supervisor.Start(); err != nil {
-		reader.Close()
-		writer.Close()
 		gateway.Close()
 		return nil, err
 	}
 	go func() {
 		if err := supervisor.Wait(); err != nil {
-			fmt.Fprintln(daemon.Stderr, "Git verifier supervisor exited:", err)
+			fmt.Fprintln(stderr, "Git verifier supervisor exited:", err)
 		}
 	}()
-	daemon.Env = []string{"PATH=/usr/bin:/bin", "LANG=C"}
-	daemon.ExtraFiles = []*os.File{reader, gateway}
-	go func() {
-		defer writer.Close()
-		_ = json.NewEncoder(writer).Encode(launch)
-	}()
-	return func() {
-		reader.Close()
-		gateway.Close()
-	}, nil
+	return gateway, nil
 }
 
 func RunGitWorker(git, root string) error {

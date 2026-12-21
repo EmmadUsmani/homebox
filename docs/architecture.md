@@ -458,15 +458,16 @@ certificate and its key, public upstream trust roots, and the host credential
 over an inherited descriptor. The gateway serves two synthetic destinations
 inside netstack and uses the existing public IPv4 egress checks upstream. A
 read-only download can use a second upstream request to GitHub's delivery
-hosts. The delivery hosts have no guest-facing listeners. A second inherited
-channel connects the gateway to a [worker supervisor](../internal/vmnet/github_supervisor.go)
+hosts. The delivery hosts have no guest-facing listeners. In strict mode, a
+second inherited channel connects the gateway to a [worker supervisor](../internal/vmnet/github_supervisor.go)
 that hands it a socket to an offline, separately confined Git verifier. The
 supervisor has no credentials and can replace the worker without granting
 process creation to the macOS gateway. Each worker uses a private temporary
 directory under the VM's host-side `git-worker` directory, outside the gateway's
 writable `run` directory. See the
 [verification policy](credential-proxy.md#push-verification-decision) for
-resource bounds and recovery behavior.
+resource bounds and recovery behavior. Trust mode skips the supervisor and
+worker and relies on GitHub to validate pushes.
 
 ## Status on the host
 

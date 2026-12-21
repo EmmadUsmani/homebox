@@ -542,6 +542,15 @@ keeps that hard limit, restricts Go scheduling parallelism and glibc arena
 count at launch, and uses a separate supervisor to recover after an exit.
 See the [verifier limits and lifecycle](credential-proxy.md#push-verification-decision).
 
+On 2026-12-20 the owner approved trusting fine-grained personal access tokens
+and keeping them on the host: “Do not put the fine-grain token in the VM. We
+don't want the guest to have access to it because we're going to assume the
+guest could potentially have an agent that's a hostile actor.” Trust mode
+relies on GitHub permissions and rulesets. The lead kept strict mode for all
+other credentials and included anonymous forwarding for unlisted requests
+and rate-limited path logging for refusals and anonymous forwarding. See the
+[request policy](credential-proxy.md#request-policy).
+
 ## USB passthrough
 
 **Plan USB device passthrough for Linux hosts** (owner, 2026-12-03). The owner

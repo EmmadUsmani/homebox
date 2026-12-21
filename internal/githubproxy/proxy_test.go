@@ -3,6 +3,7 @@ package githubproxy
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -57,9 +58,9 @@ func TestPolicy(t *testing.T) {
 		t.Run(tt.method+" "+tt.target, func(t *testing.T) {
 			r := httptest.NewRequest(tt.method, tt.target, nil)
 			r.Host = APIHost
-			_, err := (Policy{AllowWorkflows: tt.workflow}).Classify(r, APIHost)
-			if (err == nil) != tt.allow {
-				t.Fatalf("allow = %t, want %t", err == nil, tt.allow)
+			op, err := (Policy{AllowWorkflows: tt.workflow}).Classify(r, APIHost, Strict)
+			if allowed := err == nil && op != Anonymous; allowed != tt.allow {
+				t.Fatalf("allow = %t, want %t", allowed, tt.allow)
 			}
 		})
 	}
@@ -233,5 +234,165 @@ func TestPushRefusalAudit(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestModeForToken(t *testing.T) {
+	for token, want := range map[string]Mode{
+		"github_pat_synthetic": Trust,
+		"gho_synthetic":        Strict, "ghp_synthetic": Strict, "ghu_synthetic": Strict,
+		"ghs_synthetic": Strict, "ghr_synthetic": Strict, "unrecognized": Strict, "": Strict,
+	} {
+		if got := ModeForToken(token); got != want {
+			t.Errorf("ModeForToken(%q) = %s, want %s", token, got, want)
+		}
+	}
+}
+
+func TestProxyModesWithFakeGitHub(t *testing.T) {
+	const hostToken = "github_pat_synthetic"
+	const pushPath = "/owner/repo.git/git-receive-pack"
+	const querySecret = "synthetic-query-secret"
+	old, next := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	push := packet(old+" "+next+" refs/heads/main") + "0000PACK"
+	rewrite := packet(next+" "+old+" refs/heads/main") + "0000PACK"
+	remove := packet(old+" "+zeroOID+" refs/heads/main") + "0000"
+	for _, tt := range []struct {
+		name, method, host, path, body string
+		trust, verify, anonymous       bool
+		status                         int
+	}{
+		{"trust fast-forward", "POST", GitHost, pushPath, push, true, false, false, 200},
+		{"trust rewrite", "POST", GitHost, pushPath, rewrite, true, false, false, 200},
+		{"trust branch delete", "POST", GitHost, pushPath, remove, true, false, false, 200},
+		{"trust REST deletion", "DELETE", APIHost, "/repos/owner/repo/git/refs/heads/main", "", true, false, false, 200},
+		{"trust REST", "GET", APIHost, "/search/repositories?q=fixture", "", true, false, false, 200},
+		{"trust GraphQL", "POST", APIHost, "/graphql", `{"query":"mutation { deleteRef(input: {}) { clientMutationId } }"}`, true, false, false, 200},
+		{"trust workflow dispatch", "POST", APIHost, "/repos/owner/repo/actions/workflows/fixture.yml/dispatches", `{"ref":"main"}`, true, false, false, 200},
+		{"trust redirect", "GET", APIHost, "/redirect", "", true, false, false, 502},
+		{"strict anonymous API", "GET", APIHost, "/search/repositories?q=fixture&access_token=" + querySecret, "", false, false, true, 200},
+		{"strict anonymous web", "GET", GitHost, "/owner/repo/blob/main/README.md", "", false, false, true, 200},
+		{"strict anonymous mutation", "PATCH", APIHost, "/unlisted", `{"fixture":true}`, false, false, true, 200},
+		{"strict anonymous GraphQL mutation", "POST", APIHost, "/graphql", `{"query":"mutation { addReaction(input: {}) { clientMutationId } }"}`, false, false, true, 200},
+		{"strict forbidden GraphQL mutation", "POST", APIHost, "/graphql", `{"query":"mutation { deleteRef(input: {}) { clientMutationId } }"}`, false, false, false, 403},
+		{"strict redirect", "GET", APIHost, "/redirect", "", false, false, true, 502},
+		{"strict ruleset refusal", "PUT", APIHost, "/repos/owner/repo/rulesets/1?fixture=" + querySecret, "", false, false, false, 403},
+		{"strict workflow dispatch refusal", "POST", APIHost, "/repos/owner/repo/actions/workflows/fixture.yml/dispatches", "", false, false, false, 403},
+		{"strict verified push", "POST", GitHost, pushPath, push, false, true, false, 200},
+		{"strict refused rewrite", "POST", GitHost, pushPath, rewrite, false, true, false, 403},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			token := hostToken
+			if !tt.trust {
+				token = "synthetic-strict-token"
+			}
+			redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				t.Error("unapproved redirect reached an external server")
+			}))
+			defer redirect.Close()
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if tt.status == http.StatusForbidden {
+					t.Error("refused request reached GitHub")
+				}
+				switch {
+				case tt.anonymous:
+					if r.Header.Get("Authorization") != "" || r.URL.Query().Has("access_token") {
+						t.Error("anonymous request carried credentials")
+					}
+				case tt.host == GitHost:
+					if user, got, ok := r.BasicAuth(); !ok || user != "x-access-token" || got != token {
+						t.Error("missing host Git credential")
+					}
+				default:
+					if r.Header.Get("Authorization") != "Bearer "+token {
+						t.Error("missing host API credential")
+					}
+				}
+				body, err := io.ReadAll(r.Body)
+				if err != nil || string(body) != tt.body || r.Method != tt.method || r.URL.Path != strings.Split(tt.path, "?")[0] {
+					t.Error("upstream request changed")
+				}
+				if r.Header.Get("Cookie") != "" || r.Header.Get("X-HTTP-Method-Override") != "" || r.Header.Get("Proxy-Authorization") != "" {
+					t.Error("guest headers reached GitHub")
+				}
+				w.Header().Set("Set-Cookie", "session=upstream-cookie")
+				if tt.status == 502 {
+					http.Redirect(w, r, redirect.URL+"?signature="+querySecret, http.StatusFound)
+				}
+			}))
+			defer upstream.Close()
+			base, _ := url.Parse(upstream.URL)
+			var audit bytes.Buffer
+			verified := false
+			proxy := Proxy{
+				Token: token, Transport: fakeTransport{base}, Log: slog.New(slog.NewJSONHandler(&audit, nil)),
+				Verifier: testVerifier(func(_ string, updates []RefUpdate, _ []byte) error {
+					verified = true
+					if updates[0].Old == next {
+						return errAncestry
+					}
+					return nil
+				}),
+			}
+			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
+			req.Host = tt.host
+			req.Header.Set("Authorization", "Bearer "+Placeholder)
+			req.Header.Set("Cookie", "session=guest-cookie")
+			req.Header.Set("Proxy-Authorization", "guest-proxy-credential")
+			req.Header.Set("X-HTTP-Method-Override", "DELETE")
+			if tt.body != "" {
+				req.Header.Set("Content-Type", "application/json")
+			}
+			recorder := httptest.NewRecorder()
+			proxy.Handler(tt.host).ServeHTTP(recorder, req)
+			if recorder.Code != tt.status || verified != tt.verify {
+				t.Fatalf("status = %d, verifier called = %t; want %d, %t", recorder.Code, verified, tt.status, tt.verify)
+			}
+			if recorder.Header().Get("Set-Cookie") != "" || recorder.Header().Get("Location") != "" ||
+				strings.Contains(recorder.Body.String(), token) || strings.Contains(recorder.Body.String(), querySecret) {
+				t.Error("response exposed upstream credentials or redirect")
+			}
+			if tt.anonymous || tt.status != 200 {
+				for _, field := range []string{`"method":"` + tt.method + `"`, `"path":"` + strings.Split(tt.path, "?")[0] + `"`} {
+					if !strings.Contains(audit.String(), field) {
+						t.Errorf("audit entry missing %s", field)
+					}
+				}
+			}
+			for _, secret := range []string{token, querySecret, "guest-cookie", Placeholder} {
+				if strings.Contains(audit.String(), secret) {
+					t.Error("audit entry contained a credential")
+				}
+			}
+		})
+	}
+}
+
+func TestAnonymousAuditTruncatesAndRedactsPath(t *testing.T) {
+	var audit bytes.Buffer
+	p := Proxy{
+		Token: "synthetic-token", Log: slog.New(slog.NewJSONHandler(&audit, nil)),
+		Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 200, Body: http.NoBody}, nil
+		}),
+	}
+	path := "/unlisted/synthetic-token/ghp_synthetic/" + strings.Repeat("a", 512)
+	r := httptest.NewRequest(http.MethodGet, path+"?private=query-secret", nil)
+	r.Host = APIHost
+	p.Handler(APIHost).ServeHTTP(httptest.NewRecorder(), r)
+	var event struct {
+		Method string
+		Path   string
+	}
+	if err := json.Unmarshal(audit.Bytes(), &event); err != nil {
+		t.Fatal(err)
+	}
+	if event.Method != http.MethodGet || len(event.Path) != auditFieldLimit || !strings.HasPrefix(event.Path, "/unlisted/") {
+		t.Error("audit event is missing the expected truncated path or method")
+	}
+	for _, private := range []string{p.Token, "ghp_synthetic", "query-secret"} {
+		if strings.Contains(audit.String(), private) {
+			t.Error("audit event contained private request data")
+		}
 	}
 }

@@ -9,14 +9,17 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 
 	"golang.org/x/time/rate"
 )
 
 const (
-	pushBodyLimit = 64 << 20
-	Placeholder   = "homebox-github-proxy"
+	pushBodyLimit   = 64 << 20
+	auditFieldLimit = 256
+	Placeholder     = "homebox-github-proxy"
 )
 
 // PushVerifier verifies all ref updates before any part of a push is sent upstream.
@@ -35,19 +38,35 @@ type Proxy struct {
 
 func (p Proxy) Handler(authority string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		status, op, reason := p.serve(w, r, authority)
+		status, op, reason := p.serve(w, r, authority, ModeForToken(p.Token))
 		if p.Log != nil && (p.AuditRate == nil || p.AuditRate.Allow()) {
 			attrs := []any{"host", authority, "operation", string(op), "status", status}
-			if op == ReceivePack && reason != "" {
+			if reason != "" && (op == ReceivePack || reason != "upstream-status") {
 				attrs = append(attrs, "reason", reason)
+			}
+			if op == Anonymous || reason != "" && reason != "upstream-status" {
+				path := (&url.URL{Path: p.auditText(r.URL.Path)}).EscapedPath()
+				method := p.auditText(r.Method)
+				attrs = append(attrs, "method", method[:min(len(method), auditFieldLimit)],
+					"path", path[:min(len(path), auditFieldLimit)])
 			}
 			p.Log.Info("GitHub proxy", attrs...)
 		}
 	})
 }
 
-func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (int, Operation, string) {
-	op, err := p.Policy.Classify(r, authority)
+var credentialInAudit = regexp.MustCompile(`(?:github_pat_|gh[pousr]_)[A-Za-z0-9_]+`)
+
+func (p Proxy) auditText(value string) string {
+	if p.Token != "" {
+		value = strings.ReplaceAll(value, p.Token, "[redacted]")
+	}
+	value = strings.ReplaceAll(value, Placeholder, "[redacted]")
+	return credentialInAudit.ReplaceAllString(value, "[redacted]")
+}
+
+func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string, mode Mode) (int, Operation, string) {
+	op, err := p.Policy.Classify(r, authority, mode)
 	if err != nil || r.Header.Get("Content-Encoding") != "" {
 		http.Error(w, denied.Error(), http.StatusForbidden)
 		return http.StatusForbidden, op, "policy"
@@ -65,9 +84,15 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		http.Error(w, "GitHub request body refused", http.StatusRequestEntityTooLarge)
 		return http.StatusRequestEntityTooLarge, op, "request-body"
 	}
-	checkedBody, err := p.authorize(r, op, body)
+	checkedBody := body
+	if mode == Strict && op != Anonymous {
+		checkedBody, err = p.authorize(r, op, body)
+		if errors.Is(err, errAnonymousMutation) {
+			op, checkedBody, err = Anonymous, body, nil
+		}
+	}
 	if err != nil {
-		reason := ""
+		reason := "policy"
 		if op == ReceivePack {
 			err, reason = pushRefusalDetails(err)
 		}
@@ -81,31 +106,52 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		return http.StatusForbidden, op, reason
 	}
 
-	target := r.URL.RequestURI()
-	if op == Discovery || op == UploadPack || op == ReceivePack {
-		parts := strings.SplitN(r.URL.Path[1:], "/", 3)
-		target = "/" + parts[0] + "/" + strings.TrimSuffix(parts[1], ".git") + ".git/" + parts[2]
-		if r.URL.RawQuery != "" {
-			target += "?" + r.URL.RawQuery
+	target := *r.URL
+	target.Scheme, target.Host = "https", authority
+	if mode == Strict && (op == Discovery || op == UploadPack || op == ReceivePack) {
+		parts := strings.SplitN(target.Path[1:], "/", 3)
+		target.Path = "/" + parts[0] + "/" + strings.TrimSuffix(parts[1], ".git") + ".git/" + parts[2]
+	}
+	if op == Anonymous {
+		query, err := url.ParseQuery(target.RawQuery)
+		if err != nil {
+			http.Error(w, denied.Error(), http.StatusForbidden)
+			return http.StatusForbidden, op, "policy"
+		}
+		originalKeys := len(query)
+		for key := range query {
+			switch strings.ToLower(key) {
+			case "access_token", "oauth_token", "token", "client_secret":
+				query.Del(key)
+			}
+		}
+		if len(query) != originalKeys {
+			target.RawQuery = query.Encode()
 		}
 	}
-	upstream, err := http.NewRequestWithContext(r.Context(), r.Method, "https://"+authority+target, bytes.NewReader(checkedBody))
+	upstream, err := http.NewRequestWithContext(r.Context(), r.Method, target.String(), bytes.NewReader(checkedBody))
 	if err != nil {
 		http.Error(w, denied.Error(), http.StatusForbidden)
 		return http.StatusForbidden, op, "policy"
 	}
-	for _, key := range []string{"Accept", "Git-Protocol", "User-Agent"} {
+	headers := []string{"Accept", "Git-Protocol", "User-Agent"}
+	if mode == Trust || op == Anonymous {
+		headers = append(headers, "Content-Type", "X-GitHub-Api-Version")
+	}
+	for _, key := range headers {
 		if value := r.Header.Get(key); value != "" {
 			upstream.Header.Set(key, value)
 		}
 	}
-	switch op {
-	case UploadPack:
-		upstream.Header.Set("Content-Type", "application/x-git-upload-pack-request")
-	case ReceivePack:
-		upstream.Header.Set("Content-Type", "application/x-git-receive-pack-request")
-	case API:
-		upstream.Header.Set("Content-Type", "application/json")
+	if mode == Strict && op != Anonymous {
+		switch op {
+		case UploadPack:
+			upstream.Header.Set("Content-Type", "application/x-git-upload-pack-request")
+		case ReceivePack:
+			upstream.Header.Set("Content-Type", "application/x-git-receive-pack-request")
+		case API:
+			upstream.Header.Set("Content-Type", "application/json")
+		}
 	}
 	response, err := p.roundTrip(upstream, op)
 	if errors.Is(err, errReleaseNotFound) {
@@ -121,7 +167,7 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 		http.Error(w, "GitHub upstream redirect refused", http.StatusBadGateway)
 		return http.StatusBadGateway, op, "upstream-redirect"
 	}
-	headers := []string{"Content-Type", "Content-Encoding"}
+	headers = []string{"Content-Type", "Content-Encoding"}
 	switch op {
 	case Archive, ReleaseFile, ReleaseAsset:
 		headers = append(headers, "Content-Disposition")
@@ -145,15 +191,19 @@ func (p Proxy) serve(w http.ResponseWriter, r *http.Request, authority string) (
 	return response.StatusCode, op, reason
 }
 
-func (p Proxy) authenticatedRequest(req *http.Request) (*http.Response, error) {
+func (p Proxy) upstreamRequest(req *http.Request, credential bool) (*http.Response, error) {
 	if req.URL.Scheme != "https" || req.URL.User != nil {
 		return nil, denied
 	}
 	switch req.URL.Host {
 	case GitHost:
-		req.SetBasicAuth("x-access-token", p.Token)
+		if credential {
+			req.SetBasicAuth("x-access-token", p.Token)
+		}
 	case APIHost:
-		req.Header.Set("Authorization", "Bearer "+p.Token)
+		if credential {
+			req.Header.Set("Authorization", "Bearer "+p.Token)
+		}
 	default:
 		return nil, denied
 	}
