@@ -336,3 +336,6 @@ the same private test directory.
 | 2026-12-21T03:21:53.083Z | 5daac7754b71 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.8s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-21T03:54:05.229Z | d3983aeff6d5 | no | Mac14,10 | 27.2.1 | change | default | doctor | FAIL | 10/1/1 | 16.7s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-21T03:54:23.622Z | d3983aeff6d5 | no | Mac14,10 | 27.2.1 | change | default | doctor | FAIL | 10/1/1 | 10.6s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-21T04:27:08.244Z | 7ab727880afb | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | FAIL | 18/1/3 | 3889.5s | fresh |
+| 2026-12-21T04:35:15.075Z | 7ab727880afb | no | Mac14,10 | 27.2.1 | full | partial | runtimes | PASS | 12/0/0 | 462.0s | fresh |
+| 2026-12-21T04:38:06.600Z | 0c7fe872f24d | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 171.1s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
