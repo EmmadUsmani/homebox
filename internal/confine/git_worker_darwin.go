@@ -25,6 +25,12 @@ func GitWorkerCommand(executable, root string) (*exec.Cmd, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Seatbelt matches resolved paths, so allow and run the real binary and
+	// directory. /var/folders and Homebrew links are symlinks.
+	executable, err = filepath.EvalSymlinks(executable)
+	if err != nil {
+		return nil, err
+	}
 	root, err = filepath.EvalSymlinks(root)
 	if err != nil {
 		return nil, err
