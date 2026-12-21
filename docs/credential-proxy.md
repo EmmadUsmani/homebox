@@ -82,7 +82,9 @@ that were validated.
   with a zero new object ID. For an existing branch, prove that the old commit
   is an ancestor of the new commit. Preserve the validated old and new IDs in
   the forwarded request so a concurrent ref change fails the server's
-  expected-old-value check.
+  expected-old-value check. Forward Git's flush-only `0000` probe, which it sends
+  before a chunked push larger than `http.postBuffer`. It carries no ref
+  commands, and the push that follows gets the full checks.
 - **REST.** Enumerate method and path pairs. Allow reviewed read endpoints
   and operations for repo creation, issue and PR work, comments, releases
   and permitted workflow runs.

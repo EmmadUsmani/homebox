@@ -146,7 +146,7 @@ func TestProxyWithFakeGitHub(t *testing.T) {
 		case "/owner/repo.git/git-receive-pack":
 			_, token, _ := r.BasicAuth()
 			body, _ := io.ReadAll(r.Body)
-			if token != "synthetic-upstream-token" || string(body) != push {
+			if token != "synthetic-upstream-token" || string(body) != push && string(body) != "0000" {
 				t.Error("expected host credential and original checked push")
 			}
 		default:
@@ -176,6 +176,9 @@ func TestProxyWithFakeGitHub(t *testing.T) {
 		{"GET", APIHost, "/user", "", 200},
 		{"DELETE", APIHost, "/repos/owner/repo", "", 403},
 		{"POST", GitHost, "/owner/repo.git/git-receive-pack", push, 200},
+		// Git's flush-only probe before a large chunked push.
+		{"POST", GitHost, "/owner/repo.git/git-receive-pack", "0000", 200},
+		{"POST", GitHost, "/owner/repo.git/git-receive-pack", "00000000", 403},
 		{"POST", GitHost, "/owner/repo.git/git-receive-pack", packet(strings.Repeat("b", 40)+" "+zeroOID+" refs/heads/main") + "0000", 403},
 	} {
 		r := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))

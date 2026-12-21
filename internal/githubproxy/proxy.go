@@ -185,6 +185,12 @@ func (p Proxy) authorize(r *http.Request, op Operation, body []byte) ([]byte, er
 		}
 		return body, authorizeAPI(r, body)
 	case ReceivePack:
+		// Before a chunked push larger than http.postBuffer, Git sends a
+		// flush-only probe. It carries no ref commands, so GitHub changes
+		// nothing; the real push that follows is parsed and verified.
+		if string(body) == "0000" {
+			return body, nil
+		}
 		updates, pack, err := ParsePush(body)
 		if err != nil {
 			return nil, err
