@@ -99,8 +99,11 @@ func (p Policy) Classify(req *http.Request, authority string) (Operation, error)
 			switch {
 			case parts[2] == "archive" && archiveFormat(parts[len(parts)-1]) != "":
 				return Archive, nil
-			case len(parts) >= 6 && parts[2] == "releases" && parts[3] == "download":
-				return ReleaseFile, nil
+			case parts[2] == "releases":
+				if (len(parts) >= 6 && parts[3] == "download") ||
+					(len(parts) == 6 && parts[3] == "latest" && parts[4] == "download") {
+					return ReleaseFile, nil
+				}
 			}
 		}
 		return gitOperation(req, parts)

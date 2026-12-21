@@ -15,32 +15,38 @@ func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { retu
 
 func TestDownloadProxy(t *testing.T) {
 	const (
-		assetPath = "/repos/owner/repo/releases/assets/123"
-		assetURL  = "https://" + ReleaseAssetHost + "/github-production-release-asset/456/fixture?signature=synthetic"
-		zipURL    = "https://" + ArchiveHost + "/Owner/Repo/legacy.zip/refs/heads/main?token=synthetic"
-		tarURL    = "https://" + ArchiveHost + "/owner/repo/tar.gz/refs/heads/test/branch?token=synthetic"
+		latestDownload = "/owner/repo/releases/latest/download/"
+		latestRelease  = "/repos/owner/repo/releases/latest"
+		taggedRelease  = "/repos/owner/repo/releases/tags/v1"
+		assetPath      = "/repos/owner/repo/releases/assets/123"
+		assetURL       = "https://" + ReleaseAssetHost + "/github-production-release-asset/456/fixture?signature=synthetic"
+		zipURL         = "https://" + ArchiveHost + "/Owner/Repo/legacy.zip/refs/heads/main?token=synthetic"
+		tarURL         = "https://" + ArchiveHost + "/owner/repo/tar.gz/refs/heads/test/branch?token=synthetic"
 	)
 	for _, tt := range []struct {
-		name, host, path, upstream, redirect, accept string
-		status, requests                             int
+		name, host, path, metadata, upstream, redirect, accept string
+		status, requests                                       int
 	}{
-		{"API asset", APIHost, assetPath, assetPath, assetURL, binaryAsset, 200, 2},
-		{"API streamed asset", APIHost, assetPath, assetPath, "", binaryAsset, 200, 1},
-		{"web asset", GitHost, "/owner/repo/releases/download/v1/fixture.txt", assetPath, assetURL, "", 200, 3},
-		{"zipball", APIHost, "/repos/owner/repo/zipball/main", "/repos/owner/repo/zipball/main", zipURL, "", 200, 2},
-		{"web archive", GitHost, "/owner/repo/archive/refs/heads/test/branch.tar.gz", "/owner/repo/archive/refs/heads/test/branch.tar.gz", tarURL, "", 200, 2},
-		{"unrelated API redirect", APIHost, "/user", "/user", assetURL, binaryAsset, 502, 1},
-		{"metadata redirect", APIHost, assetPath, assetPath, assetURL, "application/json", 502, 1},
-		{"wrong archive repository", APIHost, "/repos/owner/repo/zipball/main", "/repos/owner/repo/zipball/main", "https://" + ArchiveHost + "/owner/other/legacy.zip/main", "", 502, 1},
-		{"wrong archive format", APIHost, "/repos/owner/repo/zipball/main", "/repos/owner/repo/zipball/main", tarURL, "", 502, 1},
-		{"redirect scheme", APIHost, assetPath, assetPath, strings.Replace(assetURL, "https:", "http:", 1), binaryAsset, 502, 1},
-		{"redirect authority", APIHost, assetPath, assetPath, strings.Replace(assetURL, ReleaseAssetHost, ReleaseAssetHost+".example.com", 1), binaryAsset, 502, 1},
-		{"redirect userinfo", APIHost, assetPath, assetPath, strings.Replace(assetURL, ReleaseAssetHost, "synthetic@"+ReleaseAssetHost, 1), binaryAsset, 502, 1},
-		{"redirect port", APIHost, assetPath, assetPath, strings.Replace(assetURL, ReleaseAssetHost, ReleaseAssetHost+":443", 1), binaryAsset, 502, 1},
-		{"redirect path", APIHost, assetPath, assetPath, strings.Replace(assetURL, "/456/fixture", "/456/../fixture", 1), binaryAsset, 502, 1},
-		{"CDN redirect", APIHost, assetPath, assetPath, assetURL, binaryAsset, 502, 2},
-		{"CDN error", APIHost, assetPath, assetPath, assetURL, binaryAsset, 502, 2},
-		{"missing web asset", GitHost, "/owner/repo/releases/download/v1/missing.txt", "", "", "", 404, 1},
+		{"API asset", APIHost, assetPath, "", assetPath, assetURL, binaryAsset, 200, 2},
+		{"API streamed asset", APIHost, assetPath, "", assetPath, "", binaryAsset, 200, 1},
+		{"web asset", GitHost, "/owner/repo/releases/download/v1/fixture.txt", taggedRelease, assetPath, assetURL, "", 200, 3},
+		{"latest web asset", GitHost, latestDownload + "fixture.txt", latestRelease, assetPath, assetURL, "", 200, 3},
+		{"no latest release", GitHost, latestDownload + "fixture.txt", latestRelease, "", "", "", 404, 1},
+		{"missing latest asset", GitHost, latestDownload + "Fixture.txt", latestRelease, "", "", "", 404, 1},
+		{"zipball", APIHost, "/repos/owner/repo/zipball/main", "", "/repos/owner/repo/zipball/main", zipURL, "", 200, 2},
+		{"web archive", GitHost, "/owner/repo/archive/refs/heads/test/branch.tar.gz", "", "/owner/repo/archive/refs/heads/test/branch.tar.gz", tarURL, "", 200, 2},
+		{"unrelated API redirect", APIHost, "/user", "", "/user", assetURL, binaryAsset, 502, 1},
+		{"metadata redirect", APIHost, assetPath, "", assetPath, assetURL, "application/json", 502, 1},
+		{"wrong archive repository", APIHost, "/repos/owner/repo/zipball/main", "", "/repos/owner/repo/zipball/main", "https://" + ArchiveHost + "/owner/other/legacy.zip/main", "", 502, 1},
+		{"wrong archive format", APIHost, "/repos/owner/repo/zipball/main", "", "/repos/owner/repo/zipball/main", tarURL, "", 502, 1},
+		{"redirect scheme", APIHost, assetPath, "", assetPath, strings.Replace(assetURL, "https:", "http:", 1), binaryAsset, 502, 1},
+		{"redirect authority", APIHost, assetPath, "", assetPath, strings.Replace(assetURL, ReleaseAssetHost, ReleaseAssetHost+".example.com", 1), binaryAsset, 502, 1},
+		{"redirect userinfo", APIHost, assetPath, "", assetPath, strings.Replace(assetURL, ReleaseAssetHost, "synthetic@"+ReleaseAssetHost, 1), binaryAsset, 502, 1},
+		{"redirect port", APIHost, assetPath, "", assetPath, strings.Replace(assetURL, ReleaseAssetHost, ReleaseAssetHost+":443", 1), binaryAsset, 502, 1},
+		{"redirect path", APIHost, assetPath, "", assetPath, strings.Replace(assetURL, "/456/fixture", "/456/../fixture", 1), binaryAsset, 502, 1},
+		{"CDN redirect", APIHost, assetPath, "", assetPath, assetURL, binaryAsset, 502, 2},
+		{"CDN error", APIHost, assetPath, "", assetPath, assetURL, binaryAsset, 502, 2},
+		{"missing web asset", GitHost, "/owner/repo/releases/download/v1/missing.txt", taggedRelease, "", "", "", 404, 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			requests := 0
@@ -57,7 +63,14 @@ func TestDownloadProxy(t *testing.T) {
 					} else if r.Header.Get("Authorization") != "Bearer host-token" {
 						t.Error("missing API credential")
 					}
-					if r.URL.Path == "/repos/owner/repo/releases/tags/v1" {
+					if r.URL.Path == tt.metadata {
+						if r.URL.Host != APIHost || r.Method != http.MethodGet || r.URL.RawQuery != "" || r.Header.Get("Accept") != "application/vnd.github+json" {
+							t.Error("unexpected release metadata request")
+						}
+						if tt.name == "no latest release" {
+							response.StatusCode = http.StatusNotFound
+							return response, nil
+						}
 						response.Body = io.NopCloser(strings.NewReader(`{"assets":[{"id":123,"name":"fixture.txt","url":"https://ignored.invalid"}]}`))
 						return response, nil
 					}
@@ -124,6 +137,12 @@ func TestDownloadRoutesRefuseOtherRequests(t *testing.T) {
 		{GitHost, "GET", "/owner/repo/archive/refs/heads/main.txt", ""},
 		{GitHost, "GET", "/owner/repo/releases/download/v1/%2e%2e", ""},
 		{GitHost, "POST", "/owner/repo/releases/download/v1/fixture.txt", ""},
+		{GitHost, "GET", "/owner/repo/releases/latest/download/..", ""},
+		{GitHost, "GET", "/owner/repo/releases/latest/download/dir%2Ffixture.txt", ""},
+		{GitHost, "GET", "/owner/repo/releases/latest/download/dir/fixture.txt", ""},
+		{GitHost, "GET", "/owner/repo/releases/latest/download/fixture.txt?token=guest", ""},
+		{GitHost, "HEAD", "/owner/repo/releases/latest/download/fixture.txt", ""},
+		{GitHost, "POST", "/owner/repo/releases/latest/download/fixture.txt", ""},
 		{ArchiveHost, "GET", "/owner/repo/zip/main", ""},
 	} {
 		t.Run(tt.method+" "+tt.path, func(t *testing.T) {

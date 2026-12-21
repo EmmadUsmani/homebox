@@ -93,8 +93,9 @@ that were validated.
   credential-bearing data before enabling them.
 - **Downloads.** Allow GET for API release asset IDs, ZIP and tarball archive
   endpoints, and their canonical `github.com` download paths. For a
-  `/releases/download/TAG/FILE` URL, look up the release by tag with the GitHub
-  API, match the exact asset name, and request its numeric ID as binary data.
+  `/releases/download/TAG/FILE` or `/releases/latest/download/FILE` URL, look
+  up the tagged or latest release with the GitHub API, match the exact asset
+  name, and request its numeric ID as binary data.
   GitHub's private web release download expects a browser session. For a
   binary release asset or archive, follow at most one HTTPS 302 to the
   [allowlisted GitHub delivery path](../internal/githubproxy/download.go).
