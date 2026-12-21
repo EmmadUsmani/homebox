@@ -54,12 +54,16 @@ func (p Proxy) roundTrip(req *http.Request, op Operation) (*http.Response, error
 }
 
 // GitHub's browser download route needs a browser session for private releases.
-// Look up the asset by tag and name using the supported API instead.
+// Look up the release and asset name using the supported API instead.
 func (p Proxy) releaseAssetRequest(req *http.Request) (*http.Request, error) {
 	parts := strings.Split(req.URL.Path[1:], "/")
 	api := "https://" + APIHost + "/repos/" + parts[0] + "/" + parts[1] + "/releases/"
-	tag := url.PathEscape(strings.Join(parts[4:len(parts)-1], "/"))
-	metadata, err := http.NewRequestWithContext(req.Context(), http.MethodGet, api+"tags/"+tag, nil)
+	lookup := "latest"
+	if parts[3] == "download" {
+		tag := url.PathEscape(strings.Join(parts[4:len(parts)-1], "/"))
+		lookup = "tags/" + tag
+	}
+	metadata, err := http.NewRequestWithContext(req.Context(), http.MethodGet, api+lookup, nil)
 	if err != nil {
 		return nil, errDownload
 	}

@@ -420,11 +420,11 @@ and provider credentials to the work you intend to authorize.
 - On opted-in Ubuntu VMs, the [GitHub proxy](docs/credential-proxy.md) injects
   the host login after enforcing its policy. Only the public proxy CA and a
   placeholder are installed in the VM. The listener exists only inside the
-  per-VM netstack. For approved release and archive downloads, the gateway
-  fetches bytes from allowlisted GitHub delivery hosts without forwarding
-  the host token or returning signed redirect URLs to the guest. Incoming Git
-  objects are handled by a separate offline
-  verifier. A compromised gateway can expose its own credential.
+  per-VM netstack. For approved release and archive downloads, including
+  latest-release assets, the gateway fetches bytes from allowlisted GitHub
+  delivery hosts without forwarding the host token or returning signed
+  redirect URLs to the guest. Incoming Git objects are handled by a separate
+  offline verifier. A compromised gateway can expose its own credential.
 - The [experimental agent proxies](docs/credential-proxy.md#experimental-agent-proxies)
   install a public CA and placeholders for separate guest wrappers. Each
   listener accepts only reviewed model routes for its exact TLS name.
