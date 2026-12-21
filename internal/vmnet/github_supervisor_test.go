@@ -95,6 +95,16 @@ func TestGitWorkerRecovery(t *testing.T) {
 
 func TestGitSupervisorDescriptorThroughGatewaySandbox(t *testing.T) {
 	executable := buildGitWorker(t)
+	for _, token := range []string{"strict-fixture", "github_pat_synthetic"} {
+		mode := githubproxy.ModeForToken(token)
+		t.Run(string(mode), func(t *testing.T) {
+			testGitHubGatewayDescriptors(t, executable, token, mode)
+		})
+	}
+}
+
+func testGitHubGatewayDescriptors(t *testing.T, executable, token string, mode githubproxy.Mode) {
+	t.Helper()
 	config, _ := testConfig(t)
 	dir, err := filepath.EvalSymlinks(filepath.Dir(config.Socket))
 	if err != nil {
@@ -120,8 +130,9 @@ func TestGitSupervisorDescriptorThroughGatewaySandbox(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	launch := &GitHubLaunch{Cert: cert, Key: key, Roots: roots, Token: "fixture", WorkerDir: filepath.Join(t.TempDir(), "git-worker")}
-	if _, err := SpawnProxies(wrap[0], wrap[1:], config, executable, launch, nil); err != nil {
+	launch := &GitHubLaunch{Cert: cert, Key: key, Roots: roots, Token: token, WorkerDir: filepath.Join(t.TempDir(), "git-worker")}
+	agents := &AgentLaunch{Cert: cert, Key: key, Roots: roots, ClaudeToken: "sk-ant-oat01-synthetic"}
+	if _, err := SpawnProxies(wrap[0], wrap[1:], config, executable, launch, agents); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
@@ -129,6 +140,16 @@ func TestGitSupervisorDescriptorThroughGatewaySandbox(t *testing.T) {
 			t.Error(err)
 		}
 	})
+	log, err := os.ReadFile(config.LogFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(log, []byte(`"mode":"`+string(mode)+`"`)) || bytes.Contains(log, []byte(token)) {
+		t.Error("gateway log must record the mode without the token")
+	}
+	if _, err := os.Stat(launch.WorkerDir); mode == githubproxy.Trust && !os.IsNotExist(err) {
+		t.Errorf("trust mode should skip worker setup, stat returned %v", err)
+	}
 }
 
 func buildGitWorker(t *testing.T) string {

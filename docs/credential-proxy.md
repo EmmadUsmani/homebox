@@ -1,8 +1,8 @@
 # Credential proxy design
 
 Phase 3 starts with GitHub on macOS and Linux hosts. Opted-in VMs can use the
-host's GitHub identity through a policy enforced on the host. The GitHub
-credential stays outside the guest. The
+host's GitHub identity through a host-side proxy. The GitHub credential
+stays outside the guest. The
 [phase 3 exit check](plan.md#phases) also covers the independent
 [Claude Code and Codex opt-ins](#experimental-agent-proxies).
 
@@ -66,15 +66,35 @@ use the OS trust store can use the same paths and placeholder. Clients with
 an independent trust store need the public CA configured in that store. Git via
 SSH and clients using external identity flows operate with their own credentials.
 The proxied GitHub web hostname serves Smart HTTP Git and the read-only
-download routes below. Browser pages and uploads to asset storage are outside
-the allowlist.
+download routes below. In strict mode, ordinary web pages are anonymous.
+The proxy refuses redirects to asset upload hosts.
 
 ## Request policy
 
-Apply a default-deny policy before supplying credentials. Authorize parsed,
-canonical requests. Check complete bounded write bodies, reject unsupported
-protocol extensions and forward only the bytes or canonical representation
-that were validated.
+At startup the proxy selects and logs a mode using
+[GitHub's token prefixes](https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/github-credential-types).
+
+- **Trust** applies to fine-grained personal access tokens (`github_pat_`).
+  The proxy authenticates requests to `github.com` and `api.github.com`.
+  GitHub enforces the token's permissions, including for REST, GraphQL,
+  force-pushes, branch deletion and workflow operations. The proxy skips
+  local push verification, and `--allow-workflows` has no effect.
+- **Strict** applies to all other credentials. The proxy supplies the
+  credential only for allowlisted operations. Unlisted operations go to
+  GitHub anonymously. Explicitly denied operations get a refusal, and
+  receive-pack pushes still require verification.
+
+Both modes build fresh upstream requests with a limited set of headers.
+Guest authorization and cookies are stripped, and the proxy omits upstream
+`Set-Cookie`. Anonymous requests also strip recognized token query parameters.
+Request bodies are capped at 2 MiB, with a 64 MiB cap for receive-pack.
+The authority, TLS and egress checks apply to all upstream requests.
+
+### Strict mode
+
+Authorize parsed, canonical requests. Check complete bounded write bodies,
+reject unsupported protocol extensions and forward the validated bytes or
+canonical representation for authenticated operations.
 
 - **Git HTTPS.** Allow discovery and upload-pack reads. Parse all receive-pack
   ref commands, reject malformed or duplicate commands, and limit writes to
@@ -93,36 +113,45 @@ that were validated.
   repository protection settings. Treat credential minting and revocation as
   outside the allowlist. Review authenticated download and log endpoints for
   credential-bearing data before enabling them.
-- **Downloads.** Allow GET for API release asset IDs, ZIP and tarball archive
-  endpoints, and their canonical `github.com` download paths. For a
-  `/releases/download/TAG/FILE` or `/releases/latest/download/FILE` URL, look
-  up the tagged or latest release with the GitHub API, match the exact asset
-  name, and request its numeric ID as binary data.
-  GitHub's private web release download expects a browser session. For a
-  binary release asset or archive, follow at most one HTTPS 302 to the
-  [allowlisted GitHub delivery path](../internal/githubproxy/download.go).
-  Archive redirects must match the requested repository and format. Fetch
-  the bytes with a new request without the host token, guest headers or
-  cookies. Stream the file back through the original response, keeping the
-  signed URL, redirect headers and delivery errors on the host. If the
-  upstream stream fails after headers have been sent, abort the response so
-  the client can detect an incomplete file.
 - **GraphQL.** Parse the document and require exactly one operation. Check
   mutation field names independently of aliases, and refuse top-level
-  mutation fragments. Allow reviewed mutation fields only. Reject unknown mutations and credential
-  or protection management. Compare equivalent REST and GraphQL operations
-  against the same policy.
+  mutation fragments. Authenticate reviewed mutation fields. Refuse
+  explicitly denied mutations and forward other unlisted mutations
+  anonymously. A mutation document runs entirely with one credential policy.
+
+### Downloads and redirects in both modes
+
+Support GET for API release asset IDs, ZIP and tarball archive
+endpoints, and their canonical `github.com` download paths. For a
+`/releases/download/TAG/FILE` or `/releases/latest/download/FILE` URL, look
+up the tagged or latest release with the GitHub API, match the exact asset
+name, and request its numeric ID as binary data.
+GitHub's private web release download expects a browser session. For a
+binary release asset or archive, follow at most one HTTPS 302 to the
+[allowlisted GitHub delivery path](../internal/githubproxy/download.go).
+Archive redirects must match the requested repository and format. Fetch
+the bytes with a new request without the host token, guest headers or
+cookies. Stream the file back through the original response, keeping the
+signed URL, redirect headers and delivery errors on the host. If the
+upstream stream fails after headers have been sent, abort the response so
+the client can detect an incomplete file.
+Other upstream redirects are refused. Delivery requests never carry the
+GitHub token.
+
+### Audit log
 
 Log policy decisions to the host's per-VM daemon log. Record the GitHub
 authority, operation, and HTTP status using structured fields. A refused push
 also records a fixed `reason` such as `branch-deletion`, `pack-limits`,
 `worker-channel`, or `worker-unavailable`. Worker lifecycle entries record the
-exit status or signal separately. Rate-limit request logs and omit headers,
-bodies, raw query strings, credentials and Git objects.
+exit status or signal separately. Refused and anonymously forwarded requests
+include the HTTP method and a path capped at 256 bytes. The log redacts the
+host token, placeholder and recognized GitHub token strings. Rate-limit
+request logs and omit headers, bodies, query strings and Git objects.
 
 ## Push verification decision
 
-GitHub's [compare API](https://docs.github.com/en/rest/commits/commits#compare-two-commits)
+This verification applies in strict mode. GitHub's [compare API](https://docs.github.com/en/rest/commits/commits#compare-two-commits)
 can prove ancestry for commits already present in the repository network.
 Ordinary pushes often introduce the proposed tip for the first time in the
 incoming [receive-pack packfile](https://git-scm.com/docs/gitprotocol-pack).
@@ -162,16 +191,20 @@ By default, the verifier also refuses pushes that add or modify files under
 `.github/workflows/`. Compare against the old tip for an existing branch
 and against the merge base with the default branch for a new branch. Refuse
 workflow dispatch, rerun and repository dispatch API calls by default.
-A per-VM `--allow-workflows` option permits these operations. Actions can run
+In strict mode, a per-VM `--allow-workflows` option permits these operations. Actions can run
 with repository secrets and permissions outside the proxy.
 
 ## Threat model
 
 A guest with root can read its own trust configuration and placeholder, and
 can issue arbitrary requests to the proxy using that placeholder. It cannot
-use the placeholder as a GitHub credential. The proxy constrains operations
-performed with its host credential. The guest keeps public internet access
-and can use independent credentials that the guest already holds.
+use the placeholder as a GitHub credential. In trust mode the guest can
+exercise the fine-grained token's permissions on its selected repositories,
+subject to GitHub's rules. Choose the smallest set of repositories and
+permissions needed. To prevent force-pushes and branch deletion in trust
+mode, configure GitHub rulesets that apply to the token's identity. The guest
+keeps public internet access and can use independent credentials that it
+already holds.
 
 A permitted operation can have downstream effects. A pushed workflow or a
 workflow dispatch may execute with repository secrets or an identity that can
@@ -194,8 +227,11 @@ including a check that rejected requests never reach the upstream server.
 
 In a disposable VM, exercise `gh auth status`, `gh repo view`,
 `git ls-remote`, clone, push to main, create and push a branch, and open a PR
-against a private test repository. Verify the same refusals from the VM.
-Compare private release downloads via `gh release download` and
+against a private test repository. Verify the same refusals and anonymous public reads in strict mode. In
+trust mode, confirm GitHub accepts regular pushes and permitted force-pushes
+and branch deletions on disposable branches. Verify GitHub rulesets reject
+those operations on a protected branch and the token cannot write to a
+repository outside its scope. Compare private release downloads via `gh release download` and
 `/releases/download/TAG/FILE` against the uploaded fixture. Check ZIP and
 tar.gz archives from the web routes and REST archive endpoints.
 For leak testing, use the [smoke scanner](../smoke/github/README.md) to search

@@ -25,7 +25,7 @@ func (p Proxy) roundTrip(req *http.Request, op Operation) (*http.Response, error
 		}
 		req, op = asset, ReleaseAsset
 	}
-	response, err := p.authenticatedRequest(req)
+	response, err := p.upstreamRequest(req, op != Anonymous)
 	if err != nil || response.StatusCode != http.StatusFound {
 		return response, err
 	}
@@ -68,7 +68,7 @@ func (p Proxy) releaseAssetRequest(req *http.Request) (*http.Request, error) {
 		return nil, errDownload
 	}
 	metadata.Header.Set("Accept", "application/vnd.github+json")
-	response, err := p.authenticatedRequest(metadata)
+	response, err := p.upstreamRequest(metadata, true)
 	if err != nil {
 		return nil, errDownload
 	}

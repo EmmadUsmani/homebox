@@ -43,31 +43,33 @@ func loadGitHub(ctx context.Context, logger *slog.Logger, egress gatewayEgress) 
 	if !roots.AppendCertsFromPEM(launch.Roots) {
 		return nil, errors.New("invalid GitHub upstream trust store")
 	}
-	control, err := gitUnixConn(os.NewFile(4, "Git supervisor channel"))
-	if err != nil {
-		return nil, errors.New("GitHub verifier supervisor unavailable")
-	}
-	worker, err := requestGitWorker(ctx, control, false)
-	if err != nil {
-		control.Close()
-		return nil, errors.New("GitHub verifier failed confinement or startup")
-	}
-	worker.Close()
+	mode := githubproxy.ModeForToken(launch.Token)
 	transport := githubTransport(egress, roots)
-	context.AfterFunc(ctx, func() {
-		control.Close()
-		transport.CloseIdleConnections()
-	})
-	policy := githubproxy.Policy{AllowWorkflows: launch.AllowWorkflows}
+	context.AfterFunc(ctx, transport.CloseIdleConnections)
 	proxy := githubproxy.Proxy{
-		Policy: policy, Token: launch.Token, Transport: transport, Log: logger, AuditRate: rate.NewLimiter(20, 80),
-		Verifier: &githubproxy.PackVerifier{
+		Policy: githubproxy.Policy{AllowWorkflows: launch.AllowWorkflows},
+		Token:  launch.Token, Transport: transport, Log: logger, AuditRate: rate.NewLimiter(20, 80),
+	}
+	if mode == githubproxy.Strict {
+		control, err := gitUnixConn(os.NewFile(4, "Git supervisor channel"))
+		if err != nil {
+			return nil, errors.New("GitHub verifier supervisor unavailable")
+		}
+		worker, err := requestGitWorker(ctx, control, false)
+		if err != nil {
+			control.Close()
+			return nil, errors.New("GitHub verifier failed confinement or startup")
+		}
+		worker.Close()
+		context.AfterFunc(ctx, func() { control.Close() })
+		proxy.Verifier = &githubproxy.PackVerifier{
 			Transport: transport, Token: launch.Token,
 			OpenWorker: func(ctx context.Context, replace bool) (net.Conn, error) {
 				return requestGitWorker(ctx, control, replace)
 			},
-		},
+		}
 	}
+	logger.Info("GitHub proxy started", "mode", string(mode))
 	slots := make(chan struct{}, 4)
 	listeners := make(map[netip.Addr]*proxyListener, 2)
 	for address, host := range map[string]string{GitHubGitIP: githubproxy.GitHost, GitHubAPIIP: githubproxy.APIHost} {

@@ -569,8 +569,15 @@ Sign in to `gh` on the host, then use `box new NAME --github`. For an existing
 VM, stop it and run `box github on NAME` before starting it. Disable access
 with `box github off NAME` while it is stopped. The guest uses the usual
 `https://github.com` Git remote and GitHub CLI commands. Box stores the real
-credential on the host and applies the
-[GitHub request policy](docs/credential-proxy.md) to proxy requests.
+credential on the host. At startup the gateway logs the
+[GitHub proxy mode](docs/credential-proxy.md#request-policy) for the host credential.
+
+- **Trust** uses a fine-grained personal access token. GitHub enforces the
+  token's repository access and permissions. Use GitHub rulesets to protect
+  branches against force-pushes and deletion.
+- **Strict** uses other host GitHub credentials. The proxy authenticates
+  reviewed operations, verifies Git pushes, refuses explicitly denied
+  operations, and forwards unlisted requests anonymously.
 
 Fetch private release assets with `gh release download` or with GitHub's
 `https://github.com/OWNER/REPO/releases/download/TAG/FILE` and
@@ -578,11 +585,13 @@ Fetch private release assets with `gh release download` or with GitHub's
 Repository archives work through GitHub's ZIP and tar.gz URLs or
 `gh api repos/OWNER/REPO/zipball` and `gh api repos/OWNER/REPO/tarball`.
 
-Workflow changes and dispatches are disabled by default. Use
-`box github on NAME --allow-workflows` if this VM needs them. Actions may run
-with repository secrets and permissions outside the proxy.
+In strict mode, workflow changes and dispatches are disabled by default.
+Use `box github on NAME --allow-workflows` if this VM needs them. In trust mode,
+GitHub decides which workflow operations the token can perform, and the flag has
+no effect. Actions may run with repository secrets and permissions outside the
+proxy.
 
-If the Git verifier exits during a push, the proxy refuses that push. Retry
+If the strict-mode Git verifier exits during a push, the proxy refuses that push. Retry
 to use a fresh verifier without restarting the VM. The host's
 [proxy log](docs/credential-proxy.md#request-policy) records refusal categories.
 

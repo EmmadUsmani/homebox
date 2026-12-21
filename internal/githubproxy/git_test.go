@@ -100,6 +100,39 @@ func TestVerifyGitObjects(t *testing.T) {
 			}
 		})
 	}
+	t.Run("trust forwards real Git packs", func(t *testing.T) {
+		const path = "/owner/repo.git/git-receive-pack"
+		for _, fixture := range []struct {
+			name, tip string
+			pack      []byte
+		}{
+			{"fast-forward", newOID, pack},
+			{"unrelated history", rewriteOID, rewritePack},
+			{"branch deletion", zeroOID, nil},
+		} {
+			t.Run(fixture.name, func(t *testing.T) {
+				body := append([]byte(packet(old+" "+fixture.tip+" refs/heads/main")+"0000"), fixture.pack...)
+				p := Proxy{
+					Token: "github_pat_synthetic",
+					Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+						forwarded, err := io.ReadAll(r.Body)
+						if err != nil || !bytes.Equal(forwarded, body) {
+							t.Error("upstream received a modified push")
+						}
+						return &http.Response{StatusCode: 200, Body: http.NoBody}, nil
+					}),
+				}
+				r := httptest.NewRequest(http.MethodPost, path, bytes.NewReader(body))
+				r.Host = GitHost
+				w := httptest.NewRecorder()
+				p.Handler(GitHost).ServeHTTP(w, r)
+				if w.Code != http.StatusOK {
+					t.Errorf("status = %d, want 200", w.Code)
+				}
+			})
+		}
+	})
+
 	t.Run("upstream and worker round trip", func(t *testing.T) {
 		testGitWorkerRoundTrip(t, root, git, old, newOID, workflowOID, basePack, workflowThinPack)
 	})
