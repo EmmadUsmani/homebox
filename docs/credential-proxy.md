@@ -111,9 +111,12 @@ that were validated.
   or protection management. Compare equivalent REST and GraphQL operations
   against the same policy.
 
-Log policy decisions to the host's per-VM daemon log. Record the GitHub authority, operation, and HTTP status using structured
-fields. Bound the log
-rate and omit headers, bodies, raw query strings, credentials and Git objects.
+Log policy decisions to the host's per-VM daemon log. Record the GitHub
+authority, operation, and HTTP status using structured fields. A refused push
+also records a fixed `reason` such as `branch-deletion`, `pack-limits`,
+`worker-channel`, or `worker-unavailable`. Worker lifecycle entries record the
+exit status or signal separately. Rate-limit request logs and omit headers,
+bodies, raw query strings, credentials and Git objects.
 
 ## Push verification decision
 
@@ -133,12 +136,25 @@ fail closed. Quarantine incoming objects, use
 `git index-pack --fix-thin --strict`, and prove each existing branch update
 with `git merge-base --is-ancestor`. Use Seatbelt on macOS and Landlock and
 seccomp on Linux. The verifier has no network or credentials and writes only
-to its cache and quarantine. Bound the pack size, object count, inflated bytes and runtime. Linux also enforces
-an address-space rlimit. macOS uses Git allocation limits and a process
-footprint watchdog. Fail closed on an error or limit. Reject a push containing any ref
-deletion before verification. Forward the original request only after every
-update passes. Git's `--force` flag is client-side. The policy refuses
-non-fast-forward updates.
+to its cache and quarantine. Bound the pack size, object count, inflated bytes
+and runtime. Linux applies a hard 2 GiB `RLIMIT_AS` per process, inherited by
+Git. The worker starts with `GOMAXPROCS=2` and `MALLOC_ARENA_MAX=2`. The Go
+runtime reserves address space for heap metadata and thread stacks. Scheduling
+parallelism can increase thread demand, and glibc normally scales its arena
+limit with host CPU count. Capping both leaves room for thread stacks and pack
+processing under the same hard limit. macOS uses Git allocation limits and
+a Git child footprint watchdog.
+
+The separate supervisor passes the worker's socket to the gateway over a
+private inherited socket. The supervisor receives fixed worker requests and
+holds no proxy credentials or Git payloads. It starts at most one worker per
+second. An interrupted exchange fails closed and discards the worker. The
+next push gets a fresh verifier without restarting the VM. An exit between
+pushes is detected when the gateway next asks for a worker.
+
+Reject a push containing any ref deletion before verification. Forward the
+original request only after every update passes. Git's `--force` flag is
+client-side. The policy refuses non-fast-forward updates.
 
 By default, the verifier also refuses pushes that add or modify files under
 `.github/workflows/`. Compare against the old tip for an existing branch

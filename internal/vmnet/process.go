@@ -52,7 +52,7 @@ func spawn(exe string, args []string, config Config, executable string, launch *
 	command.Stdout = file
 	command.Stderr = file
 	if launch != nil {
-		closeFiles, err := startGitHub(config, executable, launch, command)
+		closeFiles, err := startGitHub(executable, launch, command)
 		if err != nil {
 			return 0, err
 		}

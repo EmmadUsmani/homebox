@@ -129,6 +129,7 @@ func (h *Host) Up(ctx context.Context, box state.Box, instance vm.Instance) (app
 		if err != nil {
 			return app.Session{}, err
 		}
+		github.WorkerDir = filepath.Join(h.Store.BoxDir(box.Name), "git-worker")
 	}
 	_, err = vmnet.SpawnProxies(daemonWrap[0], daemonArgs, daemon, executable, github, agents)
 	if err != nil {

@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestVerifyGitObjects(t *testing.T) {
@@ -143,7 +144,7 @@ func testGitWorkerRoundTrip(t *testing.T, root, git, old, topic, workflowOID str
 			t.Error(err)
 		}
 	}()
-	verifier := &PackVerifier{Transport: fakeTransport{base}, Token: "worker-test-credential", Worker: client}
+	verifier := &PackVerifier{Transport: fakeTransport{base}, Token: "worker-test-credential", OpenWorker: func(context.Context, bool) (net.Conn, error) { return client, nil }}
 	err := verifier.Verify(context.Background(), repo,
 		[]RefUpdate{{Old: zeroOID, New: workflowOID, Ref: "refs/heads/new-topic"}}, pushPack, false)
 	if err != errWorkflow {
@@ -158,5 +159,47 @@ func TestGitOutputLimit(t *testing.T) {
 	}
 	if n, err := output.Write([]byte("overflow")); n != 0 || err != errGitVerification {
 		t.Fatalf("over limit: wrote %d bytes, error %v", n, err)
+	}
+}
+
+func TestPackVerifierReplacesBrokenChannel(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	attempt := 0
+	verifier := &PackVerifier{
+		Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(strings.NewReader("001e# service=git-upload-pack\n00000000")),
+			}, nil
+		}),
+		OpenWorker: func(_ context.Context, replace bool) (net.Conn, error) {
+			t.Helper()
+			attempt++
+			if replace != (attempt == 2) {
+				t.Errorf("attempt %d, replace = %v", attempt, replace)
+			}
+			client, worker := net.Pipe()
+			answer := attempt == 2
+			go func() {
+				defer worker.Close()
+				for _, limit := range []uint32{maxVerificationMetadata, pushBodyLimit, pushBodyLimit} {
+					if _, err := readFrame(worker, limit); err != nil {
+						return
+					}
+				}
+				if answer {
+					_ = writeFrame(worker, []byte("ok"))
+				}
+			}()
+			return client, nil
+		},
+	}
+	updates := []RefUpdate{{Old: zeroOID, New: strings.Repeat("1", 40), Ref: "refs/heads/topic"}}
+	if err := verifier.Verify(ctx, "owner/repo", updates, nil, false); err != errWorkerChannel {
+		t.Fatalf("interrupted verification: %v", err)
+	}
+	if err := verifier.Verify(ctx, "owner/repo", updates, nil, false); err != nil {
+		t.Fatalf("next verification: %v", err)
 	}
 }

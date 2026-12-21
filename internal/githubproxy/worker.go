@@ -16,6 +16,7 @@ const maxVerificationMetadata = 64 << 10
 
 var workerRefusals = map[string]error{
 	"ancestry":      errAncestry,
+	"pack-limits":   errPackLimits,
 	"workflow":      errWorkflow,
 	"cache":         errors.New("push refused: verifier could not prepare its Git cache"),
 	"upstream-pack": errors.New("push refused: verifier could not index the upstream Git pack"),
@@ -46,7 +47,7 @@ func sendVerification(pipe io.Writer, command verification, base, pack []byte) e
 
 func writeFrame(w io.Writer, data []byte) error {
 	header := binary.BigEndian.AppendUint32(nil, uint32(len(data)))
-	if _, err := w.Write(header); err != nil {
+	if _, err := w.Write(header); err != nil || len(data) == 0 {
 		return err
 	}
 	_, err := w.Write(data)
@@ -128,7 +129,7 @@ func verifyJob(git, root string, job verification, base, pack []byte) error {
 	}
 	if len(base) > 0 {
 		if checkPackLimits(ctx, base) != nil {
-			return errGitVerification
+			return errPackLimits
 		}
 		if err := run(base, "--git-dir="+cache, "index-pack", "--stdin", "--strict", "--threads=1"); err != nil {
 			return workerRefusals["upstream-pack"]

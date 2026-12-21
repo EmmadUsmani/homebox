@@ -24,6 +24,13 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) == 3 && os.Args[1] == vmnet.GitSupervisorCommand {
+		if err := vmnet.RunGitSupervisor(os.Args[2]); err != nil {
+			fmt.Fprintln(os.Stderr, "Git verifier supervisor:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 4 && os.Args[1] == "_git-worker" {
 		if err := vmnet.RunGitWorker(os.Args[2], os.Args[3]); err != nil {
 			fmt.Fprintln(os.Stderr, "Git verifier:", err)

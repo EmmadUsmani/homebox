@@ -24,6 +24,7 @@ type GitHubLaunch struct {
 	Cert, Key, Roots []byte
 	Token            string
 	AllowWorkflows   bool
+	WorkerDir        string `json:"-"`
 }
 
 func loadGitHub(ctx context.Context, logger *slog.Logger, egress gatewayEgress) (map[netip.Addr]*proxyListener, error) {
@@ -34,38 +35,38 @@ func loadGitHub(ctx context.Context, logger *slog.Logger, egress gatewayEgress) 
 	if err := decoder.Decode(&launch); err != nil || launch.Token == "" {
 		return nil, errors.New("invalid GitHub proxy launch data")
 	}
-	workerFile := os.NewFile(4, "Git verification channel")
-	worker, err := net.FileConn(workerFile)
-	workerFile.Close()
-	if err != nil {
-		return nil, errors.New("GitHub verifier channel unavailable")
-	}
-	worker.SetReadDeadline(time.Now().Add(3 * time.Second))
-	var ready [1]byte
-	if _, err := io.ReadFull(worker, ready[:]); err != nil || ready[0] != 1 {
-		worker.Close()
-		return nil, errors.New("GitHub verifier failed confinement or startup")
-	}
-	worker.SetReadDeadline(time.Time{})
 	cert, err := tls.X509KeyPair(launch.Cert, launch.Key)
 	if err != nil {
-		worker.Close()
 		return nil, errors.New("invalid GitHub proxy TLS certificate")
 	}
 	roots := x509.NewCertPool()
 	if !roots.AppendCertsFromPEM(launch.Roots) {
-		worker.Close()
 		return nil, errors.New("invalid GitHub upstream trust store")
 	}
+	control, err := gitUnixConn(os.NewFile(4, "Git supervisor channel"))
+	if err != nil {
+		return nil, errors.New("GitHub verifier supervisor unavailable")
+	}
+	worker, err := requestGitWorker(ctx, control, false)
+	if err != nil {
+		control.Close()
+		return nil, errors.New("GitHub verifier failed confinement or startup")
+	}
+	worker.Close()
 	transport := githubTransport(egress, roots)
 	context.AfterFunc(ctx, func() {
-		worker.Close()
+		control.Close()
 		transport.CloseIdleConnections()
 	})
 	policy := githubproxy.Policy{AllowWorkflows: launch.AllowWorkflows}
 	proxy := githubproxy.Proxy{
 		Policy: policy, Token: launch.Token, Transport: transport, Log: logger, AuditRate: rate.NewLimiter(20, 80),
-		Verifier: &githubproxy.PackVerifier{Transport: transport, Token: launch.Token, Worker: worker},
+		Verifier: &githubproxy.PackVerifier{
+			Transport: transport, Token: launch.Token,
+			OpenWorker: func(ctx context.Context, replace bool) (net.Conn, error) {
+				return requestGitWorker(ctx, control, replace)
+			},
+		},
 	}
 	slots := make(chan struct{}, 4)
 	listeners := make(map[netip.Addr]*proxyListener, 2)

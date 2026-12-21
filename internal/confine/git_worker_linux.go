@@ -12,7 +12,7 @@ import (
 
 func GitWorkerCommand(executable, root string) (*exec.Cmd, error) {
 	command := exec.Command(executable, "_git-worker-sandbox", "/usr/bin/git", root)
-	command.Env = []string{"PATH=/usr/bin:/bin", "HOME=" + root, "TMPDIR=" + root}
+	command.Env = []string{"PATH=/usr/bin:/bin", "HOME=" + root, "TMPDIR=" + root, "GOMAXPROCS=2", "MALLOC_ARENA_MAX=2"}
 	return command, nil
 }
 
