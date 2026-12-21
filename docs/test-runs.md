@@ -316,3 +316,4 @@ the same private test directory.
 | 2026-12-20T05:42:58.578Z | c6f24098b049 | no | Mac14,10 | 27.2.1 | full | default | android, containers, gui, native, newsdigest, os, runtimes, services, doctor, e2e | PASS | 19/0/3 | 2165.1s | fresh |
 | 2026-12-20T05:48:11.740Z | 2f3ccccbd1df | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.6s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
 | 2026-12-21T02:19:51.044Z | d413388bba31 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 170.3s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
+| 2026-12-21T03:13:12.518Z | b049f7fd6499 | no | Mac14,10 | 27.2.1 | change | default | doctor | PASS | 12/0/0 | 172.7s | homebox-smoke from ~/.homebox (disk SHA-256 8ce466a4b8e0245c4c1b365237decca45acf25992f311bbe9c3011f601ac9cc0) |
